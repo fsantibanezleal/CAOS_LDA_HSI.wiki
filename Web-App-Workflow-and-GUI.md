@@ -34,6 +34,9 @@ The intended flow is:
 6. inspect inference only when labels or measurements exist
 7. inspect validation and caveats
 
+The rebuilt GUI should anchor this sequence in the public interactive
+subset registry exposed through `/api/interactive-subsets`.
+
 ## Core GUI Principle
 
 One screen state should answer one methodological question.
@@ -89,6 +92,9 @@ Expected workspace views:
 
 The first explicit decision should be methodological family, not a long
 mixed dataset list.
+
+Within each family, the GUI should list only compact subsets that are
+already `ready` or intentionally shown as `prototype`.
 
 ### Dataset cards
 
@@ -191,6 +197,7 @@ Its job is to make validated compact evidence inspectable and usable.
 The repository is moving toward:
 
 - family-filtered navigation
+- interactive subset gating before deeper payload loading
 - evidence-first states
 - corpus previews as first-class objects
 - explicit baseline views

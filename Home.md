@@ -17,6 +17,8 @@ This public wiki is the deep public documentation layer for:
 - corpus construction and spectral wordification
 - offline validation and benchmark interpretation
 - backend architecture and typed payload structure
+- the public interactive subset layer that gates what actually reaches
+  the app
 - local reproduction of public results
 - current and target GUI/workspace design
 
@@ -97,6 +99,7 @@ mirrored here.
 - [Offline Validation and Benchmarks](Offline-Validation-and-Benchmarks)
 - [HIDSAG Family D Workflows](HIDSAG-Family-D-Workflows)
 - [Backend Architecture and Payloads](Backend-Architecture-and-Payloads)
+- [Public Interactive Subset Layer](Public-Interactive-Subset-Layer)
 - [Local Reproduction Guide](Local-Reproduction-Guide)
 - [Web App Workflow and GUI](Web-App-Workflow-and-GUI)
 - [References](References)

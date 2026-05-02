@@ -79,6 +79,7 @@ The backend currently exposes:
 - `/api/datasets`
 - `/api/data-families`
 - `/api/corpus-recipes`
+- `/api/interactive-subsets`
 - `/api/corpus-previews`
 - `/api/segmentation-baselines`
 - `/api/local-validation-matrix`
@@ -107,6 +108,7 @@ These live under `data/manifests/` and define durable conceptual state:
 - datasets
 - data families
 - corpus recipes
+- interactive subset descriptors
 - methodology
 - local validation matrix
 
@@ -131,6 +133,7 @@ fields for:
 
 - supervision state
 - acquisition state
+- public subset readiness
 - recipe definitions
 - validation blocks
 - cluster diagnostics
@@ -145,6 +148,7 @@ its interface. The reset direction is gradually moving toward a more
 structured workflow where:
 
 - dataset families are first-class
+- interactive subsets are first-class
 - corpus previews are first-class
 - baseline and validation summaries are first-class
 - the frontend state machine becomes clearer than the current checkpoint
