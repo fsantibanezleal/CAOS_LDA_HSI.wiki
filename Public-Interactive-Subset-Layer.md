@@ -1,206 +1,221 @@
 # Public Interactive Subset Layer
 
-## Why This Layer Exists
-
-The rebuilt app should not load "whatever data happens to be available."
-
-It needs one explicit public gating layer that answers:
-
-- which compact slices are actually fit for the app
-- which slices are still prototypes
-- which claims are supported
-- which claims remain blocked
-- which workflow steps are ready for each slice
-
-That layer now lives in the repository as
-`data/manifests/interactive_subsets.json` and is exposed through
-`/api/interactive-subsets`.
-
-## What The Payload Does
-
-The payload is a compact registry of public subset descriptors.
-
-Each subset descriptor records:
-
-- methodological family
-- primary dataset
-- related datasets if the pack spans more than one compact asset
-- recipe ids
-- baseline ids
-- workflow-step readiness:
-  evidence, corpus, topics, baselines, inference, validation
-- validation-block readiness
-- concrete supporting artifacts and endpoints
-- supported public claims
-- blocked public claims
-- caveats
-- next steps
-
-This is not a benchmark dump. It is the public translation layer between
-the local validation core and the future GUI.
-
-## Status Semantics
-
-### `ready`
-
-The compact slice already has enough public evidence to enter the rebuilt
-workflow.
-
-This does not mean the scientific problem is solved. It means the app can
-show the slice honestly with compact evidence, explicit caveats, and
-enough method metadata to make the workflow coherent.
-
-### `prototype`
-
-The slice is scientifically important and already represented in compact
-artifacts, but one or more workflow steps are still missing a proper
-public contract.
-
-Typical reasons:
-
-- topic summaries exist only inside large benchmark payloads
-- validation is present but not yet distilled into compact cards
-- inference metrics exist but no public model cards are approved
-- region-document or preprocessing outputs are still too dense for the
-  app
-
-### `blocked`
-
-This status appears at workflow-step or validation-block level when a
-subset must not expose a capability yet.
-
-Examples:
-
-- unlabeled data must not expose supervised inference
-- mineral identification claims are blocked without calibrated wavelength
-  handling and stronger validation
-- Family D predictive views are blocked until target cards and model
-  cards exist
-
-## Why This Matters For The GUI
-
-The rebuilt app is meant to follow:
-
-1. family
-2. evidence
-3. corpus
-4. topics
-5. baselines
-6. inference
-7. validation
-
-Without a public subset registry, the GUI would have to infer readiness
-from many unrelated payloads. That is fragile and easy to misrepresent.
-
-With the registry:
-
-- the left-side context can list only subsets that belong to the chosen
-  family
-- the workspace can enable only the workflow steps that are honest for
-  the chosen subset
-- the right-side explanation panel can state what is supported and what
-  remains blocked
-
-## Current First-Pass Public Subsets
-
-The first-pass registry includes four curated entries.
-
-### USGS Material-Reference Slice
-
-Family:
-
-- Family A, individual spectra
-
-Role:
-
-- compact one-spectrum documents
-- tokenization preview
-- reference-group alignment
-
-Current status:
-
-- evidence and corpus are ready
-- topic and validation views are still prototype-level
-- supervised inference is blocked
-
-### Salinas Labeled Scene Pack
-
-Family:
-
-- Family B, labeled spectral images
-
-Role:
-
-- compact evidence-first labeled scene workflow
-- corpus previews
-- topic summaries
-- SLIC baseline
-- labeled-scene benchmark and stability anchor
-
-Current status:
-
-- this is the strongest current public pack for the full rebuilt flow
-
-### Cuprite Exploratory Mineral Pack
-
-Family:
-
-- Family C, unlabeled spectral images
-
-Role:
-
-- exploratory topic structure
-- spatial grouping
-- reference alignment
-- explicit no-ground-truth framing
-
-Current status:
-
-- ready for an exploratory app workflow
-- supervised inference remains blocked
-- topic-stability still needs a compact export
-
-### HIDSAG Family D Validation Window
-
-Family:
-
-- Family D, regions or sample supports with measurements
-
-Role:
-
-- public-facing window into the strongest measured-target local workflow
-
-Current status:
-
-- still prototype-level
-- valuable because it defines what a serious Family D app surface should
-  become
-- not ready for public predictive claims
-
-## Design Consequences
-
-The payload makes one design rule explicit:
-
-The public app should navigate by compact validated subset, not by a flat
-mixed list of everything the repository has ever touched.
-
-That allows the app to be:
-
-- more honest
-- more stable
-- easier to explain
-- better aligned with the local validation core
-
-## What This Payload Must Not Become
-
-It should not become:
-
-- a hidden benchmark warehouse
-- a replacement for the local validation core
-- a place to smuggle unsupported claims into the GUI
-- a list of aspirational future datasets with no compact evidence
-
-Its job is narrower:
-
-Expose only the compact slices that have earned a place in the public
-workflow, and state clearly why.
+The public web app does not show *every* dataset, every recipe, or
+every benchmark that lives in the local repository. It shows a curated
+subset — the ones that have passed the
+[Offline Validation framework](Offline-Validation-and-Benchmarks) and
+that can be defended publicly.
+
+This page documents the layer that gates the public app: the
+**interactive subsets** manifest, what each subset must declare, and
+the publication gates each subset must pass.
+
+## 1. The Manifest
+
+`data/manifests/interactive_subsets.json` is the declarative registry
+of public subsets. It is exposed by the API at
+`/api/interactive-subsets` and is the **first thing the frontend
+loads** on the Workspace tab. The frontend never reads
+`local_core_benchmarks.json` directly; instead it reads which subset
+is `ready`, which is `prototype`, and which is `blocked`, then
+requests the compact per-subset payloads referenced by that subset.
+
+This indirection has three benefits:
+
+- the frontend stays small and decoupled from benchmark depth
+- new datasets can join the public app by adding a subset card without
+  rewriting the UI
+- prototype subsets can ship with caveats without leaking unstable
+  charts
+
+## 2. Subset Schema
+
+Each subset is described by an `InteractiveSubset` record:
+
+```
+{
+  "id":               "hidsag_family_d_validation",
+  "title":            { "en": "HIDSAG Family D Validation Window", "es": "..." },
+  "summary":          { "en": "...", "es": "..." },
+  "family_id":        "D",
+  "dataset_ids":      ["hidsag-geomet", "hidsag-mineral1"],
+  "recipe_ids":       ["v1-band-frequency", "v3-concatenated-spectra"],
+  "status":           "prototype",
+  "last_validated":   "2026-05-01",
+  "public_goal":      { "en": "...", "es": "..." },
+  "supported_claims": [ { "id":"...", "title":..., "detail":... }, ... ],
+  "blocked_claims":   [ { "id":"...", "title":..., "detail":... }, ... ],
+  "artifacts":        [ { "id":"...", "title":..., "path":"data/...", "purpose":... }, ... ],
+  "validation_status":[ { "block_id": "topic_stability", "status": "passed" }, ... ],
+  "workflow_steps":   [ { "step": "evidence", "status": "ready" }, ... ],
+  "next_steps":       [ { "en": "...", "es": "..." }, ... ]
+}
+```
+
+Three of these fields drive the public app directly:
+
+- `status` controls whether the subset card appears as `ready`,
+  `prototype`, or `blocked` in the family selector
+- `validation_status` lights up which validation blocks have been
+  satisfied for the subset
+- `workflow_steps` controls which workspace tabs are accessible for the
+  subset (a subset whose `inference` step is `blocked` simply hides the
+  Inference tab rather than showing an empty surface)
+
+## 3. Status Vocabulary
+
+Every subset is exactly one of:
+
+- **ready** — the subset has passed the applicable validation blocks
+  for its claimed scope, the artifacts referenced exist and are
+  reproducible, and the chart inventory is stable. Ready subsets are
+  shown without caveat banners (only with the per-chart method tags).
+- **prototype** — the subset works end-to-end and is interactively
+  navigable, but at least one applicable validation block is partial,
+  pending, or not yet recorded. Prototype subsets are shown with an
+  explicit caveat banner naming the missing blocks.
+- **blocked** — the subset cannot ship publicly today. Common reasons:
+  raw download is gated, license is unclear, the validation is not yet
+  defendable, or required artifacts are too large for the public bundle.
+  Blocked subsets are listed in the registry but not selectable in the
+  app.
+
+A subset's status is **never** higher than the lowest of its applicable
+validation block statuses.
+
+## 4. Current Public Subsets
+
+As of 2026-05-02, the public registry exposes four first-pass subset
+descriptors. The full descriptors live in
+`data/manifests/interactive_subsets.json`.
+
+### USGS Material-Reference Slice (Family A — `ready`)
+
+- Datasets: USGS Spectral Library v7 AVIRIS and Sentinel-2 convolutions.
+- Recipes: V1, V2, V3.
+- Public goal: demonstrate library-aligned material reference and
+  controlled tokeniser experiments.
+- Validation passed: corpus integrity, topic stability, library
+  alignment. Quantisation sensitivity partial.
+- Public goal: explain wordification on individual labelled spectra.
+- Supported claims: tokeniser preserves wavelength identity for V1 / V3;
+  V2 destroys it.
+- Blocked claims: any material-identification claim from topic alone.
+
+### Salinas Labeled Scene Pack (Family B — `ready`)
+
+- Datasets: Salinas (corrected) and Salinas-A.
+- Recipes: V1, V3, V7 (patch).
+- Public goal: best current Family B public pack — demonstrate
+  classification baseline competition between raw / PCA / topic-mixture
+  feature spaces, and topic-vs-cluster comparisons.
+- Validation passed: corpus integrity, topic stability, supervised
+  downstream value, spatial coherence.
+- Blocked claims: cross-scene transfer (block 9 not yet run).
+
+### Cuprite Exploratory Mineral Pack (Family C — `ready`)
+
+- Datasets: Cuprite AVIRIS reflectance.
+- Recipes: V1, V3, V4 prototype.
+- Public goal: demonstrate exploratory regimes on the canonical
+  unlabelled mineral scene; align topic regimes against USGS 224-band
+  references; compare against NMF on the Borsoi unmixing scenes.
+- Validation passed: corpus integrity, topic stability, library
+  alignment (caveat: USGS reference is approximate at this wavelength
+  calibration).
+- Blocked claims: any material identification of Cuprite minerals from
+  topic alone.
+
+### HIDSAG Family D Validation Window (Family D — `prototype`)
+
+- Datasets: HIDSAG GEOMET, MINERAL1.
+- Recipes: V1, V3, V7 (region documents).
+- Public goal: first public reproduction of the A39 hierarchical
+  inference pipeline on a redistributable dataset.
+- Validation passed: corpus integrity, topic stability, document
+  definition (partial), preprocessing sensitivity.
+- Validation pending: cross-scene transfer, source-aware bad-band masks,
+  full group-aware split sweep across all five subsets.
+- Blocked claims: any per-subset accuracy claim without group-aware
+  splits explicitly noted.
+
+## 5. Publication Gates
+
+A subset advances from `blocked` → `prototype` → `ready` only by
+passing publication gates encoded in the offline validation plan:
+
+| From → To | Required gates |
+|---|---|
+| `blocked` → `prototype` | dataset has a redistributable license; raw acquisition is reproducible from a script; first compact derived payload exists; the recipe set is registered in `corpus_recipes.json`; corpus-integrity (block 1) passes |
+| `prototype` → `ready` | topic stability (block 2) passes; if Family B / D, supervised downstream value (block 7) passes with documented splits; if Family A / C, library alignment (block 5) passes; preprocessing sensitivity (block 8) explicitly run if absorption-driven; per-chart caveats are stable; chart inventory is frozen for the cycle |
+| `ready` → `prototype` | a regression — discovered preprocessing sensitivity, missing split discipline, or new failure case forces a temporary downgrade |
+
+These transitions are recorded in `next_steps` and `validation_status`
+so the public app can always show *why* a subset is at its current
+status.
+
+## 6. Per-Subset Artifacts
+
+Each subset's `artifacts` array points at the compact files it depends
+on. Examples for the HIDSAG subset:
+
+- `data/derived/core/hidsag_curated_subset.json`
+- `data/derived/core/hidsag_region_documents.json`
+- `data/derived/core/hidsag_band_quality.json`
+- `data/derived/core/hidsag_preprocessing_sensitivity.json`
+
+By shipping this list explicitly, the frontend can:
+
+- expose direct download links to those JSON files
+- display per-artifact provenance and regeneration commands
+- compute a checksum-based status indicator if desired
+
+## 7. Why The App Cannot Bypass This Layer
+
+The public app intentionally cannot read `local_core_benchmarks.json`
+directly. Reasons:
+
+- the benchmark file is large and not all of it is public-ready
+- the benchmark file's structure is allowed to drift as the local
+  pipeline evolves; only the per-subset extraction is held to a stable
+  schema
+- not every benchmark in the file has passed its validation gates yet
+- making the frontend depend on benchmark depth would re-create the
+  tightly coupled monolith the project's reset is trying to leave
+  behind
+
+This is also why the **per-subset compact payload effort** is a current
+priority in `_CAOS_MANAGE/wip/caos-lda-hsi/pending.md`: to extract
+publishable summary cards from the deeper benchmark file so that the
+frontend can stay narrow.
+
+## 8. Roadmap For The Subset Layer
+
+- per-subset compact `topic-cards` payload describing topics in a
+  format the public app can reuse without benchmark coupling
+- per-subset compact `validation-cards` payload summarising block 1–9
+  status with concrete metric values
+- per-subset compact `evidence-cards` payload bundling preview PNG,
+  spectral curves, label maps, and measurement summaries
+
+These payloads are the next step before the public app can split into
+small focused components per workflow step.
+
+## 9. How Contributors Add A Subset
+
+1. Confirm the dataset family, license, and recipe compatibility.
+2. Acquire raw data through a `data-pipeline/fetch_*` script or
+   document the access blocker.
+3. Build the compact derived assets (`build_*` and `run_*` scripts).
+4. Verify the applicable validation blocks pass at the agreed
+   threshold.
+5. Add an `InteractiveSubset` record to
+   `data/manifests/interactive_subsets.json` with `status: "prototype"`,
+   filling `validation_status`, `workflow_steps`, `supported_claims`,
+   `blocked_claims`, and `artifacts`.
+6. Open a draft pull request and request review.
+7. After review and at least one independent reproduction, the subset
+   may transition to `ready`.
+
+This process is deliberately heavier than "add a chart"; the goal is
+that the public app's chart inventory stays defendable.

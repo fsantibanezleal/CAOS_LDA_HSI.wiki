@@ -1,225 +1,233 @@
 # Dataset Families and Sources
 
-## Dataset Philosophy
-
-CAOS LDA HSI is local-first. That means three constraints are kept
-separate:
-
-1. `local validation`: raw files may be large if they are reproducible and
-   scientifically useful
-2. `public repository`: raw archives should not be committed blindly
-3. `public app`: only compact, versioned, inspectable subsets should be
-   shipped
-
-The project organizes datasets by methodological family, not by one flat
-catalog.
-
-## Family A: Individual Spectra With Labels Or Measurements
-
-### Definition
-
-Each item is one spectrum or one aggregated spectrum. It may carry:
-
-- a material label
-- a class or sample ID
-- a measured response variable
-
-### Why this family matters
-
-- simplest route to one-spectrum documents
-- strongest route to spectral-library alignment
-- good environment for controlled tokenization experiments
-- relevant for minerals, clays, vegetation references, soils, and
-  man-made materials
-
-### Current public/local anchors
-
-#### USGS Spectral Library Version 7
-
-- role: compact material-reference workflows
-- current use: curated AVIRIS and Sentinel-2 compatible slices
-- public source:
-  <https://www.usgs.gov/publications/usgs-spectral-library-version-7>
-
-#### ECOSTRESS Spectral Library
-
-- role: planned Family A expansion
-- current state: public metadata path reproduced, bulk compact export path
-  still not treated as anonymous and stable
-- public source:
-  <https://speclib.jpl.nasa.gov/library>
-
-### Valid document recipes
-
-- one spectrum as one document
-- magnitude phrase
-- band-frequency counts
-- band-magnitude words
-- absorption and shape words once wavelength handling is strong enough
-
-### Main public caution
-
-Nearest reference does not mean identification.
-
-## Family B: Spectral Images With Pixel Labels
-
-### Definition
-
-Each dataset is an HSI or MSI cube with pixel-level or region-level class
-labels available for validation.
-
-### Why this family matters
-
-- tests whether topic mixtures preserve class structure
-- enables controlled comparison with supervised baselines
-- allows patch, ROI, or superpixel document experiments
-
-### Current local anchors
-
-#### Indian Pines corrected
-
-- role: compact agricultural benchmark
-- supervision: pixel labels
-
-#### Salinas corrected and Salinas-A
-
-- role: agricultural and soil benchmark with richer spatial structure
-- supervision: pixel labels
-
-#### Pavia University
-
-- role: urban material benchmark
-- supervision: pixel labels
-
-#### Kennedy Space Center
-
-- role: wetland and vegetation benchmark
-- supervision: pixel labels
-
-#### Botswana
-
-- role: wetland, vegetation, and soil benchmark
-- supervision: pixel labels
-
-### Official benchmark source
-
-UPV/EHU Hyperspectral Remote Sensing Scenes:
-<https://www.ehu.eus/ccwintco/index.php/Hyperspectral_Remote_Sensing_Scenes>
-
-### Candidate expansions
-
-- EuroSAT:
-  <https://github.com/phelber/EuroSAT>
-- BigEarthNet:
-  <https://bigearth.net/>
-- WHU-Hi:
-  <https://rsidea.whu.edu.cn/e-resource_WHUHi_sharing.htm>
-- HyRANK:
-  see the ISPRS benchmark context summarized in
-  <https://www.isprs.org/society/si/SI-2017/ISPRS-SI2017-TC3_WG4_Karantzalos_Report.pdf>
-- Houston 2013:
-  <https://www.grss-ieee.org/community/technical-committees/2013-ieee-grss-data-fusion-contest/>
-
-### Main public caution
-
-Topic maps should never be compared to labels without stating the document
-definition, feature space, and supervision conditions.
-
-## Family C: Spectral Images Without Labels
-
-### Definition
-
-Each dataset is an image-like spectral object without reliable bundled
-ground truth for the intended workflow.
-
-### Why this family matters
-
-- exploratory topic or regime structure
-- spatial coherence tests
-- spectral-library neighborhood comparisons
-- unmixing or NMF baseline comparisons
-
-### Current local anchors
-
-#### Cuprite AVIRIS reflectance
-
-- role: mineral and clay exploratory scene
-- supervision: no bundled ground-truth labels in the app workflow
-- source path: UPV/EHU scene mirror plus AVIRIS context
-
-#### Samson, Jasper Ridge, Urban ROIs
-
-- role: compact unmixing-style comparison scenes
-- source family: Borsoi MUA Sparse Unmixing set
-
-#### MicaSense field samples
-
-- role: field MSI transfer and heuristic stratum evidence
-- current supervision: heuristic only
-- public source:
-  <https://sample.micasense.com/>
-
-### Main public caution
-
-These datasets are useful for exploratory structure and comparison, not
-for unqualified semantic claims.
-
-## Family D: Regions With Measurements Or External Variables
-
-### Definition
-
-Each document corresponds to a sample support, region, field plot, core
-window, or grouped observation carrying real measured targets.
-
-### Why this family matters
-
-This is the strongest route from spectral variability to defendable
-inference.
-
-### Current anchor: HIDSAG
-
-HIDSAG is the key Family D dataset in the current project state.
-
-Its public paper:
-<https://www.nature.com/articles/s41597-023-02061-x>
-
-Current local subsets already integrated:
-
-- `GEOMET`
-- `MINERAL1`
-- `MINERAL2`
-- `GEOCHEM`
-- `PORPHYRY`
-
-Why it matters:
-
-- sample-level geometallurgical or mineralogical targets exist
-- VNIR and SWIR modalities are available
-- hierarchical sample and measurement support structure is real
-- it supports the hardest public question:
-  can region-topic features contribute to measured-target prediction
-
-### Main public caution
-
-Family D is promising, but it is still under active validation. Topic
-features do not automatically beat raw or PCA-style baselines.
-
-## Availability States Used By The Project
-
-The project distinguishes:
-
-- `local raw`: raw source is available locally for regeneration
-- `derived`: compact export exists and can be served publicly
-- `external`: source is relevant but not locally reproduced
-- `access-gated`: source exists but requires access workflow not treated as
-  anonymous/public
-- `planned`: candidate source not yet integrated
-
-## Public Dataset Rules
-
-- do not treat catalog entries as implemented datasets
-- do not treat unlabeled exploratory scenes as semantic truth
-- do not claim a reproducible public acquisition path when access is still
-  blocked
-- do not ship full archives if the product only needs compact subsets
-
+This page is the canonical inventory of datasets used by the project.
+Every dataset is classified into one of four families. The family
+controls which recipes, baselines, and inference modes are valid; it
+also controls what claims the public app may show.
+
+The companion page [HIDSAG Family D Workflows](HIDSAG-Family-D-Workflows)
+documents the project's own database in depth.
+
+## 1. The Four Families
+
+| Family | Definition | Supervision available | Valid recipes | Valid claims |
+|---|---|---|---|---|
+| **A** | Individual labelled or measured spectra | material label, sample ID, optional response variables | V1, V2, V3, V4, V5 | material similarity, library alignment, supervised regression / classification when targets exist |
+| **B** | Spectral images with pixel labels | pixel / patch / ROI / class labels | V1, V3, V4, V6, V7 | classification baselines, topic-vs-cluster comparison, label-aware inference |
+| **C** | Spectral images without labels | none | V1, V3, V4, V7 | exploratory regimes, library-alignment proxy, NMF / SAM comparison — explicit caveats only |
+| **D** | Regions or samples with measured response variables | per-sample / per-region measured targets | V1, V3, V4, V7, V8 | hierarchical topic-routed regression and classification on real targets |
+
+## 2. Local Inventory Snapshot
+
+The current local inventory is exposed by the API at
+`/api/local-dataset-inventory` and lives in
+`data/derived/core/local_dataset_inventory.json`. As of 2026-05-02 it
+records 21 catalogued datasets with 10 having local raw evidence and a
+local raw footprint of approximately 31.6 GB.
+
+A live snapshot of this inventory is shown in the public app
+**Datasets** tab. The table below summarises the most relevant
+publicly redistributable datasets actively used by the project.
+
+## 3. Family A — Individual Labelled Or Measured Spectra
+
+### USGS Spectral Library v7
+
+- Source: U.S. Geological Survey Digital Spectral Library 07.
+- Reference: Kokaly, R. F. et al. (2017). *USGS Spectral Library
+  Version 7*. USGS Data Series 1035. [doi](https://doi.org/10.3133/ds1035).
+- License: U.S. Government work, redistributable.
+- Bands: covers the full VIS–TIR range; the project uses the AVIRIS
+  (224 bands) and Sentinel-2 (10 / 20 m bands) convolved subsets.
+- Local pipeline: `data-pipeline/fetch_public_spectral_libraries.py`
+  → `data-pipeline/build_spectral_library_samples.py`.
+- Public payload: `data/derived/spectral/library_samples.json`.
+- Status: **ready** — public app exposes 26 compact samples spanning
+  minerals, soils, vegetation, and synthetic mixtures.
+
+### ECOSTRESS Spectral Library
+
+- Source: NASA / Caltech ECOSTRESS Spectral Library (formerly known as
+  ASTER Spectral Library v2.x).
+- License: NASA public, *but bulk export currently requires an account
+  / session*. The repo records this as an explicit access-gated source
+  in `data-pipeline/fetch_ecostress_metadata.py`.
+- Status: **planned**. Local metadata is reproduced; bulk reproducible
+  download is an open task.
+
+## 4. Family B — Spectral Images With Pixel Labels
+
+The classic UPV/EHU benchmark scenes:
+
+| Scene | Sensor | Bands | Spatial | Classes | License | Status |
+|---|---|---|---|---|---|---|
+| Indian Pines (corrected) | AVIRIS | 200 | 145 × 145 | 16 | research-public | **ready** |
+| Salinas (corrected) | AVIRIS | 204 | 512 × 217 | 16 | research-public | **ready** |
+| Salinas-A (subscene) | AVIRIS | 204 | 86 × 83 | 6 | research-public | **ready** |
+| Pavia University | ROSIS | 103 | 610 × 340 | 9 | research-public | **ready** |
+| Pavia Centre | ROSIS | 102 | 1096 × 1096 | 9 | research-public | catalogued |
+| Kennedy Space Center | AVIRIS | 176 | 512 × 614 | 13 | research-public | **ready** |
+| Botswana | Hyperion | 145 | 1476 × 256 | 14 | research-public | **ready** |
+
+Source: GIC research group, Universidad del País Vasco / Euskal Herriko
+Unibertsitatea —
+[ehu.eus/ccwintco/index.php/Hyperspectral_Remote_Sensing_Scenes](https://www.ehu.eus/ccwintco/index.php/Hyperspectral_Remote_Sensing_Scenes).
+
+Local pipeline:
+`data-pipeline/fetch_public_hsi.py` →
+`data-pipeline/build_real_samples.py` →
+`data-pipeline/build_segmentation_baselines.py` →
+`data-pipeline/run_local_core_benchmarks.py`.
+
+Public payloads: `data/derived/real/real_samples.json` and previews,
+`data/derived/baselines/segmentation_baselines.json`,
+`data/derived/core/local_core_benchmarks.json`.
+
+### Future Family B Additions
+
+- **WHU-Hi** — HanChuan, HongHu, LongKou. Wuhan University benchmark
+  set with very dense per-pixel labels and high resolution. Considered
+  for inclusion as compact subsets when license terms are satisfied.
+- **HyRANK** — Dioni and Loukia (Greece) labelled scenes from IEEE
+  GRSS 2018. Tracked.
+- **Houston 2013 / 2018 / 2020** — IEEE GRSS Data Fusion Contest.
+  Multi-modal HSI + LiDAR, urban material labels. Future work.
+- **EuroSAT (Sentinel-2)** — labelled patches, 27 000 images, 10
+  classes. Useful for satellite-scale Family B claims.
+
+The full ranking and current status of these candidates is in the
+[research memo](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/docs/research-memo-2026-05.md).
+
+## 5. Family C — Spectral Images Without Labels
+
+### Cuprite AVIRIS (UPV/EHU Reflectance Slice)
+
+- Source: AVIRIS Cuprite Nevada flight, reflectance slice published by
+  GIC research group UPV/EHU.
+- Bands: 188–224 depending on the slice (the project uses a 224-band
+  bad-band-trimmed version).
+- Spatial: 614 × 512 (full Cuprite scene) or smaller crops.
+- Reference labels: none distributed; mineralogical interpretation
+  exists in the literature but is not redistributed.
+- Status: **ready** — used as the canonical Family C exploratory
+  scene.
+
+### Borsoi Unmixing ROIs
+
+The publicly redistributable hyperspectral unmixing benchmark by
+Borsoi et al. (2020 / 2021):
+
+- Source: GitHub repository [ricardoborsoi/MUA_GIST](https://github.com/ricardoborsoi/MUA_GIST_release).
+- Scenes:
+  - **Samson** — 3 endmembers, 95 × 95 pixels, 156 bands.
+  - **Jasper Ridge** — 4 endmembers, 100 × 100 pixels, 198 bands.
+  - **Urban** — 4 / 6 endmembers, 307 × 307 pixels, 162 bands.
+- License: research-public.
+- Status: **ready** — used for NMF / unmixing baselines and topic
+  comparison. Topic claims are explicitly framed as exploratory.
+
+### MicaSense RedEdge Field Samples
+
+- Source: official MicaSense GitHub examples.
+- Bands: 5 (Blue, Green, Red, Red-Edge, NIR).
+- Status: **ready** — used as a Family C example with heuristic strata
+  (NDVI bands, vegetation index thresholds). No verified ground-truth
+  labels; topic claims are exploratory.
+
+### Future Family C Additions
+
+- **EnMAP, PRISMA** — public mission tiles with full SWIR coverage.
+  Useful for satellite-scale Family C scenes.
+- **NEON Airborne Observation Platform** — flight-line subsets with
+  flux-tower correlation. Tracked but volume-heavy.
+- **AVIRIS-NG** — high-resolution airborne flights, including some
+  publicly available datasets for environmental monitoring.
+
+## 6. Family D — Regions With Measurements Or External Variables
+
+### HIDSAG (This Project)
+
+- Source: Santibáñez-Leal, F. A., Ehrenfeld, A., Garrido, F.,
+  Navarro, F., Egaña, Á. (2023). *HIDSAG: Hyperspectral Image Database
+  for Supervised Analysis in Geometallurgy*. **Scientific Data** 10,
+  154. [doi:10.1038/s41597-023-02061-x](https://doi.org/10.1038/s41597-023-02061-x).
+- License: CC-BY 4.0.
+- Subsets currently used locally:
+  - `GEOMET` — geometallurgical samples
+  - `MINERAL1` and `MINERAL2` — controlled mineral mixtures
+  - `GEOCHEM` — geochemical-response samples
+  - `PORPHYRY` — porphyry-deposit samples
+- Acquisition modes: `SWIR_low`, `VNIR_low`, `VNIR_high`.
+- Response variables: per-sample mineralogical and geometallurgical
+  measurements (composition, grade, recovery, hardness indicators
+  depending on subset).
+- Local pipeline: `data-pipeline/fetch_hidsag.py` →
+  `data-pipeline/inspect_hidsag_zip.py` →
+  `data-pipeline/build_hidsag_curated_subset.py` →
+  `data-pipeline/build_hidsag_band_quality.py` →
+  `data-pipeline/build_hidsag_region_documents.py` →
+  `data-pipeline/run_hidsag_preprocessing_sensitivity.py`.
+- Public payloads:
+  - `data/derived/core/hidsag_subset_inventory.json`
+  - `data/derived/core/hidsag_curated_subset.json`
+  - `data/derived/core/hidsag_region_documents.json` and `.npz`
+  - `data/derived/core/hidsag_band_quality.json`
+  - `data/derived/core/hidsag_preprocessing_sensitivity.json`
+
+The deep page is [HIDSAG Family D Workflows](HIDSAG-Family-D-Workflows).
+
+### Future Family D Additions
+
+- Additional public field datasets with measured XRF, mineralogy,
+  moisture, yield, or geomechanical variables.
+- Curated subsets of the original A39 DB1 / DB2 datasets *only* if a
+  public license is obtained — currently those datasets are private.
+
+## 7. Acquisition And Provenance Discipline
+
+Every dataset card in the public app must record:
+
+- direct source URL or DOI
+- license note
+- file size and checksum
+- access mode (direct, login-gated, request-only, private)
+- supervision status (none, material label, pixel label, class label,
+  measurement vector)
+- acquisition mode (sensor, wavelength range, spatial resolution)
+- recipe compatibility (which V1–V8 are valid)
+- baselines available (which clustering / unmixing methods make sense)
+- date accessed and date validated
+- notes on bad bands, calibration caveats, and known artifacts
+
+The dataset card schema is enforced by the typed payload
+`DatasetEntry` in `app/models/schemas.py` and rendered as a card list
+in the public app's **Datasets** tab.
+
+## 8. Why Some Datasets Are Cataloged But Not Used
+
+The local inventory contains datasets that are catalogued for
+traceability but not actively used in benchmarks. Reasons:
+
+- **license unclear** — for example some commercial UAV scenes are
+  catalogued but excluded from public app payloads.
+- **size-prohibitive** — full SpectralEarth (3.3 TB) and full WHU-Hi
+  cubes are too large for direct repo redistribution; sampled tiles
+  are planned but not yet committed.
+- **access-gated** — ECOSTRESS bulk export is currently login-gated.
+- **wavelength calibration weak** — some MicaSense single-flight
+  scenes lack documented calibration metadata for serious mineral
+  comparison.
+
+These exclusions are made explicit so contributors can decide whether
+to invest time in unblocking a specific source.
+
+## 9. Where To Look Next
+
+- For HIDSAG-specific details, see
+  [HIDSAG Family D Workflows](HIDSAG-Family-D-Workflows).
+- For how datasets are turned into corpora, see
+  [Corpus Construction and Spectral Wordification](Corpus-Construction-and-Spectral-Wordification).
+- For the validation framework that gates each dataset's claims, see
+  [Offline Validation and Benchmarks](Offline-Validation-and-Benchmarks).
+- For the actual local commands to fetch and rebuild datasets, see
+  [Local Reproduction Guide](Local-Reproduction-Guide).

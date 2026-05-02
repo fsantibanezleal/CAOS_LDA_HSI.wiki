@@ -1,80 +1,184 @@
 # References
 
-This page gathers the main public references behind the project.
+This page collects the canonical public references behind the project,
+grouped by role: the project's own publications, the LDA / topic
+modelling foundations, the hyperspectral and segmentation literature,
+the public datasets, the modern PTM-on-HSI line of work, and the
+software stack.
 
-## Topic Modelling And Theory
+A more complete bibliographic trail with per-paper provenance and
+"what this repo inherits" notes lives in
+[`legacy/papers/CITATIONS.md`](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/legacy/papers/CITATIONS.md).
 
-- Blei, Ng, Jordan. *Latent Dirichlet Allocation*. Journal of Machine
-  Learning Research, 2003.
-  <https://www.jmlr.org/papers/v3/blei03a.html>
-- Wahabzada et al. *Latent Dirichlet Allocation Uncovers Spectral
-  Characteristics of Drought Stressed Plants*.
-  <https://arxiv.org/abs/1210.4919>
-- Zou and Zare. *Hyperspectral Unmixing with Endmember Variability using
-  Partial Membership Latent Dirichlet Allocation*.
-  <https://arxiv.org/abs/1609.03500>
-- Zou and Zare. *Semi-supervised PM-LDA*.
-  <https://arxiv.org/abs/1703.06151>
-- Borsoi et al. *Spectral Variability in Hyperspectral Data Unmixing: A
-  Comprehensive Review*.
-  <https://arxiv.org/abs/2001.07307>
+## 1. Project Publications
 
-## Spatial Grouping And Baselines
+These are the three peer-reviewed papers the project is built on.
 
-- scikit-image segmentation reference:
-  <https://scikit-image.org/docs/stable/api/skimage.segmentation.html>
-- Achanta et al. *SLIC Superpixels*:
-  <https://www.iro.umontreal.ca/~mignotte/IFT6150/Articles/SLIC_Superpixels.pdf>
-- scikit-learn LDA:
-  <https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.LatentDirichletAllocation.html>
-- scikit-learn clustering guide:
-  <https://scikit-learn.org/stable/modules/clustering.html>
-- Gaussian Mixture reference:
-  <https://scikit-learn.org/stable/modules/generated/sklearn.mixture.GaussianMixture.html>
-- scikit-learn metrics:
-  <https://scikit-learn.org/stable/api/sklearn.metrics.html>
+- Egaña, A. F., **Santibáñez-Leal, F. A.**, Vidal, C., Díaz, G.,
+  Liberman, S., Ehrenfeld, A. (2020). *A Robust Stochastic Approach
+  to Mineral Hyperspectral Analysis for Geometallurgy*. **Minerals**
+  10(12), 1139.
+  [doi](https://doi.org/10.3390/min10121139) ·
+  [open access](https://www.mdpi.com/2075-163X/10/12/1139)
+- **Santibáñez-Leal, F. A.**, Ehrenfeld, A., Garrido, F., Navarro, F.,
+  Egaña, Á. (2022). *Geometallurgical estimation of mineral samples
+  from hyperspectral images and statistical topic modelling*. 18th
+  International Conference on Mineral Processing and Geometallurgy
+  (Procemin Geomet).
+  [ResearchGate publication 369708272](https://www.researchgate.net/publication/369708272)
+- **Santibáñez-Leal, F. A.**, Ehrenfeld, A., Garrido, F., Navarro, F.,
+  Egaña, Á. (2023). *HIDSAG: Hyperspectral Image Database for
+  Supervised Analysis in Geometallurgy*. **Scientific Data** 10, 154.
+  [doi](https://doi.org/10.1038/s41597-023-02061-x) ·
+  [open access](https://www.nature.com/articles/s41597-023-02061-x)
 
-## Spectral Libraries
+ORCID: [0000-0002-0150-3246](https://orcid.org/0000-0002-0150-3246).
+Personal publications page:
+<https://fsantibanezleal.github.io/publications/>.
 
-- USGS Spectral Library Version 7:
-  <https://www.usgs.gov/publications/usgs-spectral-library-version-7>
-- USGS spectroscopy portal:
-  <https://www.usgs.gov/labs/spectroscopy-lab/usgs-spectral-library>
-- ECOSTRESS Spectral Library:
-  <https://speclib.jpl.nasa.gov/library>
+## 2. Earlier Work By The Author Relevant To The Project
 
-## Core Dataset Sources
+These papers shape the design discipline of the repo (sampling
+strategies, sparse reconstruction, multi-pixel descriptors) without
+being topic-modelling work themselves.
 
-- UPV/EHU Hyperspectral Remote Sensing Scenes:
+- Calderón, H., **Santibáñez-Leal, F.** et al. (2016). *Channelized
+  facies recovery based on weighted compressed sensing*. **IEEE SAM
+  2016**. [doi](https://doi.org/10.1109/SAM.2016.7569627)
+- Calderón, H., Silva, J. F., Ortiz, J. M., Egaña, Á.,
+  **Santibáñez-Leal, F.** (2019). *Geological Facies Recovery Based on
+  Weighted ℓ₁-Regularization*. **Mathematical Geosciences**.
+  [doi](https://doi.org/10.1007/s11004-019-09825-5)
+- **Santibáñez-Leal, F.**, Silva, J. F., Ortiz, J. M. (2019). *Sampling
+  Strategies for Uncertainty Reduction in Categorical Random Fields*.
+  **Mathematical Geosciences**.
+  [doi](https://doi.org/10.1007/s11004-018-09777-2)
+- **Santibáñez-Leal, F.** (2019). *An information-theoretic sampling
+  strategy for the recovery of geological images*. PhD dissertation,
+  Universidad de Chile.
+  [Repository handle](http://repositorio.uchile.cl/handle/2250/175050)
+- **Santibáñez-Leal, F.**, Ortiz, J. M., Silva, J. F. (2020).
+  *Ore-Waste Discrimination with Adaptive Sampling Strategy*. **Natural
+  Resources Research**.
+  [doi](https://doi.org/10.1007/s11053-020-09625-3)
+- **Santibáñez-Leal, F.**, Jara, C. F., Ehrenfeld, A., Egaña, Á.,
+  Vidal, C. (2020). *Multi Pixel Stochastic Approach to Mineral
+  Samples Spectral Analysis for Geometallurgical Modeling*. **Procemin
+  Geomet 2020**.
+  [Gecamin proceedings](https://gecamin.com/procemin.geomet/index.php#home)
+
+## 3. LDA / Topic Modelling Foundations
+
+- Blei, D. M., Ng, A. Y., Jordan, M. I. (2003). *Latent Dirichlet
+  Allocation*. **JMLR** 3, 993–1022.
+  [doi](http://dx.doi.org/10.1162/jmlr.2003.3.4-5.993)
+- Heinrich, G. (2005). *Parameter estimation for text analysis*.
+  Technical Report.
+- Hoffman, M., Blei, D., Bach, F. (2010). *Online Learning for Latent
+  Dirichlet Allocation*. **NIPS 2010**.
+- Rehurek, R., Sojka, P. (2010). *Software Framework for Topic
+  Modelling with Large Corpora* (gensim). **LREC NLP frameworks
+  workshop**.
+- Sievert, C., Shirley, K. (2014). *LDAvis: A method for visualizing
+  and interpreting topics*. **ACL Workshop on Interactive Language
+  Learning**.
+- Röder, M., Both, A., Hinneburg, A. (2015). *Exploring the Space of
+  Topic Coherence Measures*. **WSDM 2015**.
+- Teh, Y. W., Jordan, M. I., Beal, M. J., Blei, D. M. (2006).
+  *Hierarchical Dirichlet Processes*. **JASA** 101.
+- Zhai, K., Boyd-Graber, J. (2013). *Online Latent Dirichlet
+  Allocation with Infinite Vocabulary*. **ICML** 28(1), 561–569.
+- Dieng, A. B., Ruiz, F. J. R., Blei, D. M. (2020). *Topic Modeling in
+  Embedding Spaces*. **TACL** 8, 439–453.
+
+## 4. PTM On Hyperspectral Data — Line Of Work
+
+The active research-frontier line that this project tracks. Where a
+DOI or arXiv ID is omitted below it should be filled in via the
+[research memo](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/docs/research-memo-2026-05.md).
+
+- Wahabzada, M., Mahlein, A.-K., Bauckhage, C., Steiner, U.,
+  Oerke, E.-C., Kersting, K. (2015). *Plant Phenotyping Using
+  Probabilistic Topic Models: Uncovering the Hyperspectral Language of
+  Plants*. **Scientific Reports / PLOS ONE** lineage.
+- Zou, S., Zare, A. (2017). *Partial-Membership Latent Dirichlet
+  Allocation* (PM-LDA) for hyperspectral unmixing.
+- Zare, A. and follow-on works on semi-supervised PM-LDA.
+- Borsoi, R. A., Imbiriba, T., Bermudez, J. C. M., Richard, C.,
+  Chanussot, J., Drumetz, L., Tourneret, J.-Y., Zare, A.,
+  Jutten, C. (2021). *Spectral Variability in Hyperspectral Data
+  Unmixing: A Comprehensive Review*. **IEEE Geoscience and Remote
+  Sensing Magazine**.
+- Mantripragada, K. et al. (2024). *LDVAE / SpACNN-LDVAE: Latent
+  Dirichlet Variational Autoencoders for hyperspectral imagery*.
+  **IEEE TGRS** 2024 and arXiv 2311.10701, 2511.17757 (extension).
+
+## 5. Hyperspectral / Multispectral Foundations
+
+- Achanta, R., Shaji, A., Smith, K., Lucchi, A., Fua, P.,
+  Susstrunk, S. (2012). *SLIC superpixels compared to state-of-the-art
+  superpixel methods*. **IEEE TPAMI** 34(11), 2274–2282.
+- Clark, R. N., Roush, T. L. (1984). *Reflectance Spectroscopy:
+  Quantitative Analysis Techniques for Remote Sensing Applications*.
+  **JGR** 89(B7), 6329–6340.
+- Kruse, F. A. (2012). *Spectral-feature-based analysis of reflectance
+  and emission spectral libraries and imaging spectrometer data*.
+  **SPIE** XVIII. [doi](https://doi.org/10.1117/12.918233)
+- Tarabalka, Y., Benediktsson, J. A., Chanussot, J. (2009).
+  *Spectral–spatial classification of hyperspectral imagery based on
+  partitional clustering techniques*. **IEEE TGRS** 47(8), 2973–2987.
+- Tarabalka, Y., Chanussot, J., Benediktsson, J. (2010). *Segmentation
+  and classification of hyperspectral images using watershed
+  transformation*. **Pattern Recognition** 43(7), 2367–2379.
+  [doi](http://dx.doi.org/10.1016/j.patcog.2010.01.016)
+- Theiler, J. P., Gisler, G. (1997). *Contiguity-enhanced k-means
+  clustering algorithm for unsupervised multispectral image
+  segmentation*. **SPIE**.
+- Villa, A., Chanussot, J., Benediktsson, J. A. (2013). *Unsupervised
+  methods for the classification of hyperspectral images with low
+  spatial resolution*. **Pattern Recognition** 46(6), 1556–1568.
+- Zhu, M. et al. (2020). *Application of hyperspectral technology in
+  detection of agricultural products and food: A Review*. **Food Sci.
+  Nutr.** 8(10), 5206–5214.
+  [doi](https://doi.org/10.1002/fsn3.1852)
+
+## 6. Public Datasets
+
+- Kokaly, R. F. et al. (2017). *USGS Spectral Library Version 7*. USGS
+  Data Series 1035. [doi](https://doi.org/10.3133/ds1035)
+- ECOSTRESS Spectral Library (Caltech / NASA).
+  <https://speclib.jpl.nasa.gov>
+- Hyperspectral Remote Sensing Scenes — UPV/EHU GIC research group.
   <https://www.ehu.eus/ccwintco/index.php/Hyperspectral_Remote_Sensing_Scenes>
-- HIDSAG Scientific Data article:
-  <https://www.nature.com/articles/s41597-023-02061-x>
-- MicaSense sample data:
-  <https://sample.micasense.com/>
+- Borsoi, R. et al. — public unmixing benchmarks
+  ([github.com/ricardoborsoi](https://github.com/ricardoborsoi)).
+- WHU-Hi (Wuhan University) — HanChuan, HongHu, LongKou benchmark
+  scenes. Tracked.
+- HyRANK Hyperspectral Benchmark Dataset (IEEE GRSS 2018).
+- Houston 2013 / 2018 / 2020 — IEEE GRSS Data Fusion Contest. Tracked.
+- EuroSAT (Sentinel-2) — Helber, P. et al. (2019). **JSTARS**.
+- HIDSAG (this project) — see section 1.
 
-## Candidate Dataset Sources
+## 7. Software Stack
 
-- EuroSAT:
-  <https://github.com/phelber/EuroSAT>
-- BigEarthNet:
-  <https://bigearth.net/>
-- WHU-Hi dataset sharing page:
-  <https://rsidea.whu.edu.cn/e-resource_WHUHi_sharing.htm>
-- WHU-Hi benchmark paper:
-  <https://arxiv.org/abs/2012.13920>
-- HySpecNet-11k:
-  <https://hyspecnet.rsim.berlin/>
-- HySpecNet-11k paper:
-  <https://arxiv.org/abs/2306.00385>
-- Houston 2013 Data Fusion Contest:
-  <https://www.grss-ieee.org/community/technical-committees/2013-ieee-grss-data-fusion-contest/>
+- Backend: Python 3.12, FastAPI, uvicorn, ORJSON,
+  `pydantic-settings`.
+- Frontend: TypeScript, React 18, Vite, react-i18next, Zustand.
+- Pipeline: numpy, scipy, scikit-learn, scikit-image, gensim, pyLDAvis,
+  matplotlib (offline only).
+- Plate-notation and SVG diagrams: hand-authored SVG using
+  CSS variables for theme awareness.
 
-## Notes On Source Use
+## 8. Wiki Cross-Links
 
-- Public documentation should link to primary or official sources whenever
-  possible.
-- Access-gated or unstable acquisition paths should be described
-  honestly as such.
-- Public references do not imply that a dataset is fully integrated into
-  the current compact app workflow.
-
+- [Home](Home)
+- [Scientific Thesis and Method](Scientific-Thesis-and-Method)
+- [Mathematical Background](Mathematical-Background)
+- [Corpus Construction and Spectral Wordification](Corpus-Construction-and-Spectral-Wordification)
+- [Dataset Families and Sources](Dataset-Families-and-Sources)
+- [HIDSAG Family D Workflows](HIDSAG-Family-D-Workflows)
+- [Offline Validation and Benchmarks](Offline-Validation-and-Benchmarks)
+- [Backend Architecture and Payloads](Backend-Architecture-and-Payloads)
+- [Public Interactive Subset Layer](Public-Interactive-Subset-Layer)
+- [Local Reproduction Guide](Local-Reproduction-Guide)
+- [Web App Workflow and GUI](Web-App-Workflow-and-GUI)

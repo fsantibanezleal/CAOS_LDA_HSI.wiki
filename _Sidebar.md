@@ -1,14 +1,26 @@
 ## CAOS LDA HSI
 
-- [Home](Home)
+**[Home](Home)**
+
+### Theory & Method
 - [Scientific Thesis and Method](Scientific-Thesis-and-Method)
-- [Dataset Families and Sources](Dataset-Families-and-Sources)
+- [Mathematical Background](Mathematical-Background)
 - [Corpus Construction and Spectral Wordification](Corpus-Construction-and-Spectral-Wordification)
-- [Offline Validation and Benchmarks](Offline-Validation-and-Benchmarks)
+
+### Data
+- [Dataset Families and Sources](Dataset-Families-and-Sources)
 - [HIDSAG Family D Workflows](HIDSAG-Family-D-Workflows)
+
+### Validation
+- [Offline Validation and Benchmarks](Offline-Validation-and-Benchmarks)
+
+### Engineering
 - [Backend Architecture and Payloads](Backend-Architecture-and-Payloads)
 - [Public Interactive Subset Layer](Public-Interactive-Subset-Layer)
-- [Local Reproduction Guide](Local-Reproduction-Guide)
 - [Web App Workflow and GUI](Web-App-Workflow-and-GUI)
-- [References](References)
 
+### Reproduction
+- [Local Reproduction Guide](Local-Reproduction-Guide)
+
+### References
+- [References](References)

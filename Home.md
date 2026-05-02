@@ -1,106 +1,169 @@
-# CAOS LDA HSI Wiki
+# CAOS LDA HSI — Public Wiki
 
-CAOS LDA HSI is a local-first research and validation project about
-probabilistic topic modelling over multispectral and hyperspectral data.
+`CAOS_LDA_HSI` is a public, local-first scientific repository that
+reformulates **multispectral and hyperspectral image analysis** as a
+**probabilistic topic modelling** problem in the style of Latent
+Dirichlet Allocation (LDA, Blei et al. 2003).
 
-The project thesis is not "topic modelling looks interesting on spectral
-data." The real question is whether spectral variability can be
-represented as a corpus, compared with non-topic baselines, and used
-carefully for explanation or inference when labels or measurements exist.
+The hypothesis is that the **statistical variability inside a sample
+or scene** — the part that classical pipelines try to remove as noise —
+is exactly the part that carries the most information about what the
+sample is. A sample is then better described by a *distribution over
+recurring spectral regimes* than by a single mean spectrum.
 
-## What This Wiki Covers
+This wiki is the **deep public technical layer** of the project:
+methodology, mathematics, dataset taxonomy, validation framework,
+backend payloads, public subset layer, local reproduction recipes, and
+the planned interactive workspace. Operational and infrastructure
+details are intentionally excluded.
 
-This public wiki is the deep public documentation layer for:
+## Origin Of The Project
 
-- theory and methodological framing
-- dataset families, source strategy, and acquisition constraints
-- corpus construction and spectral wordification
-- offline validation and benchmark interpretation
-- backend architecture and typed payload structure
-- the public interactive subset layer that gates what actually reaches
-  the app
-- local reproduction of public results
-- current and target GUI/workspace design
+The repository is the public continuation of three peer-reviewed
+contributions by Felipe A. Santibáñez-Leal and collaborators at ALGES /
+AMTC, Universidad de Chile:
 
-## What This Wiki Does Not Cover
+1. **Egaña et al. 2020** — *A Robust Stochastic Approach to Mineral
+   Hyperspectral Analysis for Geometallurgy*, **Minerals** 10(12), 1139.
+   [doi](https://doi.org/10.3390/min10121139). Introduced the
+   hierarchical inference scheme over hyperspectral mineral samples.
+2. **Santibáñez-Leal et al. 2022** — *Geometallurgical estimation of
+   mineral samples from hyperspectral images and statistical topic
+   modelling*. Procemin Geomet 2022 (the **A39 paper** internally). The
+   original LDA-HSI corpus recipes V1, V2, V3 used by this repo.
+3. **Santibáñez-Leal et al. 2023** — *HIDSAG: Hyperspectral Image
+   Database for Supervised Analysis in Geometallurgy*, **Scientific
+   Data** 10, 154. [doi](https://doi.org/10.1038/s41597-023-02061-x).
+   The public hyperspectral image database used as Family D.
 
-This wiki intentionally excludes:
+A complete bibliographic trail, including earlier geostatistical and
+cell-imaging work that explains the design discipline of the project,
+lives in the [References](References) page.
 
-- deployment procedures
-- VPS or infrastructure details
-- credentials, tokens, or private operational runbooks
-- any instruction that would leak private maintenance state
+## What This Project Is Trying To Show
 
-The public repositories are `CAOS_LDA_HSI` and `CAOS_LDA_HSI.wiki`.
-Operational deployment documentation is maintained separately and is not
-mirrored here.
+| Claim | Status today |
+|---|---|
+| Spectra grouped into documents can be modelled with LDA | **Demonstrated** in the A39 paper on private mineral data, partially reproduced on public data |
+| Topic-mixture features beat global per-spectrum baselines on supervised tasks | **Partially demonstrated** on HIDSAG Family D in `local_core_benchmarks` |
+| Topic-conditioned hierarchical regressors beat flat baselines | **Demonstrated** in A39 (10× MAE reduction on copper recovery) |
+| The same recipe transfers across datasets and acquisition modes | **Open question** — explicit Validation Block 9 |
+| Topic regimes correspond to mineral / land-cover concepts without explicit labels | **Carefully framed as hypothesis, not claim** |
 
-## Read By Track
+The project intentionally stays in two registers: what is **shown** with
+explicit validation, and what is **hypothesised** and being tested. No
+visible chart in the public app should claim a regime is a mineral or a
+class without external evidence.
 
-### If you want the scientific idea first
+## Reading Tracks
+
+### If you want the science first
 
 1. [Scientific Thesis and Method](Scientific-Thesis-and-Method)
 2. [Corpus Construction and Spectral Wordification](Corpus-Construction-and-Spectral-Wordification)
 3. [Offline Validation and Benchmarks](Offline-Validation-and-Benchmarks)
 
-### If you want to understand the datasets
+### If you want the data layer first
 
 1. [Dataset Families and Sources](Dataset-Families-and-Sources)
 2. [HIDSAG Family D Workflows](HIDSAG-Family-D-Workflows)
 3. [References](References)
 
-### If you want to reproduce results locally
+### If you want to reproduce results
 
 1. [Local Reproduction Guide](Local-Reproduction-Guide)
 2. [Backend Architecture and Payloads](Backend-Architecture-and-Payloads)
 3. [Offline Validation and Benchmarks](Offline-Validation-and-Benchmarks)
 
-### If you want the product and GUI view
+### If you want to understand the public web product
 
 1. [Web App Workflow and GUI](Web-App-Workflow-and-GUI)
-2. [Backend Architecture and Payloads](Backend-Architecture-and-Payloads)
-3. [Scientific Thesis and Method](Scientific-Thesis-and-Method)
+2. [Public Interactive Subset Layer](Public-Interactive-Subset-Layer)
+3. [Backend Architecture and Payloads](Backend-Architecture-and-Payloads)
 
-## Current Public State
+## Repository At A Glance
 
-- the backend, data pipeline, and local validation core are more mature
-  than the current public SPA
-- the live web app is a technical checkpoint, not the final accepted
-  product workflow
-- the next major product milestone is to rebuild the app around dataset
-  families, evidence, corpus definition, topic results, baseline
-  comparison, inference, and validation
+```
+CAOS_LDA_HSI/
+├── app/                  FastAPI backend that serves typed payloads
+├── frontend/             React + Vite single-page application
+├── research_core/        Reusable local validation utilities (Python)
+├── data/
+│   ├── manifests/        dataset cards, families, recipes, subsets
+│   ├── derived/          compact reproducible JSON + previews
+│   ├── raw/              ignored, holds third-party scenes locally
+│   └── samples/          example pointers
+├── data-pipeline/        acquisition + derivation scripts
+├── docs/                 repo-local technical documents
+├── deploy/               systemd + nginx + certbot templates
+├── scripts/              local dev, build, smoke, fetch, run commands
+└── legacy/               source paper + first notebook (reference)
+```
 
-## Project Structure At A Glance
-
-- `app/`: FastAPI backend
-- `frontend/`: React + Vite SPA
-- `research_core/`: reusable local validation helpers
-- `data/`: manifests, derived payloads, and ignored raw-data location
-- `data-pipeline/`: acquisition, derivation, and benchmark scripts
-- `docs/`: repository-local technical documents
-- `legacy/`: historical material not treated as active product truth
+The **active scientific surfaces** are `data/derived/`, `docs/`, and the
+backend payloads. The web app is a **compact projection** of those
+surfaces, gated by the
+[Public Interactive Subset Layer](Public-Interactive-Subset-Layer).
 
 ## Public Documentation Principles
 
-- all technical documentation is written in English
-- only the web UI is bilingual through i18n
-- strong claims require explicit caveats and validation
-- unlabeled exploratory structure must never be presented as semantic
-  truth
-- compact public assets must remain traceable to reproducible local
-  workflows
+- All technical artifacts are written in English. The web UI is the only
+  bilingual surface (English + Spanish through `react-i18next`).
+- Strong claims require explicit caveats and validation evidence.
+- Unlabeled exploratory structure (clusters, topics, mixtures) is never
+  presented as semantic truth.
+- Compact public assets must remain traceable to a reproducible local
+  workflow, with explicit provenance, license note, and regeneration
+  command.
+- The project favours interpretability and reproducibility over novelty.
 
-## Main Wiki Pages
+## Wiki Layout
 
-- [Scientific Thesis and Method](Scientific-Thesis-and-Method)
-- [Dataset Families and Sources](Dataset-Families-and-Sources)
-- [Corpus Construction and Spectral Wordification](Corpus-Construction-and-Spectral-Wordification)
-- [Offline Validation and Benchmarks](Offline-Validation-and-Benchmarks)
-- [HIDSAG Family D Workflows](HIDSAG-Family-D-Workflows)
-- [Backend Architecture and Payloads](Backend-Architecture-and-Payloads)
-- [Public Interactive Subset Layer](Public-Interactive-Subset-Layer)
-- [Local Reproduction Guide](Local-Reproduction-Guide)
-- [Web App Workflow and GUI](Web-App-Workflow-and-GUI)
-- [References](References)
+| Page | What you find there |
+|---|---|
+| [Scientific Thesis and Method](Scientific-Thesis-and-Method) | The hypothesis, the LDA generative model, the spectral analogy, validation philosophy |
+| [Mathematical Background](Mathematical-Background) | Dirichlet distributions, plate notation, inference, hierarchical inference, topic-routed regression |
+| [Corpus Construction and Spectral Wordification](Corpus-Construction-and-Spectral-Wordification) | Recipes V1, V2, V3 from the A39 paper plus the planned absorption / shape / patch recipes |
+| [Dataset Families and Sources](Dataset-Families-and-Sources) | The four-family taxonomy and every public dataset currently registered |
+| [HIDSAG Family D Workflows](HIDSAG-Family-D-Workflows) | The five HIDSAG subsets, acquisition modes, response variables, and curated workflows |
+| [Offline Validation and Benchmarks](Offline-Validation-and-Benchmarks) | The nine validation blocks, what each one tests, and how the local benchmarks instantiate them |
+| [Backend Architecture and Payloads](Backend-Architecture-and-Payloads) | FastAPI structure, every endpoint, every typed payload |
+| [Public Interactive Subset Layer](Public-Interactive-Subset-Layer) | The `interactive_subsets.json` manifest, the publication gates, what is currently `ready` |
+| [Local Reproduction Guide](Local-Reproduction-Guide) | End-to-end reproduction of the public results from a clean clone |
+| [Web App Workflow and GUI](Web-App-Workflow-and-GUI) | The accepted design of the public interactive workspace and how it maps to payloads |
+| [References](References) | All bibliographic sources, datasets, libraries, and external tools |
 
+## Status Of This Wiki
+
+- All pages are reviewed against the active branch state of the
+  repository before each push.
+- Diagrams are SVG-inline; they render as embedded vector graphics on
+  GitHub and degrade to alt-text where SVG is not supported.
+- Equations are rendered as Markdown / KaTeX-friendly text where
+  possible, with explicit LaTeX-like notation where richer math is
+  needed.
+- Every claim that depends on numerical evidence cites the artifact in
+  `data/derived/` that produced it.
+
+## Citing This Project
+
+Recommended primary citation:
+
+> Santibáñez-Leal, F. A., Ehrenfeld, A., Garrido, F., Navarro, F.,
+> Egaña, Á. (2022). *Geometallurgical estimation of mineral samples
+> from hyperspectral images and statistical topic modelling*. 18th
+> International Conference on Mineral Processing and Geometallurgy
+> (Procemin Geomet).
+
+For the public dataset:
+
+> Santibáñez-Leal, F. A., Ehrenfeld, A., Garrido, F., Navarro, F.,
+> Egaña, Á. (2023). *HIDSAG: Hyperspectral Image Database for
+> Supervised Analysis in Geometallurgy*. **Scientific Data** 10, 154.
+> [doi:10.1038/s41597-023-02061-x](https://doi.org/10.1038/s41597-023-02061-x).
+
+For the open-source release:
+
+> Santibáñez-Leal, F. A. (2026). *CAOS_LDA_HSI: probabilistic topic
+> modelling over multispectral and hyperspectral data*. GitHub.
+> <https://github.com/fsantibanezleal/CAOS_LDA_HSI>

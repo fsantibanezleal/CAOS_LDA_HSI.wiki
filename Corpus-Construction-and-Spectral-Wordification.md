@@ -1,230 +1,569 @@
 # Corpus Construction and Spectral Wordification
 
-## Why This Layer Matters
+This page is the formal specification of how spectra become documents.
+It is the **scientific contract** between the data pipeline, the LDA
+model and the public web app: every chart in the public surface should
+trace back to a recipe documented here.
+
+It complements [Mathematical Background](Mathematical-Background)
+(which covers the LDA model and inference) and
+[Scientific Thesis and Method](Scientific-Thesis-and-Method) (which
+covers the project-level hypothesis).
+
+## 1. Why This Layer Is The Bottleneck
+
+LDA only sees integer tokens drawn from a finite vocabulary `V`. The
+choice of how spectra become integers controls everything downstream:
+
+- if the alphabet erases wavelength identity, topics cannot align with
+  spectral libraries
+- if the alphabet erases shape information, topics cannot represent
+  absorption regimes
+- if documents are too short, LDA cannot estimate sparse `θ_d`
+  reliably
+- if documents are too long, the model averages over heterogeneous
+  regions and loses structure
+- if document boundaries are not reproducible, topic identity drifts
+  across runs
+
+The repo therefore treats wordification as a **first-class workflow
+step**, with explicit declarations of alphabet, word, document,
+normalisation and quantisation, exposed before any topic chart appears
+in the public app.
+
+## 2. Building Blocks
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" role="img" aria-label="Spectrum to corpus pipeline">
+  <style>
+    .box { fill: rgba(180,196,224,0.15); stroke: currentColor; stroke-width: 1.3; }
+    .ttl { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; font-weight: 600; fill: currentColor; }
+    .txt { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 11px; fill: currentColor; }
+    .arrow { fill: none; stroke: currentColor; stroke-width: 1.3; marker-end: url(#arr3); }
+  </style>
+  <defs>
+    <marker id="arr3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <rect class="box" x="20"  y="60" width="120" height="80" rx="6"/>
+  <text class="ttl" x="80"  y="90" text-anchor="middle">Raw spectra</text>
+  <text class="txt" x="80"  y="108" text-anchor="middle">[P × L] reflectance</text>
+  <text class="txt" x="80"  y="124" text-anchor="middle">float, possibly raw</text>
+  <rect class="box" x="170" y="60" width="120" height="80" rx="6"/>
+  <text class="ttl" x="230" y="90" text-anchor="middle">Normalisation</text>
+  <text class="txt" x="230" y="108" text-anchor="middle">per-spectrum,</text>
+  <text class="txt" x="230" y="124" text-anchor="middle">per-band, calibrated</text>
+  <rect class="box" x="320" y="60" width="120" height="80" rx="6"/>
+  <text class="ttl" x="380" y="90" text-anchor="middle">Quantisation</text>
+  <text class="txt" x="380" y="108" text-anchor="middle">uniform, quantile,</text>
+  <text class="txt" x="380" y="124" text-anchor="middle">physical bins (Q levels)</text>
+  <rect class="box" x="470" y="60" width="120" height="80" rx="6"/>
+  <text class="ttl" x="530" y="90" text-anchor="middle">Wordification</text>
+  <text class="txt" x="530" y="108" text-anchor="middle">V1, V2, V3,</text>
+  <text class="txt" x="530" y="124" text-anchor="middle">absorption, shape, joint</text>
+  <rect class="box" x="620" y="60" width="120" height="80" rx="6"/>
+  <text class="ttl" x="680" y="90" text-anchor="middle">Documents</text>
+  <text class="txt" x="680" y="108" text-anchor="middle">grouped by pixel,</text>
+  <text class="txt" x="680" y="124" text-anchor="middle">patch, region, sample</text>
+  <line class="arrow" x1="142" y1="100" x2="166" y2="100"/>
+  <line class="arrow" x1="292" y1="100" x2="316" y2="100"/>
+  <line class="arrow" x1="442" y1="100" x2="466" y2="100"/>
+  <line class="arrow" x1="592" y1="100" x2="616" y2="100"/>
+</svg>
+```
+
+Each block is a configurable, declarative step with its own metadata:
+
+- **Normalisation** declares whether amplitude is preserved, removed or
+  remapped (see section 3).
+- **Quantisation** declares the level count `Q` and the binning scheme
+  (uniform, quantile, physically anchored).
+- **Wordification** declares the alphabet and the recipe (V1, V2, V3,
+  absorption, shape, joint).
+- **Document grouping** declares the boundary policy: pixel, patch,
+  ROI, class region, SLIC, sample, hierarchical.
+
+Every corpus the repo produces records all four declarations in
+`data/derived/corpus/corpus_previews.json` and in the
+`data/manifests/corpus_recipes.json` registry.
+
+## 3. Normalisation Choices
+
+Normalisation defines what counts as comparable amplitude.
+
+### 3.1 Per-Spectrum Scaling
+
+Each spectrum is scaled to `[0, 1]` independently. This emphasises
+*shape* and removes absolute albedo differences.
+
+```
+x'_p = (x_p - min(x_p)) / (max(x_p) - min(x_p))
+```
+
+Use when: illumination varies strongly, absolute calibration is weak,
+the goal is shape comparison.
 
-Topic models operate on discrete documents. Spectral data are not
-discrete documents by default.
+Risk: erases meaningful brightness differences between materials. A
+bright bare soil and a dark vegetation patch can become indistinguishable.
 
-The translation from spectra to corpus is therefore the central modelling
-problem in CAOS LDA HSI.
+### 3.2 Per-Band Scaling (Per-Scene)
 
-## Core Definitions
+Each band is scaled across all spectra of a scene. Bands become
+comparable as features but noisy bands can dominate.
 
-- `alphabet`: the set of spectral symbols that can be emitted
-- `word`: one emitted token or weighted event
-- `document`: one modelling object such as a spectrum, patch, ROI,
-  superpixel, or measurement support
-- `corpus`: the collection of comparable documents produced by one recipe
-- `topic`: distribution over words
-- `topic mixture`: distribution over topics for a document
+```
+x'_p[l] = (x_p[l] - min_q x_q[l]) / (max_q x_q[l] - min_q x_q[l])
+```
 
-Every public topic result must remain tied to these definitions.
+Use when: scene calibration is stable, documents are long, the goal is
+intra-scene classification.
 
-## Design Questions
+Risk: scene-specific scaling poisons cross-scene transfer.
 
-Any corpus recipe must answer:
+### 3.3 Reflectance-Preserving Scaling (Global)
 
-1. what is the document boundary
-2. what is the token vocabulary
-3. what physical meaning does each token preserve
-4. what normalization or preprocessing is applied before tokenization
-5. how reversible is the representation
-6. what information is lost
-
-## Current Representation Families
-
-### 1. Magnitude phrase
-
-Each band emits a quantized intensity token.
-
-Example intuition:
-
-- wavelength order is preserved by position in the phrase
-- magnitude is preserved only through quantized level
-
-Strengths:
-
-- simple
-- small vocabulary
-- useful as explanatory baseline
-
-Risks:
-
-- wavelength identity becomes weak if position is ignored
-- subtle absorption structure may be lost
-
-### 2. Band-frequency counts
-
-Each band acts like a word and magnitude contributes count-like weight.
-
-Strengths:
-
-- maps naturally to classical count-vector LDA
-- simple to compare across scenes
-
-Risks:
-
-- high-energy bands can dominate
-- count construction must be normalized carefully
-
-### 3. Band-magnitude words
-
-Each token combines a band identity with a quantized magnitude.
-
-Example style:
-
-- `b042_q07`
-- `2200nm_q03`
-
-Strengths:
-
-- preserves wavelength plus magnitude
-- easy to explain
-- currently the most practical general recipe
-
-Risks:
-
-- vocabulary grows quickly
-- sparse corpora become harder to stabilize
-
-### 4. Region documents
-
-A document is not one spectrum but one aggregated support:
-
-- patch
-- ROI
-- class region
-- SLIC superpixel
-- sample support
-
-Strengths:
-
-- directly tests the central project thesis
-- preserves within-support variability
-- suitable for Family D measured targets
-
-Risks:
-
-- semantics depend on region-generation policy
-- mixed supports can blur supervision
-
-### 5. Absorption and shape words
-
-Planned tokens will encode:
-
-- local slopes
-- curvature
-- continuum-removed absorption depth
-- absorption center
-- absorption width
-- band ratios or shape bins
-
-Strengths:
-
-- more aligned with mineral and clay interpretation
-- less dependent on raw reflectance alone
-
-Risks:
-
-- requires calibrated wavelengths
-- bad-band handling becomes critical
-- can inject too much prior structure if not controlled
-
-## Document Choices
-
-The project intentionally treats document definition as a scientific
-variable.
-
-Possible documents include:
-
-- one pixel
-- one sampled spectrum
-- one fixed patch
-- one ROI
-- one class-conditioned region
-- one SLIC superpixel
-- one measurement support
-- one hierarchical sample -> region -> spectrum object
-
-Document choice strongly affects:
-
-- document length
-- class purity
-- spatial coherence
-- topic stability
-- downstream predictive value
-
-## Metadata Every Corpus Needs
-
-At minimum, a corpus preview or build should carry:
-
-- dataset id
-- family id
-- recipe id
-- vocabulary size
-- document count
-- zero-token document count
-- document-length distribution
-- token examples
-- reversible token examples
-- caveats
-
-For region documents, add:
-
-- geometry provenance
-- spectra count per document
-- label or measurement coverage where available
-
-## Current Public Artifacts
-
-The repository already versions compact corpus previews in:
-
-- `data/derived/corpus/corpus_previews.json`
-
-These are intended to prove that topic charts do not have to be displayed
-before the corpus is explicit.
-
-Current preview coverage includes:
-
-- USGS magnitude-phrase documents
-- USGS band-frequency documents
-- Salinas-A band-magnitude documents
-- Salinas class-region documents
-- Cuprite band-magnitude documents with unlabeled caveats
-
-## Risks To Track Publicly
-
-### Quantization sensitivity
-
-Small bin changes can alter topic behavior. Public summaries should expose
-that instability rather than hide it.
-
-### Vocabulary explosion
-
-Band-magnitude schemes can grow too fast without a sparsity strategy.
-
-### Loss of wavelength meaning
-
-Some compact token families simplify interpretation but weaken the
- physical link to the original spectrum.
-
-### Boundary dependence
-
-Region-document topic semantics depend on patch, ROI, or superpixel
- generation.
-
-### Preprocessing leakage
-
-Sometimes preprocessing policy drives more change than document design.
-That is especially important for HIDSAG.
-
-## Public Modelling Rule
-
-No public topic result should appear without:
-
-- the recipe name
-- the alphabet definition
-- the word definition
-- the document definition
-- the corpus caveat
-
+The data is kept in physical reflectance units, possibly with a
+documented bad-band mask but no scaling.
+
+Use when: calibrated reflectance is available, spectral-library
+alignment is planned, mineral / clay interpretation matters.
+
+Risk: requires careful handling of outliers, sensor saturation, and
+cross-sensor differences. Breaks if any cube ships in raw radiance
+units instead of reflectance.
+
+## 4. Quantisation Choices
+
+Quantisation maps continuous reflectance to a finite alphabet of size
+`Q`.
+
+### 4.1 Uniform Bins
+
+The reflectance range is divided into `Q` equal-width bins:
+
+```
+i(x) = floor( Q · (x - x_min) / (x_max - x_min) )
+clip i(x) to [0, Q-1]
+```
+
+Simple, reproducible, scene-independent if `(x_min, x_max)` come from a
+fixed dictionary (e.g. `[0, 1]` for reflectance).
+
+Weakness: poor vocabulary use when the reflectance distribution is
+skewed. Mineral SWIR distributions are usually skewed toward low
+reflectance; uniform `Q = 64` would put most mass on bins 0–10.
+
+### 4.2 Quantile Bins
+
+Bins contain equal frequency of training reflectance values:
+
+```
+i(x) = number of training reflectance percentile points ≤ x · Q / 100
+```
+
+Strength: balanced word counts for LDA's Dirichlet–multinomial
+likelihood, even for skewed reflectance.
+
+Weakness: bin meaning becomes scene-dependent — quantile 0.3 of Cuprite
+is a different reflectance level from quantile 0.3 of Indian Pines.
+This breaks cross-scene transfer.
+
+### 4.3 Physically Anchored Bins
+
+Bins correspond to expert-chosen reflectance thresholds for the domain
+of interest. Examples: VNIR oxide absorption depth ≥ 0.05, SWIR clay
+depth bins, NDVI strata.
+
+Strength: interpretable and stable across scenes once the thresholds
+are documented.
+
+Weakness: requires calibrated data, a domain decision per family, and
+external validation that the thresholds make scientific sense.
+
+## 5. The Three A39 Recipes
+
+The 2022 A39 paper proposes three recipes that translate a hyperspectral
+group of `P` spectra and `L` bands quantised to `Q` levels into LDA-ready
+documents. They are the historical baseline of the project.
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" role="img" aria-label="The three A39 corpus recipes">
+  <style>
+    .box  { fill: rgba(180,196,224,0.10); stroke: currentColor; stroke-width: 1.2; }
+    .head { fill: rgba(180,196,224,0.30); stroke: currentColor; stroke-width: 1.2; }
+    .ttl  { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; font-weight: 600; fill: currentColor; }
+    .txt  { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 11px; fill: currentColor; }
+    .sym  { font-family: ui-serif, Georgia, serif; font-style: italic; font-size: 12px; fill: currentColor; }
+    .grid { stroke: currentColor; stroke-width: 0.4; opacity: 0.4; }
+  </style>
+
+  <!-- V1 -->
+  <g transform="translate(10,10)">
+    <rect class="head" x="0" y="0" width="240" height="22"/>
+    <text class="ttl" x="120" y="16" text-anchor="middle">Recipe V1 — wavelength-as-word</text>
+    <rect class="box" x="0" y="22" width="240" height="280"/>
+    <text class="txt" x="10" y="42">word: w ∈ {1, …, L}</text>
+    <text class="txt" x="10" y="56">document size: L</text>
+    <text class="txt" x="10" y="70">value at w_l: ΣI_p(w_l) over P</text>
+    <text class="txt" x="10" y="84">vocabulary: L</text>
+    <text class="txt" x="10" y="98">preserves wavelength: yes</text>
+    <text class="txt" x="10" y="112">preserves shape: aggregated</text>
+    <g transform="translate(20,140)">
+      <rect class="grid" x="0" y="0" width="200" height="80" fill="none"/>
+      <line class="grid" x1="0"   y1="80" x2="0"   y2="0"/>
+      <line class="grid" x1="200" y1="80" x2="200" y2="80"/>
+      <text class="sym" x="-2" y="92" text-anchor="end">0</text>
+      <text class="sym" x="220" y="84" text-anchor="middle">L</text>
+      <rect x="6"   y="60" width="6" height="20" fill="currentColor" opacity="0.7"/>
+      <rect x="20"  y="40" width="6" height="40" fill="currentColor" opacity="0.7"/>
+      <rect x="34"  y="48" width="6" height="32" fill="currentColor" opacity="0.7"/>
+      <rect x="48"  y="20" width="6" height="60" fill="currentColor" opacity="0.7"/>
+      <rect x="62"  y="34" width="6" height="46" fill="currentColor" opacity="0.7"/>
+      <rect x="76"  y="56" width="6" height="24" fill="currentColor" opacity="0.7"/>
+      <rect x="92"  y="68" width="6" height="12" fill="currentColor" opacity="0.7"/>
+      <rect x="110" y="44" width="6" height="36" fill="currentColor" opacity="0.7"/>
+      <rect x="128" y="28" width="6" height="52" fill="currentColor" opacity="0.7"/>
+      <rect x="146" y="52" width="6" height="28" fill="currentColor" opacity="0.7"/>
+      <rect x="166" y="64" width="6" height="16" fill="currentColor" opacity="0.7"/>
+      <rect x="184" y="46" width="6" height="34" fill="currentColor" opacity="0.7"/>
+      <text class="txt" x="100" y="106" text-anchor="middle">d : [ ΣI(w₁), …, ΣI(w_L) ]</text>
+    </g>
+  </g>
+
+  <!-- V2 -->
+  <g transform="translate(260,10)">
+    <rect class="head" x="0" y="0" width="240" height="22"/>
+    <text class="ttl" x="120" y="16" text-anchor="middle">Recipe V2 — intensity-as-word</text>
+    <rect class="box" x="0" y="22" width="240" height="280"/>
+    <text class="txt" x="10" y="42">word: i ∈ {0, …, Q-1}</text>
+    <text class="txt" x="10" y="56">document size: Q</text>
+    <text class="txt" x="10" y="70">value at i_q: ΣW(q) across P×L</text>
+    <text class="txt" x="10" y="84">vocabulary: Q</text>
+    <text class="txt" x="10" y="98">preserves wavelength: no</text>
+    <text class="txt" x="10" y="112">preserves shape: histogram only</text>
+    <g transform="translate(20,140)">
+      <rect class="grid" x="0" y="0" width="200" height="80" fill="none"/>
+      <line class="grid" x1="0"   y1="80" x2="0"   y2="0"/>
+      <line class="grid" x1="200" y1="80" x2="200" y2="80"/>
+      <text class="sym" x="-2" y="92" text-anchor="end">0</text>
+      <text class="sym" x="220" y="84" text-anchor="middle">Q</text>
+      <rect x="6"   y="76" width="14" height="4"  fill="currentColor" opacity="0.7"/>
+      <rect x="22"  y="64" width="14" height="16" fill="currentColor" opacity="0.7"/>
+      <rect x="38"  y="46" width="14" height="34" fill="currentColor" opacity="0.7"/>
+      <rect x="54"  y="22" width="14" height="58" fill="currentColor" opacity="0.7"/>
+      <rect x="70"  y="6"  width="14" height="74" fill="currentColor" opacity="0.7"/>
+      <rect x="86"  y="14" width="14" height="66" fill="currentColor" opacity="0.7"/>
+      <rect x="102" y="32" width="14" height="48" fill="currentColor" opacity="0.7"/>
+      <rect x="118" y="50" width="14" height="30" fill="currentColor" opacity="0.7"/>
+      <rect x="134" y="62" width="14" height="18" fill="currentColor" opacity="0.7"/>
+      <rect x="150" y="70" width="14" height="10" fill="currentColor" opacity="0.7"/>
+      <rect x="166" y="74" width="14" height="6"  fill="currentColor" opacity="0.7"/>
+      <rect x="182" y="78" width="14" height="2"  fill="currentColor" opacity="0.7"/>
+      <text class="txt" x="100" y="106" text-anchor="middle">d : [ ΣW(i₁), …, ΣW(i_Q) ]</text>
+    </g>
+  </g>
+
+  <!-- V3 -->
+  <g transform="translate(510,10)">
+    <rect class="head" x="0" y="0" width="240" height="22"/>
+    <text class="ttl" x="120" y="16" text-anchor="middle">Recipe V3 — concatenated spectra</text>
+    <rect class="box" x="0" y="22" width="240" height="280"/>
+    <text class="txt" x="10" y="42">word: w ∈ {1, …, L}</text>
+    <text class="txt" x="10" y="56">document size: P · L</text>
+    <text class="txt" x="10" y="70">order preserves spectrum identity</text>
+    <text class="txt" x="10" y="84">vocabulary: L</text>
+    <text class="txt" x="10" y="98">preserves wavelength: yes</text>
+    <text class="txt" x="10" y="112">preserves shape: per-spectrum</text>
+    <g transform="translate(20,140)">
+      <line class="grid" x1="0" y1="14" x2="200" y2="14"/>
+      <line class="grid" x1="0" y1="34" x2="200" y2="34"/>
+      <line class="grid" x1="0" y1="54" x2="200" y2="54"/>
+      <line class="grid" x1="0" y1="74" x2="200" y2="74"/>
+      <text class="sym" x="-4" y="18"  text-anchor="end">spec 1</text>
+      <text class="sym" x="-4" y="38"  text-anchor="end">spec 2</text>
+      <text class="sym" x="-4" y="58"  text-anchor="end">…</text>
+      <text class="sym" x="-4" y="78"  text-anchor="end">spec P</text>
+      <path d="M 0 12 L 12 6 L 24 8 L 36 14 L 48 4 L 60 10 L 72 8 L 84 12 L 96 6 L 108 8 L 120 14 L 132 10 L 144 12 L 156 14 L 168 8 L 180 6 L 192 4 L 200 8" fill="none" stroke="currentColor" stroke-width="1"/>
+      <path d="M 0 34 L 12 30 L 24 26 L 36 32 L 48 28 L 60 32 L 72 30 L 84 28 L 96 32 L 108 28 L 120 32 L 132 28 L 144 32 L 156 26 L 168 30 L 180 32 L 192 28 L 200 30" fill="none" stroke="currentColor" stroke-width="1"/>
+      <path d="M 0 54 L 12 50 L 24 52 L 36 48 L 48 50 L 60 52 L 72 50 L 84 48 L 96 52 L 108 50 L 120 48 L 132 52 L 144 50 L 156 52 L 168 48 L 180 50 L 192 52 L 200 50" fill="none" stroke="currentColor" stroke-width="1"/>
+      <path d="M 0 74 L 12 76 L 24 72 L 36 78 L 48 74 L 60 72 L 72 76 L 84 78 L 96 72 L 108 76 L 120 78 L 132 74 L 144 72 L 156 76 L 168 74 L 180 78 L 192 72 L 200 76" fill="none" stroke="currentColor" stroke-width="1"/>
+      <text class="txt" x="100" y="106" text-anchor="middle">d : concat( I₁(·), I₂(·), …, I_P(·) )</text>
+    </g>
+  </g>
+</svg>
+```
+
+### 5.1 Recipe V1 — Wavelength-As-Word, Sum Of Quantised Intensities
+
+```
+word(w_l) = wavelength index l ∈ {1, …, L}
+document d = [ ΣI(w_1), ΣI(w_2), …, ΣI(w_L) ]
+where ΣI(w_l) = Σ_{p=1}^P I_p(w_l)
+```
+
+Each band of the document carries a count proportional to the *summed
+quantised intensity* across the `P` spectra at that band.
+
+**Vocabulary size:** `L` — typically 100–250 in current public scenes,
+up to ~1077 in the original A39 VNIR+SWIR camera.
+
+**Document length:** `Σ_l ΣI(w_l)`, which is `P · L · ⟨q⟩` for an
+average quantised value `⟨q⟩`.
+
+**Strengths:**
+
+- preserves wavelength identity completely
+- topics are interpretable as "which wavelengths dominate this regime"
+- robust to outlier individual spectra (counts are aggregated)
+
+**Risks:**
+
+- collapses the within-document variability of individual spectra
+  (which is exactly the variability the project hypothesises to be
+  informative)
+- high-albedo bands dominate counts unless preprocessing controls them
+- noisy bands (water vapour absorption) inflate counts unless masked
+
+**A39 paper result on DB1:** best recipe by MAE for RECCU, RECMO and
+WI; tied with V3 elsewhere.
+
+### 5.2 Recipe V2 — Intensity-As-Word, Bands Counted Per Bin
+
+```
+word(i_q) = quantised intensity level q ∈ {0, …, Q-1}
+document d = [ ΣW(i_0), ΣW(i_1), …, ΣW(i_{Q-1}) ]
+where ΣW(i_q) = | { (p, l) : I_p(w_l) = q } |
+```
+
+The document is the histogram of how many `(spectrum, band)` cells in
+the group fall into each quantisation bin.
+
+**Vocabulary size:** `Q` — typically 32–256.
+
+**Document length:** `P · L`.
+
+**Strengths:**
+
+- compact vocabulary regardless of band count
+- robust to band-permutation noise
+- captures pure reflectance-distribution structure
+
+**Risks:**
+
+- *destroys* wavelength identity — topics cannot align with library
+  references
+- a sample dominated by reflectance level 0.4 looks the same regardless
+  of *where* in the spectrum that level appears
+
+**A39 paper result on DB1:** worst of the three recipes but still well
+above the naive baseline; useful as a *control* recipe for sensitivity
+analysis.
+
+### 5.3 Recipe V3 — Concatenated Spectra, Per-Spectrum Identity Preserved
+
+```
+word(w_l) = wavelength index l ∈ {1, …, L}
+document d = concat( I_1(w_1), …, I_1(w_L), I_2(w_1), …, I_P(w_L) )
+            (each integer emitted as a token; gensim repeats the
+             wavelength label by its quantised count)
+```
+
+Each spectrum contributes its own ordered evidence block. Two spectra
+inside the document remain individually visible to LDA's count
+mechanism even though LDA itself is order-insensitive.
+
+**Vocabulary size:** `L`.
+
+**Document length:** `P · L · ⟨q⟩`.
+
+**Strengths:**
+
+- preserves wavelength identity *and* per-spectrum variability
+- strongest theoretical fit to the project hypothesis
+- on DB1, ties V1 for best MAE on most response variables
+
+**Risks:**
+
+- much longer documents → slower LDA fit
+- concatenation order is irrelevant to LDA (bag of words), so the
+  per-spectrum identity is only preserved through *repeated counts*,
+  not order
+
+**A39 paper result on DB1:** tied with V1 for best, with the lowest MAE
+on CONSCAL.
+
+### 5.4 Comparison At A Glance
+
+| | V1 | V2 | V3 |
+|---|---|---|---|
+| Word | wavelength | intensity bin | wavelength |
+| Vocabulary | `L` | `Q` | `L` |
+| Document length | `P · L · ⟨q⟩` | `P · L` | `P · L · ⟨q⟩` |
+| Wavelength preserved | yes | no | yes |
+| Per-spectrum variability preserved | no (aggregated) | no (aggregated) | yes |
+| Robust to band-permutation noise | no | yes | no |
+| Interpretable for material claims | yes | no | yes |
+| A39 ranking on DB1 | best (tied) | worst | best (tied) |
+
+## 6. Planned Recipe Extensions
+
+The following recipes are tracked as research extensions and will enter
+the public app once their validation blocks are satisfied. They are
+documented here so that contributors can plan against the same
+vocabulary.
+
+### 6.1 Recipe V4 — Band-Intensity Joint Tokens
+
+```
+word(b_l, q_i) = encoded pair "b042_q07" or "2200nm_q03"
+```
+
+Each `(band, intensity bin)` pair is its own token. Vocabulary size
+becomes `L · Q`. This is the most direct classical LDA encoding for
+spectral data.
+
+**When to use:** when wavelength identity *and* level identity must
+both be preserved at the same time (e.g. for VNIR oxide depth analysis).
+
+**Risk:** vocabulary growth — at `L = 200, Q = 64` the vocabulary is
+already 12 800 tokens, which strains LDA's Dirichlet–multinomial
+likelihood unless documents are long.
+
+**Status:** prototype recipe registered in `corpus_recipes.json`,
+preview generation in `data-pipeline/build_corpus_previews.py` planned
+as a research extension.
+
+### 6.2 Recipe V5 — Continuum-Removed Absorption Tokens
+
+For VNIR / SWIR mineral and clay analysis, the relevant features are
+absorption peaks against a continuum line. Tokens are built per
+absorption feature:
+
+```
+token = ( center_bin, depth_bin, width_bin )
+```
+
+After continuum removal (Clark & Roush 1984), each absorption is
+described by a triplet that is robust to absolute reflectance
+differences between samples.
+
+**When to use:** Family A material identification, Family C mineral
+exploration, Family D HIDSAG mineralogy benchmarks.
+
+**Status:** planned. The
+[research memo](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/docs/research-memo-2026-05.md)
+documents the literature behind the choice.
+
+### 6.3 Recipe V6 — Slope / Curvature Tokens
+
+For domains where local shape matters more than absolute reflectance:
+
+```
+slope token : sign and magnitude of (I(w_{l+δ}) - I(w_l)) / δ
+curvature token : sign and magnitude of second-difference
+```
+
+These are useful for vegetation red-edge analysis, soil moisture, and
+agricultural MSI applications.
+
+**When to use:** Family B / D MSI patches, vegetation indices, urban
+material spectra.
+
+**Status:** planned.
+
+### 6.4 Recipe V7 — Patch-Level Region Documents
+
+For Family B and D, the document is a spatial patch with all spectra
+inside it aggregated. The recipe controls patch geometry (square,
+SLIC, hierarchical) and the per-patch tokenisation (V1, V2, V3, V4, V5
+or V6 inside the patch).
+
+**Status:** implemented for HIDSAG region documents
+(`data/derived/core/hidsag_region_documents.json`) and for SLIC
+superpixels on UPV/EHU scenes
+(`data/derived/baselines/segmentation_baselines.json`); not yet exposed
+as an interactive selector in the public app.
+
+### 6.5 Recipe V8 — Hierarchical Sample → Region → Spectrum
+
+Family D samples have natural hierarchy: a sample contains regions,
+regions contain spectra. The recipe declares a hierarchy and passes
+the topic structure through it:
+
+- top-level topics describe sample-level regimes
+- second-level topics describe region-level mixtures conditioned on
+  sample-level dominance
+
+**Status:** research-only; tracked in the offline validation plan as
+Family D extension.
+
+## 7. Document Granularity
+
+For a fixed vocabulary, the choice of what counts as a single document
+is the second most important decision after wordification.
+
+| Document type | Best for | Main risk |
+|---|---|---|
+| One spectrum | Family A material reference, pixel-level demos | weak local context, high quantisation sensitivity |
+| Fixed patch (e.g. 5×5) | satellite tiles, UAV strips, smooth scenes | patch size dictates topic semantics |
+| ROI / class region | labelled benchmark summaries | within-class variability is averaged out |
+| SLIC superpixel | spatial coherence baselines | standard SLIC ignores domain knowledge |
+| Sample window | drill core, lab scans, field plots | requires reproducible geometry |
+| Sample whole | Family D laboratory MSI/HSI of a drilled sample | strong assumption that one sample = one document |
+| Hierarchical | Family D sample → region → spectrum | model and split design must mirror hierarchy |
+
+## 8. Required Metadata Per Corpus
+
+Every corpus produced by the data pipeline is tagged with:
+
+- `recipe_id` — the registered ID in `data/manifests/corpus_recipes.json`
+- `dataset_id` — the source dataset
+- `scene_id` / `sample_id` — the source sample
+- `band_count`, `wavelengths_nm` — bands kept after thinning / masking
+- `quantisation_levels` — `Q`
+- `binning_scheme` — `uniform`, `quantile`, or `physical`
+- `normalisation_method` — see section 3
+- `document_definition` — see section 7
+- `vocabulary_size` — `V`
+- `document_count` — `D`
+- `document_length_distribution` — quartiles, mean, std
+- `random_seed` — for any randomised aggregation step
+- `bad_band_mask` — optional, list of excluded band indices
+
+These are the only metadata that allow topic claims to be **reversed**:
+given a topic-word distribution `φ_k`, contributors can recover the
+band, intensity or absorption-feature meaning of every token without
+external context.
+
+## 9. Failure Modes And How They Are Detected
+
+| Failure | Symptom | Detection |
+|---|---|---|
+| Vocabulary fragmentation | many low-count tokens, sparse `φ_k` | document-length and vocabulary diagnostics in `corpus_previews.json` |
+| Document too short | unstable `θ_d` across seeds | block 2 of the validation framework |
+| Document too long | flat `θ_d`, all topics ~ uniform | per-document mixture variance metric |
+| Quantisation collapse | every document has nearly identical histogram | block 3 of the validation framework |
+| Bad-band domination | one topic dominated by water-vapour bands | wavelength-region concentration of `φ_k` |
+| Cross-scene drift | topic identity changes across scenes | block 9 of the validation framework |
+
+The repository's `data-pipeline/build_corpus_previews.py` and
+`run_local_core_benchmarks.py` produce these diagnostics
+automatically.
+
+## 10. Status Summary
+
+- **V1, V2, V3** — implemented in `data/derived/corpus/corpus_previews.json`
+  and used in `local_core_benchmarks` for at least one dataset per family.
+- **V4 (band-intensity joint)** — registered in `corpus_recipes.json`,
+  preview generation pending.
+- **V5 (absorption tokens)** — planned, dependent on calibrated
+  wavelength metadata for every dataset.
+- **V6 (slope / curvature)** — planned, simple to implement once
+  bad-band masks are in place.
+- **V7 (patch-level)** — implemented for HIDSAG and for SLIC superpixels
+  on UPV/EHU; not yet exposed in the interactive subset layer.
+- **V8 (hierarchical)** — research-only.
+
+The corresponding pipeline scripts are listed in
+[Backend Architecture and Payloads](Backend-Architecture-and-Payloads).
