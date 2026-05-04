@@ -406,97 +406,182 @@ on CONSCAL.
 | Interpretable for material claims | yes | no | yes |
 | A39 ranking on DB1 | best (tied) | worst | best (tied) |
 
-## 6. Planned Recipe Extensions
+## 6. Recipe Extensions V4 – V12 (Shipped)
 
-The following recipes are tracked as research extensions and will enter
-the public app once their validation blocks are satisfied. They are
-documented here so that contributors can plan against the same
-vocabulary.
+Beyond the three A39 canonical recipes, the pipeline now ships nine
+additional wordification recipes (V4–V12). All of them are exposed
+through the same `/api/wordifications/{scene}/{recipe}/{scheme}/{q}`
+endpoint and produce one JSON artifact per
+`(scene × recipe × scheme × Q)` configuration. Across the six labelled
+HSI scenes that gives **12 recipes × 3 schemes × 3 Q = 108
+configurations per scene**, or roughly six hundred shipped
+configurations once degenerate combinations are excluded.
 
-### 6.1 Recipe V4 — Band-Intensity Joint Tokens
+### 6.1 Recipe V4 — Derivative Bin
 
-```
-word(b_l, q_i) = encoded pair "b042_q07" or "2200nm_q03"
-```
-
-Each `(band, intensity bin)` pair is its own token. Vocabulary size
-becomes `L · Q`. This is the most direct classical LDA encoding for
-spectral data.
-
-**When to use:** when wavelength identity *and* level identity must
-both be preserved at the same time (e.g. for VNIR oxide depth analysis).
-
-**Risk:** vocabulary growth — at `L = 200, Q = 64` the vocabulary is
-already 12 800 tokens, which strains LDA's Dirichlet–multinomial
-likelihood unless documents are long.
-
-**Status:** prototype recipe registered in `corpus_recipes.json`,
-preview generation in `data-pipeline/build_corpus_previews.py` planned
-as a research extension.
-
-### 6.2 Recipe V5 — Continuum-Removed Absorption Tokens
-
-For VNIR / SWIR mineral and clay analysis, the relevant features are
-absorption peaks against a continuum line. Tokens are built per
-absorption feature:
+The first derivative of each spectrum is computed band-to-band and
+the resulting series is quantised. Each token is `(band, derivative_bin)`.
 
 ```
-token = ( center_bin, depth_bin, width_bin )
+d_l = I(w_{l+1}) − I(w_l)
+token = ( band l, q( d_l ) )
 ```
 
-After continuum removal (Clark & Roush 1984), each absorption is
-described by a triplet that is robust to absolute reflectance
-differences between samples.
+Captures *direction-of-change* information rather than absolute
+amplitude, which is robust to per-sample brightness drift.
+
+**When to use:** vegetation red-edge analysis, soil moisture, ramp-like
+absorption shoulders, MSI-quality data where amplitude calibration is
+weak.
+
+**Builder:** `data-pipeline/build_wordifications_v4plus.py`.
+
+### 6.2 Recipe V5 — Second-Derivative Bin
+
+Same construction as V4 but with the second difference. Highlights
+local *curvature* (peaks and troughs) regardless of slope.
+
+```
+d2_l = I(w_{l+1}) − 2 · I(w_l) + I(w_{l−1})
+token = ( band l, q( d2_l ) )
+```
+
+**When to use:** narrow absorption peaks, second-derivative reflectance
+indices, geomorphology bands.
+
+**Builder:** `data-pipeline/build_wordifications_v4plus.py`.
+
+### 6.3 Recipe V6 — Wavelet-Coefficient Bin
+
+Each spectrum is decomposed with a discrete wavelet transform
+(`pywavelets` Daubechies-4 at level 4) and the per-coefficient magnitude
+is quantised. Tokens are `(coefficient_index, magnitude_bin)`.
+
+```
+c_j = DWT_db4_level4( I )_j
+token = ( j, q( |c_j| ) )
+```
+
+A multi-resolution token alphabet that captures both broad envelope
+features and local absorption simultaneously.
+
+**When to use:** materials with mixed slow-and-fast spectral structure,
+mineral exploration where sharp absorption peaks coexist with broad
+albedo trends.
+
+**Builder:** `data-pipeline/build_wordifications_v6plus.py`.
+
+### 6.4 Recipe V7 — Absorption-Feature Triplet
+
+For each spectrum the upper convex hull of `(λ, I)` is computed (Clark
+& Roush 1984) and the continuum-removed spectrum
+`I_cr = I / hull_envelope` is searched for absorption features whose
+depth `(1 − I_cr)` exceeds a threshold. Each feature contributes a
+triplet token:
+
+```
+token = ( centroid_band_bucket, depth_bin, area_bin )
+```
+
+A small fixed number of wavelength buckets (`CENTROID_BUCKETS = 8`)
+keeps the vocabulary compact. The implementation ships its own monotone-
+stack convex-hull extractor (`pysptools.spectro.FeaturesConvexHullQuotient`
+is fragile on noisy band-frequency-style spectra).
 
 **When to use:** Family A material identification, Family C mineral
 exploration, Family D HIDSAG mineralogy benchmarks.
 
-**Status:** planned. The
-[research memo](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/docs/research-memo-2026-05.md)
-documents the literature behind the choice.
+**Builder:** `data-pipeline/build_wordifications_v7v11.py`.
 
-### 6.3 Recipe V6 — Slope / Curvature Tokens
+### 6.5 Recipe V8 — Endmember-Fraction Bin
 
-For domains where local shape matters more than absolute reflectance:
+A K-endmember basis is extracted via custom NFINDR + NNLS (reusing the
+endmember-baseline builder). Each spectrum is unmixed onto that basis
+and the per-endmember abundance is quantised. Tokens are
+`(endmember_id, abundance_bin)`.
 
 ```
-slope token : sign and magnitude of (I(w_{l+δ}) - I(w_l)) / δ
-curvature token : sign and magnitude of second-difference
+α_k = NNLS( basis, I )
+token = ( k, q( α_k ) )
 ```
 
-These are useful for vegetation red-edge analysis, soil moisture, and
-agricultural MSI applications.
+The most compact recipe in the catalogue: vocabulary equals
+`K_endmembers` regardless of band count.
 
-**When to use:** Family B / D MSI patches, vegetation indices, urban
-material spectra.
+**When to use:** when you want LDA topics to be expressed in the same
+basis as a physically-interpretable unmixing.
 
-**Status:** planned.
+**Builder:** `data-pipeline/build_wordifications_v6plus.py`.
 
-### 6.4 Recipe V7 — Patch-Level Region Documents
+### 6.6 Recipe V9 — Region Token (Felzenszwalb + SAM)
 
-For Family B and D, the document is a spatial patch with all spectra
-inside it aggregated. The recipe controls patch geometry (square,
-SLIC, hierarchical) and the per-patch tokenisation (V1, V2, V3, V4, V5
-or V6 inside the patch).
+Each scene is partitioned with the Felzenszwalb segmentation algorithm
+into a few hundred regions; per-region SAM (Spectral Angle Mapper)
+distance to the region mean is quantised. Tokens are
+`(region_id, sam_bin)` and each document has exactly one token.
 
-**Status:** implemented for HIDSAG region documents
-(`data/derived/core/hidsag_region_documents.json`) and for SLIC
-superpixels on UPV/EHU scenes
-(`data/derived/baselines/segmentation_baselines.json`); not yet exposed
-as an interactive selector in the public app.
+**When to use:** spatially-coherent topic discovery on remote-sensing
+scenes; the document granularity is the region, not the pixel.
 
-### 6.5 Recipe V8 — Hierarchical Sample → Region → Spectrum
+**Builder:** `data-pipeline/build_wordifications_v6plus.py`.
 
-Family D samples have natural hierarchy: a sample contains regions,
-regions contain spectra. The recipe declares a hierarchy and passes
-the topic structure through it:
+### 6.7 Recipe V10 — Band-Group VNIR / SWIR-1 / SWIR-2
 
-- top-level topics describe sample-level regimes
-- second-level topics describe region-level mixtures conditioned on
-  sample-level dominance
+The spectrum is split into three coarse spectral regions (VNIR, SWIR-1,
+SWIR-2) and the mean reflectance per region is quantised. Tokens are
+`(group_id, mean_bin)` and each document has three tokens.
 
-**Status:** research-only; tracked in the offline validation plan as
-Family D extension.
+A deliberately *coarse* recipe — the entropy of the resulting doc-term
+matrix is 1.85 – 2.91 bits per token (compare 6.7 – 7.6 bits for V1).
+
+**When to use:** smoke-tests, baseline comparisons, sanity checks. Also
+useful when only three broad bands are calibrated.
+
+**Note on Pavia U:** the scene's 430 – 860 nm range covers VNIR only;
+V10 collapses to a single bucket. The recipe degenerates *correctly*
+to confirm the band-coverage check.
+
+**Builder:** `data-pipeline/build_wordifications_v4plus.py`.
+
+### 6.8 Recipe V11 — Codebook Vector Quantisation
+
+Product Quantisation (Jegou-Douze-Schmid 2011) via `nanopq.PQ`. The
+B-band spectrum is partitioned into `M` sub-vectors each of length
+`B/M`, and a `Ks = Q` codebook is learned per sub-vector via k-means.
+Each spectrum becomes `M` codes, vocabulary is `M × Q`.
+
+```
+sub_j = I[ j·B/M : (j+1)·B/M ]
+code_j = nearest_codeword( sub_j, codebook_j )
+token = ( j, code_j )
+```
+
+A learned discrete representation that adapts to the empirical
+spectrum manifold. Less interpretable per-token than V1/V8 but typically
+discriminative.
+
+**Builder:** `data-pipeline/build_wordifications_v7v11.py`.
+
+### 6.9 Recipe V12 — GMM Token
+
+`sklearn.mixture.GaussianMixture(Q)` is fit on per-band intensities.
+Each `(band, GMM-component)` pair is a token. Vocabulary is
+`L × Q`.
+
+**When to use:** when a soft, data-driven binning of intensities is
+preferable to a uniform / quantile / Lloyd-Max scheme.
+
+**Builder:** `data-pipeline/build_wordifications_v6plus.py`.
+
+### 6.10 Document Granularity Recipes (Region / Patch / Hierarchical)
+
+The recipes in §6.1 – §6.9 control the *alphabet*. A separate
+dimension of choice — *what counts as one document* — is handled by
+`build_groupings.py` and produces SLIC, patch (7×7 and 15×15),
+Felzenszwalb, pixel and topic-dominant constructors. These are
+documented in [Local Reproduction Guide](Local-Reproduction-Guide)
+and surfaced through `/api/groupings/{method}/{scene}` and
+`/api/cross-method-agreement/{scene}`.
 
 ## 7. Document Granularity
 
@@ -553,17 +638,24 @@ automatically.
 
 ## 10. Status Summary
 
-- **V1, V2, V3** — implemented in `data/derived/corpus/corpus_previews.json`
-  and used in `local_core_benchmarks` for at least one dataset per family.
-- **V4 (band-intensity joint)** — registered in `corpus_recipes.json`,
-  preview generation pending.
-- **V5 (absorption tokens)** — planned, dependent on calibrated
-  wavelength metadata for every dataset.
-- **V6 (slope / curvature)** — planned, simple to implement once
-  bad-band masks are in place.
-- **V7 (patch-level)** — implemented for HIDSAG and for SLIC superpixels
-  on UPV/EHU; not yet exposed in the interactive subset layer.
-- **V8 (hierarchical)** — research-only.
+All twelve recipes are shipped and exposed through the public API.
 
-The corresponding pipeline scripts are listed in
-[Backend Architecture and Payloads](Backend-Architecture-and-Payloads).
+| Recipe | Token | Implemented in | Public endpoint |
+|---|---|---|---|
+| V1 wavelength-as-word | `band` (sum of quantised intensities) | `build_wordifications.py` | `/api/wordifications/{scene}/V1/{scheme}/{q}` |
+| V2 intensity-as-word | `intensity_bin` | `build_wordifications.py` | `/api/wordifications/{scene}/V2/{scheme}/{q}` |
+| V3 concatenated spectra | `(spectrum_id, band)` | `build_wordifications.py` | `/api/wordifications/{scene}/V3/{scheme}/{q}` |
+| V4 derivative bin | `(band, d_bin)` | `build_wordifications_v4plus.py` | `/api/wordifications/{scene}/V4/{scheme}/{q}` |
+| V5 second-derivative bin | `(band, d2_bin)` | `build_wordifications_v4plus.py` | `/api/wordifications/{scene}/V5/{scheme}/{q}` |
+| V6 wavelet-coefficient bin | `(coef, mag_bin)` | `build_wordifications_v6plus.py` | `/api/wordifications/{scene}/V6/{scheme}/{q}` |
+| V7 absorption-feature triplet | `(centroid_bucket, depth_bin, area_bin)` | `build_wordifications_v7v11.py` | `/api/wordifications/{scene}/V7/{scheme}/{q}` |
+| V8 endmember-fraction bin | `(endmember_id, abundance_bin)` | `build_wordifications_v6plus.py` | `/api/wordifications/{scene}/V8/{scheme}/{q}` |
+| V9 region token | `(region_id, sam_bin)` | `build_wordifications_v6plus.py` | `/api/wordifications/{scene}/V9/{scheme}/{q}` |
+| V10 band-group | `(group_id, mean_bin)` | `build_wordifications_v4plus.py` | `/api/wordifications/{scene}/V10/{scheme}/{q}` |
+| V11 codebook-VQ | `(subvector_j, code)` | `build_wordifications_v7v11.py` | `/api/wordifications/{scene}/V11/{scheme}/{q}` |
+| V12 GMM token | `(band, gmm_component)` | `build_wordifications_v6plus.py` | `/api/wordifications/{scene}/V12/{scheme}/{q}` |
+
+The corresponding pipeline scripts are documented in
+[Backend Architecture and Payloads](Backend-Architecture-and-Payloads)
+and a reproducible local-run sequence is in
+[Local Reproduction Guide](Local-Reproduction-Guide).
