@@ -1,0 +1,655 @@
+# Deep Representations
+
+This page is the deep-learning companion to
+[Mathematical Background](Mathematical-Background) and
+[Offline Validation and Benchmarks](Offline-Validation-and-Benchmarks).
+It documents the four torch-based representations introduced as
+**fair-baseline compressions** alongside LDA in the multi-axis
+Addendum B framework: 1D / 2D / 3D convolutional autoencoders
+(CAE-1D, CAE-2D, CAE-3D) and a Kingma-Welling β-variational
+autoencoder (β-VAE).
+
+The methodological position is explicit. A topic model is a learned,
+interpretable, mixed-membership `K`-dimensional compression. To claim
+the topic space adds value, it has to be evaluated not against the
+raw spectrum but against **other learned `K`-dimensional
+compressions** on the same task panel: PCA-`K`, NMF-`K`, ICA-`K`,
+and the four deep encoders below. Each of these compressions is
+trained on the same canonical 220-per-class stratified sample of
+labelled pixels per scene.
+
+## 1. Why Add Deep Encoders At All?
+
+The first cycle of the project established a multi-axis battery
+([Offline Validation](Offline-Validation-and-Benchmarks#multi-axis-addendum-b)):
+linear-probe (B-1), rate-distortion (B-2), topic-routed classifier
+(B-3), mutual information (B-4), embedded baseline (B-5), seed
+stability (B-6), USGS spectral library alignment (B-7), cross-scene
+transfer (B-8), anomaly detection (B-9), continuous-spatial
+coherence (B-10), endmember baseline (B-11), and LLM tea-leaves
+(B-12).
+
+The deep encoders close three specific gaps in that battery:
+
+1. **Capacity gap**: PCA / NMF / ICA / sklearn-AE saturate quickly
+   in their reconstruction error for these scenes. A torch CNN with
+   60-80 epochs of Adam optimisation reaches lower per-pixel RMSE
+   and richer latent geometry, particularly on scenes with subtle
+   absorption features.
+2. **Prior gap**: β-VAE adds an explicit Gaussian prior on the
+   latent code through the ELBO. This lets us study the
+   *disentanglement-vs-expressivity tradeoff* directly, including
+   the textbook posterior-collapse phenomenon at large β.
+3. **Spatial gap**: CAE-2D and CAE-3D bring spatial neighbourhood
+   information into the encoder, which is unavailable to the
+   per-pixel topic basis. They quantify how much extra signal lives
+   in the cube structure beyond the spectrum at a single pixel.
+
+## 2. Common Pre-Processing
+
+Every deep encoder consumes the same input pipeline used by the LDA
+canonical fit:
+
+```
+load_scene(scene_id)              # full HSI cube, GT mask
+valid_spectra_mask(flat)          # drop bad pixels
+labelled_mask = valid & gt > 0    # keep only labelled
+stratified_sample_indices(labels, # 220 per class
+    SAMPLES_PER_CLASS=220,
+    random_state=42)
+spectra = spectra_raw[sample_idx_local]
+spectra_norm = (spectra - min)/(max - min)   # per-row min-max
+```
+
+Latent dimension defaults to `K = 8` for direct comparison with the
+canonical LDA fit. Multi-K sweeps cover `K ∈ {4, 6, 8, 10, 12, 16, 32}`
+for CAE-1D and `K ∈ {4, 8, 16, 32}` for the others.
+
+All encoders are trained with **Adam** (`lr = 1e-3`), batch size
+**64** (1D, β-VAE) or **32** (2D, 3D), and **80 epochs** for 1D and
+β-VAE / **60 epochs** for 2D and 3D. Loss curves are deterministic
+once the `torch.manual_seed(seed)` is fixed.
+
+## 3. CAE-1D — One-Dimensional Convolutional Autoencoder
+
+CAE-1D treats each spectrum as a 1D signal of length `B` (number of
+bands) and applies convolutions along the spectral axis. This is the
+most direct deep analogue of LDA: same input shape `(B,)`, same
+latent budget, but a non-linear encoder.
+
+### 3.1 Architecture
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 240" role="img" aria-label="CAE-1D architecture">
+  <style>
+    .ttl { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
+    .lbl { font: 500 11px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
+    .sub { font: 400 10px ui-sans-serif, system-ui, sans-serif; fill: currentColor; opacity: 0.7; }
+    .blk { fill: rgba(60,120,200,0.15); stroke: rgba(60,120,200,0.9); stroke-width: 1.4; rx: 4; }
+    .blk2 { fill: rgba(200,80,60,0.15); stroke: rgba(200,80,60,0.9); stroke-width: 1.4; rx: 4; }
+    .lat { fill: rgba(40,160,80,0.18); stroke: rgba(40,160,80,1); stroke-width: 1.6; rx: 4; }
+    .arr { fill: none; stroke: currentColor; stroke-width: 1.2; marker-end: url(#a); }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <text class="ttl" x="380" y="20" text-anchor="middle">CAE-1D — encoder + decoder</text>
+
+  <g transform="translate(0,40)">
+    <rect class="blk"  x="20"  y="40" width="80" height="50"/>
+    <text class="lbl" x="60"  y="62" text-anchor="middle">Input</text>
+    <text class="sub" x="60"  y="78" text-anchor="middle">(N, 1, B)</text>
+
+    <rect class="blk"  x="120" y="20" width="100" height="90"/>
+    <text class="lbl" x="170" y="50" text-anchor="middle">Conv1d 1→16</text>
+    <text class="sub" x="170" y="66" text-anchor="middle">k=5, pad=2, ReLU</text>
+    <text class="sub" x="170" y="80" text-anchor="middle">MaxPool1d(2)</text>
+
+    <rect class="blk"  x="240" y="20" width="100" height="90"/>
+    <text class="lbl" x="290" y="50" text-anchor="middle">Conv1d 16→32</text>
+    <text class="sub" x="290" y="66" text-anchor="middle">k=5, pad=2, ReLU</text>
+    <text class="sub" x="290" y="80" text-anchor="middle">AdaptiveAvgPool1d(8)</text>
+
+    <rect class="lat"  x="360" y="35" width="100" height="60"/>
+    <text class="lbl" x="410" y="58" text-anchor="middle">Linear 256→K</text>
+    <text class="sub" x="410" y="74" text-anchor="middle">latent z (K)</text>
+
+    <rect class="blk2" x="480" y="35" width="100" height="60"/>
+    <text class="lbl" x="530" y="58" text-anchor="middle">Linear K→B</text>
+    <text class="sub" x="530" y="74" text-anchor="middle">decoder head</text>
+
+    <rect class="blk2" x="600" y="40" width="120" height="50"/>
+    <text class="lbl" x="660" y="62" text-anchor="middle">Reconstruction</text>
+    <text class="sub" x="660" y="78" text-anchor="middle">(N, B)</text>
+
+    <line class="arr" x1="100" y1="65" x2="120" y2="65"/>
+    <line class="arr" x1="220" y1="65" x2="240" y2="65"/>
+    <line class="arr" x1="340" y1="65" x2="360" y2="65"/>
+    <line class="arr" x1="460" y1="65" x2="480" y2="65"/>
+    <line class="arr" x1="580" y1="65" x2="600" y2="65"/>
+  </g>
+
+  <text class="sub" x="380" y="220" text-anchor="middle">Loss: MSE between (N, B) reconstruction and the input spectrum.</text>
+</svg>
+```
+
+Formally, with `x ∈ R^B` an input spectrum, the encoder is
+
+```
+h_1 = ReLU(Conv1D(x, 1→16, k=5, pad=2))      ∈ R^{16 × B}
+h_2 = MaxPool1D(h_1, 2)                       ∈ R^{16 × B/2}
+h_3 = ReLU(Conv1D(h_2, 16→32, k=5, pad=2))    ∈ R^{32 × B/2}
+h_4 = AdaptiveAvgPool1D(h_3, output=8)        ∈ R^{32 × 8}
+z   = Linear(flatten(h_4), in=256, out=K)     ∈ R^K
+```
+
+and the decoder is a single linear lift
+
+```
+x̂ = Linear(z, in=K, out=B)                    ∈ R^B
+L  = ‖x − x̂‖² / B                             # per-pixel MSE
+```
+
+The encoder is intentionally lightweight (~13k parameters at K=8)
+and runs on CPU torch in seconds per scene. The single-linear
+decoder is a deliberate choice: a richer decoder would memorise the
+training distribution and obscure the geometric meaning of `z`.
+
+### 3.2 Multi-K Behaviour — Capacity-Driven Scaling
+
+Across all six labelled scenes, CAE-1D macro-F1 on a 5-fold logistic
+probe of the latent (B-1 fair-baseline panel) scales **almost
+monotonically** with K:
+
+| Scene | K=4 | K=6 | K=8 | K=10 | K=12 | K=16 | K=32 |
+|---|---|---|---|---|---|---|---|
+| Indian Pines | 0.245 | 0.330 | 0.341 | 0.378 | 0.387 | 0.405 | **0.435** |
+| Salinas | 0.580 | 0.640 | 0.764 | 0.803 | 0.820 | 0.833 | **0.852** |
+| Salinas-A | 0.776 | 0.801 | 0.818 | 0.860 | 0.867 | 0.884 | **0.923** |
+| Pavia U | 0.711 | 0.722 | 0.749 | 0.740 | 0.758 | 0.771 | **0.793** |
+| KSC | 0.495 | 0.519 | 0.590 | 0.594 | 0.636 | 0.679 | **0.710** |
+| Botswana | 0.499 | 0.661 | 0.652 | 0.738 | 0.736 | 0.752 | **0.779** |
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" role="img" aria-label="CAE-1D K curve macro F1">
+  <style>
+    .ttl { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
+    .ax  { fill: none; stroke: currentColor; stroke-width: 1; }
+    .gd  { fill: none; stroke: currentColor; stroke-width: 0.5; opacity: 0.25; }
+    .tk  { font: 400 10px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
+    .lg  { font: 500 11px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
+    .l1  { fill: none; stroke: rgba(31,119,180,1);  stroke-width: 1.6; }
+    .l2  { fill: none; stroke: rgba(255,127,14,1);  stroke-width: 1.6; }
+    .l3  { fill: none; stroke: rgba(44,160,44,1);   stroke-width: 1.6; }
+    .l4  { fill: none; stroke: rgba(214,39,40,1);   stroke-width: 1.6; }
+    .l5  { fill: none; stroke: rgba(148,103,189,1); stroke-width: 1.6; }
+    .l6  { fill: none; stroke: rgba(140,86,75,1);   stroke-width: 1.6; }
+  </style>
+  <text class="ttl" x="360" y="22" text-anchor="middle">CAE-1D macro F1 vs latent dimensionality K (B-1 panel)</text>
+  <g transform="translate(60,40)">
+    <line class="ax" x1="0"  y1="240" x2="600" y2="240"/>
+    <line class="ax" x1="0"  y1="0"   x2="0"   y2="240"/>
+    <line class="gd" x1="0"  y1="48"  x2="600" y2="48"/>
+    <line class="gd" x1="0"  y1="96"  x2="600" y2="96"/>
+    <line class="gd" x1="0"  y1="144" x2="600" y2="144"/>
+    <line class="gd" x1="0"  y1="192" x2="600" y2="192"/>
+    <text class="tk" x="-5" y="244" text-anchor="end">0.0</text>
+    <text class="tk" x="-5" y="196" text-anchor="end">0.2</text>
+    <text class="tk" x="-5" y="148" text-anchor="end">0.4</text>
+    <text class="tk" x="-5" y="100" text-anchor="end">0.6</text>
+    <text class="tk" x="-5" y="52"  text-anchor="end">0.8</text>
+    <text class="tk" x="-5" y="4"   text-anchor="end">1.0</text>
+    <!-- K positions: 4=0, 6=86, 8=171, 10=257, 12=343, 16=429, 32=600 -->
+    <text class="tk" x="0"   y="256" text-anchor="middle">K=4</text>
+    <text class="tk" x="86"  y="256" text-anchor="middle">K=6</text>
+    <text class="tk" x="171" y="256" text-anchor="middle">K=8</text>
+    <text class="tk" x="257" y="256" text-anchor="middle">K=10</text>
+    <text class="tk" x="343" y="256" text-anchor="middle">K=12</text>
+    <text class="tk" x="429" y="256" text-anchor="middle">K=16</text>
+    <text class="tk" x="600" y="256" text-anchor="middle">K=32</text>
+    <!-- Indian Pines (l1) y values: 0.245→181, 0.330→160, 0.341→158, 0.378→149, 0.387→147, 0.405→143, 0.435→136 -->
+    <polyline class="l1" points="0,181 86,160 171,158 257,149 343,147 429,143 600,136"/>
+    <!-- Salinas (l2): 0.580→100, 0.640→86, 0.764→57, 0.803→47, 0.820→43, 0.833→40, 0.852→36 -->
+    <polyline class="l2" points="0,100 86,86 171,57 257,47 343,43 429,40 600,36"/>
+    <!-- Salinas-A (l3): 0.776→54, 0.801→48, 0.818→44, 0.860→34, 0.867→32, 0.884→28, 0.923→18 -->
+    <polyline class="l3" points="0,54 86,48 171,44 257,34 343,32 429,28 600,18"/>
+    <!-- Pavia U (l4): 0.711→69, 0.722→67, 0.749→60, 0.740→62, 0.758→58, 0.771→55, 0.793→50 -->
+    <polyline class="l4" points="0,69 86,67 171,60 257,62 343,58 429,55 600,50"/>
+    <!-- KSC (l5): 0.495→121, 0.519→115, 0.590→98, 0.594→97, 0.636→87, 0.679→77, 0.710→70 -->
+    <polyline class="l5" points="0,121 86,115 171,98 257,97 343,87 429,77 600,70"/>
+    <!-- Botswana (l6): 0.499→120, 0.661→81, 0.652→84, 0.738→63, 0.736→63, 0.752→59, 0.779→53 -->
+    <polyline class="l6" points="0,120 86,81 171,84 257,63 343,63 429,59 600,53"/>
+    <!-- Legend -->
+    <g transform="translate(420, 6)">
+      <rect width="14" height="2" y="6" class="l1" fill="rgba(31,119,180,1)"/>
+      <text class="lg" x="20" y="11">Indian Pines</text>
+      <rect width="14" height="2" y="22" class="l2" fill="rgba(255,127,14,1)"/>
+      <text class="lg" x="20" y="27">Salinas</text>
+      <rect width="14" height="2" y="38" class="l3" fill="rgba(44,160,44,1)"/>
+      <text class="lg" x="20" y="43">Salinas-A</text>
+      <rect width="14" height="2" y="54" class="l4" fill="rgba(214,39,40,1)"/>
+      <text class="lg" x="20" y="59">Pavia U</text>
+      <rect width="14" height="2" y="70" class="l5" fill="rgba(148,103,189,1)"/>
+      <text class="lg" x="20" y="75">KSC</text>
+      <rect width="14" height="2" y="86" class="l6" fill="rgba(140,86,75,1)"/>
+      <text class="lg" x="20" y="91">Botswana</text>
+    </g>
+  </g>
+</svg>
+```
+
+The most striking single result in the multi-K curve is on KSC, the
+collapse-prone scene where the canonical LDA fit produces a
+theta-logistic macro-F1 of `0.021`. CAE-1D at `K=32` recovers
+`F1 = 0.710` on the same labelled subset — a 33× improvement. The
+spectra carry the discriminative signal; the failure on KSC is in
+the topic basis, not the data.
+
+## 4. CAE-2D — Spatial-Patch Autoencoder
+
+CAE-2D operates on `5 × 5` spatial patches around each labelled
+pixel, with the `B` bands as channels. The hypothesis is that
+neighbourhood context provides discriminative signal that a strict
+per-pixel encoder cannot access.
+
+### 4.1 Architecture
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 240" role="img" aria-label="CAE-2D architecture">
+  <style>
+    .ttl { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
+    .lbl { font: 500 11px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
+    .sub { font: 400 10px ui-sans-serif, system-ui, sans-serif; fill: currentColor; opacity: 0.7; }
+    .blk { fill: rgba(60,120,200,0.15); stroke: rgba(60,120,200,0.9); stroke-width: 1.4; rx: 4; }
+    .blk2 { fill: rgba(200,80,60,0.15); stroke: rgba(200,80,60,0.9); stroke-width: 1.4; rx: 4; }
+    .lat { fill: rgba(40,160,80,0.18); stroke: rgba(40,160,80,1); stroke-width: 1.6; rx: 4; }
+    .arr { fill: none; stroke: currentColor; stroke-width: 1.2; marker-end: url(#b); }
+  </style>
+  <defs>
+    <marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <text class="ttl" x="380" y="20" text-anchor="middle">CAE-2D — 5×5 patches, B channels</text>
+  <g transform="translate(0,40)">
+    <rect class="blk"  x="20"  y="35" width="100" height="60"/>
+    <text class="lbl" x="70"  y="62" text-anchor="middle">Patch</text>
+    <text class="sub" x="70"  y="80" text-anchor="middle">(N, B, 5, 5)</text>
+
+    <rect class="blk"  x="140" y="20" width="120" height="90"/>
+    <text class="lbl" x="200" y="50" text-anchor="middle">Conv2d B→64</text>
+    <text class="sub" x="200" y="66" text-anchor="middle">k=3, pad=1, ReLU</text>
+
+    <rect class="blk"  x="280" y="20" width="120" height="90"/>
+    <text class="lbl" x="340" y="50" text-anchor="middle">Conv2d 64→128</text>
+    <text class="sub" x="340" y="66" text-anchor="middle">k=3, pad=1, ReLU</text>
+    <text class="sub" x="340" y="80" text-anchor="middle">AdaptiveAvgPool2d(1)</text>
+
+    <rect class="lat"  x="420" y="35" width="100" height="60"/>
+    <text class="lbl" x="470" y="58" text-anchor="middle">Linear 128→K</text>
+    <text class="sub" x="470" y="74" text-anchor="middle">latent z (K)</text>
+
+    <rect class="blk2" x="540" y="35" width="100" height="60"/>
+    <text class="lbl" x="590" y="58" text-anchor="middle">Linear K→B·25</text>
+    <text class="sub" x="590" y="74" text-anchor="middle">decoder lift</text>
+
+    <rect class="blk2" x="660" y="35" width="80" height="60"/>
+    <text class="lbl" x="700" y="58" text-anchor="middle">Recon.</text>
+    <text class="sub" x="700" y="74" text-anchor="middle">(N, B, 5, 5)</text>
+
+    <line class="arr" x1="120" y1="65" x2="140" y2="65"/>
+    <line class="arr" x1="260" y1="65" x2="280" y2="65"/>
+    <line class="arr" x1="400" y1="65" x2="420" y2="65"/>
+    <line class="arr" x1="520" y1="65" x2="540" y2="65"/>
+    <line class="arr" x1="640" y1="65" x2="660" y2="65"/>
+  </g>
+</svg>
+```
+
+`B` is the per-channel input depth (e.g. 200 for Indian Pines), so
+the first Conv2d layer projects from `B` channels to a fixed 64
+feature channels regardless of scene. After global average pooling
+to `1 × 1`, the linear head produces the K-dim latent. Patches are
+extracted with reflection-free zero padding at the edges of the
+labelled mask.
+
+The decoder reshapes a `B × 5 × 5 = 25B` linear lift back to the
+patch and computes MSE against the input. Borders pad with zeros
+at the cube edge.
+
+## 5. CAE-3D — Spectral-Spatial 3D Autoencoder
+
+CAE-3D treats the patch as a single-channel 3D volume of shape
+`(1, B, 5, 5)` — the spectral dimension is treated as the depth
+axis with explicit 3D convolutions that span both spatial
+neighbours and adjacent bands.
+
+### 5.1 Architecture
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" role="img" aria-label="CAE-3D architecture">
+  <style>
+    .ttl { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
+    .lbl { font: 500 11px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
+    .sub { font: 400 10px ui-sans-serif, system-ui, sans-serif; fill: currentColor; opacity: 0.7; }
+    .blk { fill: rgba(60,120,200,0.15); stroke: rgba(60,120,200,0.9); stroke-width: 1.4; rx: 4; }
+    .blk2 { fill: rgba(200,80,60,0.15); stroke: rgba(200,80,60,0.9); stroke-width: 1.4; rx: 4; }
+    .lat { fill: rgba(40,160,80,0.18); stroke: rgba(40,160,80,1); stroke-width: 1.6; rx: 4; }
+    .arr { fill: none; stroke: currentColor; stroke-width: 1.2; marker-end: url(#c); }
+  </style>
+  <defs>
+    <marker id="c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <text class="ttl" x="380" y="20" text-anchor="middle">CAE-3D — single-channel 3D volume (1, B, 5, 5)</text>
+  <g transform="translate(0,40)">
+    <rect class="blk"  x="10"  y="35" width="100" height="60"/>
+    <text class="lbl" x="60"  y="60" text-anchor="middle">Volume</text>
+    <text class="sub" x="60"  y="78" text-anchor="middle">(N, 1, B, 5, 5)</text>
+
+    <rect class="blk"  x="125" y="15" width="135" height="100"/>
+    <text class="lbl" x="192" y="40" text-anchor="middle">Conv3d 1→8</text>
+    <text class="sub" x="192" y="56" text-anchor="middle">k=(5,3,3), pad=(2,1,1)</text>
+    <text class="sub" x="192" y="72" text-anchor="middle">ReLU</text>
+    <text class="sub" x="192" y="88" text-anchor="middle">MaxPool3d(2,1,1)</text>
+
+    <rect class="blk"  x="275" y="15" width="135" height="100"/>
+    <text class="lbl" x="342" y="40" text-anchor="middle">Conv3d 8→16</text>
+    <text class="sub" x="342" y="56" text-anchor="middle">k=(5,3,3), pad=(2,1,1)</text>
+    <text class="sub" x="342" y="72" text-anchor="middle">ReLU</text>
+    <text class="sub" x="342" y="88" text-anchor="middle">AdaptiveAvgPool3d(4,1,1)</text>
+
+    <rect class="lat"  x="425" y="35" width="100" height="60"/>
+    <text class="lbl" x="475" y="58" text-anchor="middle">Linear 64→K</text>
+    <text class="sub" x="475" y="74" text-anchor="middle">latent z (K)</text>
+
+    <rect class="blk2" x="540" y="35" width="100" height="60"/>
+    <text class="lbl" x="590" y="58" text-anchor="middle">Linear K→B</text>
+    <text class="sub" x="590" y="74" text-anchor="middle">centre-pixel head</text>
+
+    <rect class="blk2" x="655" y="35" width="100" height="60"/>
+    <text class="lbl" x="705" y="60" text-anchor="middle">Centre x</text>
+    <text class="sub" x="705" y="78" text-anchor="middle">(N, B)</text>
+
+    <line class="arr" x1="110" y1="65" x2="125" y2="65"/>
+    <line class="arr" x1="260" y1="65" x2="275" y2="65"/>
+    <line class="arr" x1="410" y1="65" x2="425" y2="65"/>
+    <line class="arr" x1="525" y1="65" x2="540" y2="65"/>
+    <line class="arr" x1="640" y1="65" x2="655" y2="65"/>
+  </g>
+  <text class="sub" x="380" y="230" text-anchor="middle">Decoder predicts only the centre-pixel spectrum (anchor): keeps compute manageable on CPU torch.</text>
+</svg>
+```
+
+The decoder of CAE-3D is intentionally **asymmetric**: rather than
+reconstructing the entire `(B, 5, 5)` patch (which would dominate
+CPU compute), it reconstructs only the centre-pixel spectrum that
+the patch surrounds. The centre-pixel anchor preserves the
+self-supervised objective without the quadratic cost of a full 3D
+deconvolution.
+
+This design choice has a measurable effect on stability — see
+[Seed Stability](Seed-Stability-and-Reproducibility#cae-3d-anchor-noise).
+
+## 6. β-VAE — Variational Autoencoder With KL Regularisation
+
+β-VAE replaces the deterministic latent with a Gaussian variational
+posterior `q(z | x) = N(μ(x), σ²(x))` and an isotropic Gaussian
+prior `p(z) = N(0, I)`. The training objective is the
+**β-weighted Evidence Lower Bound**:
+
+```
+ELBO_β(x) = E_{q(z|x)} [ log p(x | z) ]  −  β · KL[ q(z|x) || p(z) ]
+```
+
+with `β = 4` as the default and a sweep over `β ∈ {1, 2, 4, 8, 16}`
+to study the disentanglement-vs-expressivity tradeoff.
+
+### 6.1 Architecture
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 240" role="img" aria-label="beta-VAE architecture">
+  <style>
+    .ttl { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
+    .lbl { font: 500 11px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
+    .sub { font: 400 10px ui-sans-serif, system-ui, sans-serif; fill: currentColor; opacity: 0.7; }
+    .blk { fill: rgba(60,120,200,0.15); stroke: rgba(60,120,200,0.9); stroke-width: 1.4; rx: 4; }
+    .blk2 { fill: rgba(200,80,60,0.15); stroke: rgba(200,80,60,0.9); stroke-width: 1.4; rx: 4; }
+    .mu  { fill: rgba(40,160,80,0.18); stroke: rgba(40,160,80,1); stroke-width: 1.6; rx: 4; }
+    .arr { fill: none; stroke: currentColor; stroke-width: 1.2; marker-end: url(#d); }
+  </style>
+  <defs>
+    <marker id="d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <text class="ttl" x="380" y="20" text-anchor="middle">β-VAE — Linear MLP encoder → variational posterior → Linear decoder</text>
+  <g transform="translate(0,40)">
+    <rect class="blk"  x="10"  y="40" width="80"  height="50"/>
+    <text class="lbl" x="50"  y="60" text-anchor="middle">x</text>
+    <text class="sub" x="50"  y="78" text-anchor="middle">(N, B)</text>
+
+    <rect class="blk"  x="105" y="20" width="100" height="90"/>
+    <text class="lbl" x="155" y="50" text-anchor="middle">Linear B→128</text>
+    <text class="sub" x="155" y="64" text-anchor="middle">ReLU</text>
+    <text class="sub" x="155" y="78" text-anchor="middle">Linear 128→64</text>
+    <text class="sub" x="155" y="92" text-anchor="middle">ReLU</text>
+
+    <rect class="mu"   x="220" y="10"  width="80" height="40"/>
+    <text class="lbl" x="260" y="32" text-anchor="middle">μ ∈ R^K</text>
+    <rect class="mu"   x="220" y="80"  width="80" height="40"/>
+    <text class="lbl" x="260" y="102" text-anchor="middle">log σ² ∈ R^K</text>
+
+    <rect class="mu"   x="320" y="40" width="80" height="50"/>
+    <text class="lbl" x="360" y="62" text-anchor="middle">z = μ + σ⊙ε</text>
+    <text class="sub" x="360" y="78" text-anchor="middle">ε ~ N(0,I)</text>
+
+    <rect class="blk2" x="420" y="20" width="100" height="90"/>
+    <text class="lbl" x="470" y="50" text-anchor="middle">Linear K→64</text>
+    <text class="sub" x="470" y="64" text-anchor="middle">ReLU</text>
+    <text class="sub" x="470" y="78" text-anchor="middle">Linear 64→128</text>
+    <text class="sub" x="470" y="92" text-anchor="middle">ReLU</text>
+
+    <rect class="blk2" x="540" y="35" width="120" height="60"/>
+    <text class="lbl" x="600" y="58" text-anchor="middle">Linear 128→B</text>
+    <text class="sub" x="600" y="74" text-anchor="middle">x̂ reconstruction</text>
+
+    <line class="arr" x1="90"  y1="65" x2="105" y2="65"/>
+    <line class="arr" x1="205" y1="40" x2="220" y2="30"/>
+    <line class="arr" x1="205" y1="90" x2="220" y2="100"/>
+    <line class="arr" x1="300" y1="30" x2="320" y2="55"/>
+    <line class="arr" x1="300" y1="100" x2="320" y2="75"/>
+    <line class="arr" x1="400" y1="65" x2="420" y2="65"/>
+    <line class="arr" x1="520" y1="65" x2="540" y2="65"/>
+  </g>
+</svg>
+```
+
+Mathematically, `μ` and `log σ²` parameterise a per-input
+posterior. The reparameterisation trick rewrites the random sample
+as a deterministic function of an external noise variable so that
+the gradient flows through `μ` and `σ`:
+
+```
+z = μ + σ ⊙ ε,    σ = exp(0.5 · log σ²),    ε ~ N(0, I)
+```
+
+### 6.2 The β-Sweep — Posterior Collapse Phenomenology
+
+For a fixed latent dimension `K=8`, the β-VAE is trained for
+`β ∈ {1, 2, 4, 8, 16}`. The K-means(latent) ARI vs label is:
+
+| Scene | β=1 | β=2 | β=4 | β=8 | β=16 |
+|---|---|---|---|---|---|
+| Indian Pines | 0.239 | 0.234 | 0.234 | 0.199 | **0.285** |
+| Salinas | 0.460 | 0.457 | 0.434 | **0.000** | **0.000** |
+| Salinas-A | 0.597 | 0.571 | 0.570 | 0.616 | **0.659** |
+| Pavia U | 0.484 | 0.456 | 0.422 | 0.406 | 0.333 |
+| KSC | 0.200 | 0.157 | 0.191 | 0.187 | 0.206 |
+| Botswana | 0.181 | 0.178 | 0.193 | 0.185 | 0.168 |
+
+The two cells in **bold zero** on Salinas are not artifacts. They
+are the textbook **posterior-collapse failure mode** of β-VAE:
+when the KL term overwhelms the reconstruction term, the encoder
+converges on `q(z|x) ≈ p(z)` for every input and the latent code
+contains no information about `x`. A K-means clustering on a
+constant latent produces ARI = 0.
+
+The reverse pattern on Salinas-A is also informative. There the
+strong, compact 6-class signal dominates the KL regulariser at any
+β — the encoder has to emit informative `z` to satisfy the
+reconstruction term, and a higher β actually **promotes** cleaner
+class separation (ARI 0.597 → 0.659 from β=1 to β=16). On Pavia U
+the urban-texture class boundaries are much weaker, so the same β
+ramp **degrades** ARI monotonically (0.484 → 0.333).
+
+The β=4 default chosen for the canonical run sits at the inflection
+point: rich enough to retain class signal, regularised enough that
+β-VAE remains comparable to a deterministic AE in latent capacity.
+
+## 7. Latent Initialisation And Seed Sensitivity
+
+A non-trivial finding of this project is that the four deep encoders
+are substantially **less stable across PRNG seeds** than LDA at the
+same `K`, despite their richer latents. The full nine-method matrix
+is in [Seed Stability and Reproducibility](Seed-Stability-and-Reproducibility);
+the deep-method summary at `K=8`, `N=15` torch seeds is:
+
+| Scene | LDA | CAE-1D | β-VAE | CAE-2D | CAE-3D |
+|---|---|---|---|---|---|
+| Indian Pines | 0.980 | 0.762 | 0.419 | 0.850 | 0.633 |
+| Salinas | 0.979 | 0.877 | 0.867 | 0.943 | 0.788 |
+| Salinas-A | 0.985 | 0.968 | 0.896 | 0.968 | 0.953 |
+| Pavia U | 0.958 | 0.891 | 0.780 | 0.923 | 0.863 |
+| KSC | 0.967 | 0.731 | 0.545 | 0.819 | (in flight) |
+| Botswana | 0.978 | 0.712 | 0.266 | 0.719 | (in flight) |
+
+(values are off-diagonal cluster ARI between K-means(latent) on each
+seed pair; LDA is at canonical K, deep methods at K=8)
+
+The key observations:
+
+- **β-VAE is the most seed-sensitive method** in the project.
+  Botswana off-diag ARI of `0.266` at N=15 is the lowest cell in
+  the entire matrix; KL stochasticity plus reparameterisation noise
+  amplify variance across initialisations.
+- **CAE-2D consistently outperforms CAE-1D in stability**. The
+  spatial-patch context regularises the encoder against
+  initialisation-driven drift; the Indian Pines value rises from
+  CAE-1D 0.762 to CAE-2D 0.850.
+- **CAE-3D is less stable than CAE-2D**, attributed to the
+  centre-pixel-anchor reconstruction objective. A single anchor pixel
+  is a low-information target compared with a full patch
+  reconstruction, so the encoder picks any of many low-loss minima.
+
+## 8. Anomaly Indicators — A Surprising Negative Result
+
+The B-9 framework asks whether per-document reconstruction error
+correlates with classifier misclassification: a high-error document
+is one the model fails to reproduce, suggesting it lives outside
+the training manifold. For LDA the correlation is positive across
+every labelled scene (Pavia U `ρ = +0.306`, KSC `+0.226`, Indian
+Pines `+0.214`).
+
+For the deep encoders the same Spearman correlation is
+**predominantly negative**:
+
+| Scene | CAE-1D ρ | β-VAE ρ_rmse | β-VAE ρ_kl |
+|---|---|---|---|
+| Indian Pines | -0.161 | -0.359 | -0.343 |
+| Salinas | -0.263 | +0.156 | +0.160 |
+| Salinas-A | +0.167 | -0.402 | +0.032 |
+| Pavia U | -0.055 | -0.164 | -0.394 |
+| KSC | -0.385 | -0.477 | -0.429 |
+| Botswana | +0.058 | -0.388 | -0.464 |
+
+Interpretation: deep encoders concentrate capacity on
+**rare informative spectra** (high reconstruction error) which the
+latent then discriminates well. The high-error documents are the
+non-confused ones. The "high reconstruction error means unfamiliar"
+heuristic that holds for LDA does **not** transfer to deep
+non-linear encoders.
+
+This is the practical consequence of a known property of
+non-degenerate autoencoders: under a sufficiently expressive
+encoder, reconstruction loss correlates with the local Gaussian
+volume of the data manifold rather than with discriminability.
+Anomaly detection on deep latents needs different signals — local
+density estimates, classifier-margin proxies, or the encoder
+log-Jacobian — not the recon loss.
+
+## 9. Tools And Libraries
+
+| Concern | Tool |
+|---|---|
+| Tensor + autograd | `torch 2.11.0` (CPU build) |
+| Optimiser | `torch.optim.Adam` |
+| Data loading | `torch.utils.data.DataLoader`, `TensorDataset` |
+| Reproducibility | `torch.manual_seed` + `numpy` PRNG |
+| Latent geometry | `numpy.linalg.qr`, `scipy.linalg.orthogonal_procrustes` |
+| Downstream cluster ARI | `sklearn.cluster.KMeans`, `sklearn.metrics.adjusted_rand_score` |
+| Linear probe | `sklearn.linear_model.LogisticRegression`, `StratifiedKFold` |
+| Patch extraction | `numpy.pad`, raster index arithmetic in
+[`build_representations.py`](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/data-pipeline/build_representations.py) |
+
+The deep encoders are deliberately **CPU-only** so the canonical
+fits remain reproducible on commodity hardware. CUDA support is
+present in the code but optional; on the reference workstation the
+full nine-method × six-scene × seven-seed sweep finishes in tens of
+minutes per method.
+
+## 10. Public Endpoints
+
+| Endpoint | Returns |
+|---|---|
+| `/api/representations` | Index of all method × scene combinations available |
+| `/api/representations/{method}/{scene_id}` | Latent stats, reconstruction RMSE, K-means ARI vs label, PCA-projected scatter |
+| `/api/deep-seed-stability/{scene_id}?method=cae_1d_8` | Pairwise seed-pair ARI + Procrustes for the requested method |
+| `/api/deep-anomaly/{scene_id}` | Per-document recon RMSE + Spearman ρ vs misclassification |
+| `/api/linear-probe-panel/{scene_id}` | B-1 fair-baseline panel including all deep K-variants |
+| `/api/mutual-information/{scene_id}` | B-4 MI between every K-dim compression and the label |
+
+See [Backend Architecture](Backend-Architecture-and-Payloads) for the
+exact payload schemas.
+
+## 11. Reproducibility Recipe
+
+To reproduce the canonical multi-K + multi-method sweep on a fresh
+machine:
+
+```bash
+# 1. Create the pipeline venv with torch + sklearn + scipy
+python -m venv .venv-pipeline
+.venv-pipeline/Scripts/pip install -r data-pipeline/requirements.txt
+
+# 2. Run the canonical K=8 sweep (4 deep methods × 6 scenes)
+.venv-pipeline/Scripts/python.exe data-pipeline/build_representations.py
+
+# 3. Multi-K sweep (CAE-1D, β-VAE at K∈{4,6,8,10,12,16,32};
+#    CAE-2D, CAE-3D at K∈{4,8,16,32}). Use the env var to filter:
+CAOS_REPR_FILTER=cae_1d_4,cae_1d_16,cae_1d_32 \
+    .venv-pipeline/Scripts/python.exe data-pipeline/build_representations.py
+
+# 4. Seed stability with N seeds:
+CAOS_DEEP_SEED_METHOD=cae_1d_8 \
+CAOS_DEEP_SEED_N=15 \
+    .venv-pipeline/Scripts/python.exe data-pipeline/build_deep_seed_stability.py
+
+# 5. β-sweep:
+CAOS_REPR_FILTER=beta_vae_b1_8,beta_vae_b2_8,beta_vae_b8_8,beta_vae_b16_8 \
+    .venv-pipeline/Scripts/python.exe data-pipeline/build_representations.py
+
+# 6. Anomaly indicators:
+.venv-pipeline/Scripts/python.exe data-pipeline/build_deep_anomaly.py
+
+# 7. Refresh the manifest and audit:
+.venv-pipeline/Scripts/python.exe data-pipeline/curate_for_web.py
+.venv-pipeline/Scripts/python.exe data-pipeline/audit_manifest.py
+```
+
+All four deep encoders fix `torch.manual_seed(seed)` per fit and
+keep the sklearn PRNG fixed in the K-means and probe steps.
+Outputs are deterministic given the seed.
