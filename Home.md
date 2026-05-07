@@ -119,18 +119,58 @@ surfaces, gated by the
 
 ## Wiki Layout
 
+The wiki is organised in eight thematic sections. Each section is
+self-contained and answers a different question.
+
+### Theory — *what and why*
+
 | Page | What you find there |
 |---|---|
 | [Scientific Thesis and Method](Scientific-Thesis-and-Method) | The hypothesis, the LDA generative model, the spectral analogy, validation philosophy |
-| [Mathematical Background](Mathematical-Background) | Dirichlet distributions, plate notation, inference, hierarchical inference, topic-routed regression |
-| [Corpus Construction and Spectral Wordification](Corpus-Construction-and-Spectral-Wordification) | Recipes V1, V2, V3 from the A39 paper plus the planned absorption / shape / patch recipes |
+| [Mathematical Background](Mathematical-Background) | Dirichlet distributions, plate notation, variational inference, Procrustes, Hungarian assignment, hierarchical Bayesian comparison |
+
+### Methodology — *how the project actually computes*
+
+| Page | What you find there |
+|---|---|
+| [Corpus Construction and Spectral Wordification](Corpus-Construction-and-Spectral-Wordification) | Recipes V1-V12 — band-frequency, derivative bins, wavelet, endmember-fraction, region-token, codebook-VQ, GMM tokens |
+| [Deep Representations](Deep-Representations) | CAE-1D / CAE-2D / CAE-3D / β-VAE — architectures, training recipes, multi-K curves, β-collapse phenomenology, anomaly findings |
+| [Seed Stability and Reproducibility](Seed-Stability-and-Reproducibility) | Hungarian-matched cosine, pairwise cluster ARI, Procrustes distance, the nine-method stability ladder |
+| [Bayesian Method Comparison](Bayesian-Method-Comparison) | PyMC NUTS hierarchical model, 4-chain convergence, classification + regression posteriors |
+
+### Databases — *the data we run on*
+
+| Page | What you find there |
+|---|---|
 | [Dataset Families and Sources](Dataset-Families-and-Sources) | The four-family taxonomy and every public dataset currently registered |
 | [HIDSAG Family D Workflows](HIDSAG-Family-D-Workflows) | The five HIDSAG subsets, acquisition modes, response variables, and curated workflows |
-| [Offline Validation and Benchmarks](Offline-Validation-and-Benchmarks) | The nine validation blocks, what each one tests, and how the local benchmarks instantiate them |
+
+### Architecture — *how the system is wired*
+
+| Page | What you find there |
+|---|---|
+| [Analysis Workflow Architecture](Analysis-Workflow-Architecture) | The five-layer system, per-scene flow, two compute tiers, reproducibility contract |
 | [Backend Architecture and Payloads](Backend-Architecture-and-Payloads) | FastAPI structure, every endpoint, every typed payload |
-| [Public Interactive Subset Layer](Public-Interactive-Subset-Layer) | The `interactive_subsets.json` manifest, the publication gates, what is currently `ready` |
-| [Local Reproduction Guide](Local-Reproduction-Guide) | End-to-end reproduction of the public results from a clean clone |
+| [Public Interactive Subset Layer](Public-Interactive-Subset-Layer) | The `interactive_subsets.json` manifest, publication gates, current `ready` set |
+
+### Validation & Benchmarks — *what we trust and why*
+
+| Page | What you find there |
+|---|---|
+| [Multi-Axis Addendum B](Multi-Axis-Addendum-B) | The B-1..B-12 framework, all 12 axes documented with builders + endpoints + headlines |
+| [Offline Validation and Benchmarks](Offline-Validation-and-Benchmarks) | The validation blocks, what each one tests, and how the local benchmarks instantiate them |
+
+### Web App — *the public-facing interface*
+
+| Page | What you find there |
+|---|---|
 | [Web App Workflow and GUI](Web-App-Workflow-and-GUI) | The accepted design of the public interactive workspace and how it maps to payloads |
+
+### Reproduction & References
+
+| Page | What you find there |
+|---|---|
+| [Local Reproduction Guide](Local-Reproduction-Guide) | End-to-end reproduction of the public results from a clean clone |
 | [References](References) | All bibliographic sources, datasets, libraries, and external tools |
 
 ## Status Of This Wiki
