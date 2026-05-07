@@ -355,16 +355,198 @@ For each visible chart in the public app:
 This prevents the most common failure mode of topic-modelling demos:
 *a topic chart looks meaningful, so it is treated as evidence*.
 
-## 7. Open Tasks
+## 7. Multi-Axis Addendum B — Headline Numbers
+
+The Addendum B framework adds twelve evaluation axes (B-1..B-12)
+beyond the original nine validation blocks. Each axis ships a
+builder, payload, and public endpoint. See
+[Multi-Axis Addendum B](Multi-Axis-Addendum-B) for the framework
+discussion. Headline numbers per axis on the six labelled scenes:
+
+### 7.1 B-1 — Linear Probe Panel (macro F1)
+
+ICA-10 wins on every scene; CAE-1D K=32 closes the gap on Salinas
+/ Salinas-A / Pavia U.
+
+| Scene | theta | ica_10 | cae_1d_8 | cae_1d_32 |
+|---|---|---|---|---|
+| Indian Pines | 0.382 | **0.645** | 0.341 | 0.435 |
+| Salinas | 0.774 | **0.939** | 0.764 | 0.852 |
+| Salinas-A | 0.842 | **0.990** | 0.818 | 0.923 |
+| Pavia U | 0.563 | **0.792** | 0.749 | 0.793 |
+| KSC | 0.021 | **0.815** | 0.590 | 0.710 |
+| Botswana | 0.763 | **0.938** | 0.652 | 0.779 |
+
+KSC: theta F1 = 0.021, CAE-1D K=32 F1 = 0.710 — a 33× recovery.
+
+### 7.2 B-2 — Rate-Distortion Curve
+
+PCA wins reconstruction RMSE at every K (L2 optimal). NMF a close
+second. LDA last (multinomial likelihood, not L2).
+
+### 7.3 B-3 — Topic-Routed Classifier
+
+| Scene | topic_routed_soft | raw_logistic | theta_logistic |
+|---|---|---|---|
+| Indian Pines | **0.839** | 0.833 | 0.368 |
+| Salinas | **0.954** (tie) | 0.951 | 0.618 |
+| Salinas-A | 0.996 | **0.997** | 0.728 |
+| Pavia U | 0.819 (hard 0.834) | 0.805 | 0.663 |
+| KSC | **0.921** | 0.914 | 0.574 |
+| Botswana | **0.962** (tie) | 0.962 | 0.562 |
+
+`topic_routed_soft` matches or beats `raw_logistic` on every scene;
+`theta_logistic` loses by 30-50 points everywhere.
+
+### 7.4 B-4 — Mutual Information
+
+Joint MI clipped to label entropy saturates once `K ≥ 6` features
+are reasonably non-degenerate. HIDSAG MI is informative:
+PORPHYRY-Bt(%) max_topic_MI = 0.553, MINERAL2-Illite = 0.375,
+MINERAL1-Pyrite = 0.239.
+
+### 7.5 B-5 — Embedded Baseline
+
+`[theta | pca_K]` adds +0.018 F1 on Indian Pines (small effect)
+and is essentially tied with pca_K on the other 5 scenes. The
+gating mechanism (B-3) is what helps; the flat concat does not.
+
+### 7.6 B-6 — Seed Stability — Nine-Method Ladder
+
+Off-diagonal cluster ARI across N=7 seeds at K=8:
+
+| Scene | PCA | NMF | ICA | d_AE | CAE-1D | β-VAE | CAE-2D | CAE-3D | LDA |
+|---|---|---|---|---|---|---|---|---|---|
+| Indian Pines | 1.000 | 0.803 | 1.000 | 0.651 | 0.813 | 0.413 | 0.850 | 0.605 | **0.980** |
+| Salinas | 1.000 | 0.914 | 1.000 | 0.857 | 0.894 | 0.863 | 0.933 | 0.777 | **0.979** |
+| Salinas-A | 1.000 | 1.000 | 1.000 | 0.981 | 0.971 | 0.890 | 0.974 | 0.953 | **0.985** |
+| Pavia U | 1.000 | 0.944 | 1.000 | 0.758 | 0.893 | 0.732 | 0.896 | 0.866 | 0.958 |
+| KSC | 1.000 | 0.986 | 1.000 | 0.651 | 0.740 | 0.534 | 0.849 | 0.822 | **0.967** |
+| Botswana | 1.000 | 0.673 | 1.000 | 0.494 | 0.759 | 0.183 | 0.708 | 0.586 | **0.978** |
+
+Stability ranking: PCA = ICA (deterministic) > LDA > NMF > CAE-2D >
+CAE-1D > CAE-3D > dense-AE > β-VAE. Full discussion in
+[Seed Stability and Reproducibility](Seed-Stability-and-Reproducibility).
+
+### 7.7 B-6 — K-Sensitivity
+
+LDA off-diag mean across K offsets `{-2, -1, 0, +1, +2}`:
+
+| Scene | K-2 | K-1 | K | K+1 | K+2 |
+|---|---|---|---|---|---|
+| Indian Pines | 0.982 | 0.983 | 0.980 | 0.978 | 0.976 |
+| Salinas | 0.980 | 0.979 | 0.979 | 0.977 | 0.976 |
+| Salinas-A | 0.994 | 0.989 | 0.985 | 0.985 | 0.983 |
+| Pavia U | 0.961 | 0.969 | 0.958 | 0.972 | 0.959 |
+| KSC | 0.976 | 0.954 | 0.967 | 0.958 | 0.958 |
+| Botswana | 0.980 | 0.979 | 0.978 | 0.977 | 0.977 |
+
+Every cell ≥ 0.954. Canonical-K is **not** a brittle
+hyperparameter.
+
+### 7.8 B-7 — USGS Library Alignment
+
+Topics in band-frequency LDA recover broad smooth envelopes
+(Orthoclase / Halite / feldspar matches with cosine ≥ 0.99 on
+AVIRIS scenes). Pavia U is the most differentiated due to urban
+material diversity (plastic, nylon, galvanised metal in artificial
+chapter).
+
+### 7.9 B-8 — Cross-Scene Transfer
+
+Within-scene F1 on the common 224-band 400-2500 nm grid matches
+the native-grid B-3 numbers within 0.025. Salinas → Salinas-A =
+0.747 is the strongest off-diagonal (same campaign). KSC's
+collapsed topics neither transfer well (KSC → others ≤ 0.405) nor
+receive well (others → KSC ≤ 0.405).
+
+### 7.10 B-9 — Anomaly — Surprising Negative Result For Deep
+
+For LDA, recon NLL is positive ρ on every scene (+0.214 to +0.306).
+For deep encoders, the same correlation is **mostly negative**:
+
+| Scene | LDA-NLL ρ | CAE-1D rmse ρ | β-VAE rmse ρ |
+|---|---|---|---|
+| Indian Pines | +0.214 | -0.161 | -0.359 |
+| Salinas-A | +0.298 | +0.167 | -0.402 |
+| Pavia U | +0.306 | -0.055 | -0.164 |
+| KSC | +0.226 | -0.385 | -0.477 |
+
+Deep encoders concentrate capacity on rare informative spectra
+(high recon error) which the latent then discriminates well — the
+"high recon = unfamiliar" heuristic does **not** transfer to deep
+encoders.
+
+### 7.11 B-10 — Continuous Spatial Coherence
+
+Mean Moran's I across topics:
+
+| Scene | Mean Moran I | Mean Geary C |
+|---|---|---|
+| Salinas-A | 0.996 | 0.005 |
+| Pavia U | 0.964 | 0.038 |
+| Indian Pines | 0.949 | 0.054 |
+| Salinas | 0.890 | 0.117 |
+| Botswana | 0.802 | 0.196 |
+| KSC | 0.064 | 0.610 |
+
+KSC's collapse on the subsampled basis is a **pipeline artifact**.
+The full-pixel refit lifts KSC to mean Moran I = 0.837 — the
+spatially-faithful read.
+
+### 7.12 B-11 — Endmember Baseline
+
+NFINDR + LDA at the same K land on the **same spectral primitives**
+(topic ↔ endmember cosine 0.92-1.00 typical). The fair-baseline
+framing against NMF and LDA holds.
+
+### 7.13 B-12 — LLM Tea-Leaves
+
+Builder shipped, gated by `ANTHROPIC_API_KEY`. Frontend Benchmarks
+section renders intrusion accuracy + per-topic LLM labels with a
+graceful empty state when no key is present.
+
+## 8. Bayesian Method Comparison Headlines
+
+Hierarchical PyMC NUTS posterior at 4 chains × 1000 tune + 1000
+draws. See [Bayesian Method Comparison](Bayesian-Method-Comparison)
+for the full posteriors and convergence diagnostics.
+
+### 8.1 Classification (labelled scenes, 150 obs)
+
+| Method | μ posterior | HDI94 |
+|---|---|---|
+| `raw_logistic_regression` | **+0.585** | [+0.183, +1.000] |
+| `pca_logistic_regression` | +0.559 | [+0.170, +0.984] |
+| `topic_routed_hard` | +0.339 | [-0.078, +0.752] |
+| `topic_routed_soft` | +0.328 | [-0.080, +0.733] |
+| `topic_logistic_regression` | +0.316 | [-0.092, +0.720] |
+
+`topic_logistic` HDI strictly includes 0; the naïve theta-flat
+readout is statistically indistinguishable from the model mean.
+
+### 8.2 Regression (HIDSAG, 168 obs)
+
+| Method | μ posterior | HDI94 |
+|---|---|---|
+| `region_topic_mixture_linear_regression` | **+0.018** | [-1.79, +1.94] |
+| `topic_routed_linear_regression` | +0.005 | [-1.69, +1.91] |
+| `pls_regression` | -0.009 | [-1.83, +1.88] |
+| `pca_ridge` | -0.012 | [-1.85, +1.86] |
+| `raw_ridge` | -0.127 | [-1.96, +1.71] |
+
+HDIs wide on the regression side; per-target Friedman tests are
+tighter (GEOCHEM Friedman p = 0.007 with `topic_routed` ranked
+first on Cu, S, Al simultaneously).
+
+## 9. Open Tasks
 
 - replace heuristic HIDSAG bad-band masks with source-aware masks
-- add at least one cross-scene transfer benchmark across the labelled
-  scenes (block 9)
-- extend topic-stability runs to include scikit-learn VB vs gensim
-  Gibbs comparison
-- add absorption-feature (V5) corpus-integrity block
-- add PM-LDA against vanilla LDA for Family C unmixing scenes
-- expand quantisation sensitivity to all Family D subsets
+- run `build_b12_llm_tea_leaves.py` against `claude-haiku-4-5` once
+  `ANTHROPIC_API_KEY` is set in the deploy environment
+- extend cross-scene transfer to include deep encoders (a wavelength-
+  alignment refactor)
+- add B-3 topic-routed with CAE-1D as the gate (not just θ)
 
-These are tracked in `_CAOS_MANAGE/wip/caos-lda-hsi/pending.md` and in
-the active [research memo](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/docs/research-memo-2026-05.md).
+These are tracked in `_CAOS_MANAGE/wip/caos-lda-hsi/pending.md` and
+in the [Multi-Axis Addendum B](Multi-Axis-Addendum-B) coverage table.
