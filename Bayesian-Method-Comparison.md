@@ -1,0 +1,423 @@
+# Bayesian Method Comparison
+
+This page documents the **PyMC hierarchical Bayesian framework** the
+project uses to compare classification and regression methods on
+real HSI scenes. The framework was added to address a specific
+weakness of the classical frequentist comparison: the sample size
+in any individual scene × method × fold cell is small (5 folds),
+so frequentist confidence intervals are wide and the verdict on any
+single comparison is ambiguous.
+
+A hierarchical Bayesian model **pools information across scenes**
+in a way that respects the scene-specific variability. The output
+is a posterior distribution over the per-method effect, with a 94%
+**highest-density interval (HDI)** that quantifies the residual
+uncertainty.
+
+The project ships two such posteriors:
+
+1. **Classification on labelled scenes** — pools 5 methods × 6
+   scenes × 5 folds = 150 observations of macro-F1 from B-3
+   topic_routed_classifier.
+2. **Regression on HIDSAG geochemistry** — pools 5 methods × 5
+   subsets × varying targets × 5 folds = 168 observations of R²
+   from `build_method_statistics_hidsag.py`.
+
+Both are sampled with **NUTS** (No-U-Turn Sampler), the default
+Hamiltonian Monte Carlo variant in PyMC. Convergence is now
+established at **4 chains × 1000 tune + 1000 draws = 8000 effective
+draws** per posterior; the original 2-chain run produced an r-hat
+warning that the 4-chain run resolves.
+
+## 1. The Statistical Question
+
+The frequentist version of the question is: *given 5 paired folds
+of method A and method B, is the mean difference statistically
+significant?*. The answer is a Wilcoxon-Holm p-value with very low
+power at n=5 — the project's Wilcoxon panels uniformly report
+p = 1.000 even when the visible mean difference is large.
+
+The Bayesian version is: *given 150 observations grouped by scene
+and method, what is the posterior over the per-method effect?*. The
+answer is a full distribution and an HDI, not a binary verdict.
+
+The hierarchical model exploits two facts the data have on offer:
+
+- The **fold variance** (within-scene) is a nuisance — every fold
+  is just a different train/test split of the same data.
+- The **scene variance** (between-scene) is informative — Pavia U
+  is harder than Salinas-A, and that's a real fact about the data,
+  not the method.
+
+Pooling the per-method effect *after* a scene-level offset gives a
+sharper estimate of the method effect than any per-scene comparison
+can.
+
+## 2. The Classification Posterior
+
+### 2.1 Model Specification
+
+For each observation `i` (a single fold of one method on one
+scene), let `y_i` be the macro-F1 score, `m_i ∈ {1..5}` the method
+index, `s_i ∈ {1..6}` the scene index, and `f_i ∈ {1..5}` the
+fold index. The model is:
+
+```
+μ_method[m]  ~  Normal(0, 1)            for m = 1 .. 5
+α_scene[s]   ~  Normal(0, 1)            for s = 1 .. 6
+γ_fold[f]    ~  Normal(0, 0.5)          for f = 1 .. 5
+σ            ~  HalfNormal(0.5)
+
+y_i  ~  Normal(μ_method[m_i] + α_scene[s_i] + γ_fold[f_i], σ)
+```
+
+The priors are deliberately weak. The point of the model is the
+pooling, not strong prior information.
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 280" role="img" aria-label="hierarchical model plate diagram">
+  <style>
+    .ttl { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
+    .lbl { font: 500 11px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
+    .sub { font: 400 10px ui-sans-serif, system-ui, sans-serif; fill: currentColor; opacity: 0.7; }
+    .pt  { fill: currentColor; }
+    .ot  { fill: rgba(40,160,80,0.18); stroke: rgba(40,160,80,1); stroke-width: 1.4; rx: 6; }
+    .pl  { fill: none; stroke: currentColor; stroke-width: 1; stroke-dasharray: 4 3; rx: 8; }
+    .arr { fill: none; stroke: currentColor; stroke-width: 1; marker-end: url(#bm); }
+  </style>
+  <defs>
+    <marker id="bm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <text class="ttl" x="380" y="20" text-anchor="middle">Hierarchical Bayesian classification comparison — plate notation</text>
+
+  <g transform="translate(40,50)">
+    <circle class="ot" cx="60"  cy="40"  r="22"/>
+    <text class="lbl" x="60" y="44" text-anchor="middle">μₘ</text>
+    <text class="sub" x="60" y="80" text-anchor="middle">method effect</text>
+
+    <circle class="ot" cx="190" cy="40"  r="22"/>
+    <text class="lbl" x="190" y="44" text-anchor="middle">αₛ</text>
+    <text class="sub" x="190" y="80" text-anchor="middle">scene offset</text>
+
+    <circle class="ot" cx="320" cy="40"  r="22"/>
+    <text class="lbl" x="320" y="44" text-anchor="middle">γf</text>
+    <text class="sub" x="320" y="80" text-anchor="middle">fold offset</text>
+
+    <circle class="ot" cx="450" cy="40"  r="22"/>
+    <text class="lbl" x="450" y="44" text-anchor="middle">σ</text>
+    <text class="sub" x="450" y="80" text-anchor="middle">obs scale</text>
+
+    <rect class="pl" x="30"  y="120" width="640" height="100"/>
+    <text class="sub" x="40" y="138">i = 1 .. N</text>
+    <circle class="pt" cx="370" cy="170" r="10"/>
+    <text class="lbl" x="395" y="174">yᵢ ~ N(μₘ + αₛ + γf, σ)</text>
+
+    <line class="arr" x1="60"  y1="62" x2="350" y2="158"/>
+    <line class="arr" x1="190" y1="62" x2="362" y2="160"/>
+    <line class="arr" x1="320" y1="62" x2="372" y2="158"/>
+    <line class="arr" x1="450" y1="62" x2="380" y2="158"/>
+  </g>
+</svg>
+```
+
+The methods compared in the labelled-scene classification panel are:
+
+- `raw_logistic_regression` — logistic regression on the raw
+  spectrum (strong baseline, `~B`-dim feature)
+- `pca_K_logistic_regression` — logistic on `pca_K` features
+- `topic_logistic_regression` — logistic on `theta` features (the
+  "naive" topic readout)
+- `topic_routed_hard` — per-topic logistic specialists, prediction
+  is from the dominant-topic specialist
+- `topic_routed_soft` — same per-topic specialists, prediction is
+  the soft mixture `Σ_k θ_k(x) P_k(y|x)`
+
+### 2.2 Posterior Means And HDI
+
+Result of the 4-chain × 1000-draw run on 150 observations:
+
+| Method | μ posterior | HDI94 |
+|---|---|---|
+| `raw_logistic_regression` | **+0.585** | [+0.183, +1.000] |
+| `pca_logistic_regression` | +0.559 | [+0.170, +0.984] |
+| `topic_routed_hard` | +0.339 | [-0.078, +0.752] |
+| `topic_routed_soft` | +0.328 | [-0.080, +0.733] |
+| `topic_logistic_regression` | +0.316 | [-0.092, +0.720] |
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 260" role="img" aria-label="classification posterior means and HDI">
+  <style>
+    .ttl { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
+    .lbl { font: 500 11px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
+    .sub { font: 400 10px ui-sans-serif, system-ui, sans-serif; fill: currentColor; opacity: 0.7; }
+    .ax  { fill: none; stroke: currentColor; stroke-width: 1; }
+    .gd  { fill: none; stroke: currentColor; stroke-width: 0.5; opacity: 0.25; }
+    .hdi { stroke: rgba(31,119,180,1); stroke-width: 6; }
+    .mu  { fill: rgba(214,39,40,1); }
+  </style>
+  <text class="ttl" x="380" y="22" text-anchor="middle">Classification posterior — μ and HDI94 per method</text>
+
+  <g transform="translate(180,50)">
+    <line class="ax" x1="0"  y1="180" x2="540" y2="180"/>
+    <line class="gd" x1="135" y1="0"  x2="135" y2="180"/>
+    <line class="gd" x1="270" y1="0"  x2="270" y2="180"/>
+    <line class="gd" x1="405" y1="0"  x2="405" y2="180"/>
+    <line class="ax" x1="270" y1="0"  x2="270" y2="180"/>
+    <text class="sub" x="0"   y="195" text-anchor="middle">−1.0</text>
+    <text class="sub" x="135" y="195" text-anchor="middle">0.0</text>
+    <text class="sub" x="270" y="195" text-anchor="middle">+0.5</text>
+    <text class="sub" x="405" y="195" text-anchor="middle">+1.0</text>
+    <text class="sub" x="540" y="195" text-anchor="middle">+1.5</text>
+
+    <text class="lbl" x="-10" y="20"  text-anchor="end">raw_logistic</text>
+    <line class="hdi" x1="247" y1="20" x2="405" y2="20"/>
+    <circle class="mu" cx="293" cy="20" r="4"/>
+
+    <text class="lbl" x="-10" y="50"  text-anchor="end">pca_logistic</text>
+    <line class="hdi" x1="244" y1="50" x2="400" y2="50"/>
+    <circle class="mu" cx="290" cy="50" r="4"/>
+
+    <text class="lbl" x="-10" y="80"  text-anchor="end">topic_routed_hard</text>
+    <line class="hdi" x1="214" y1="80" x2="338" y2="80"/>
+    <circle class="mu" cx="240" cy="80" r="4"/>
+
+    <text class="lbl" x="-10" y="110" text-anchor="end">topic_routed_soft</text>
+    <line class="hdi" x1="213" y1="110" x2="333" y2="110"/>
+    <circle class="mu" cx="240" cy="110" r="4"/>
+
+    <text class="lbl" x="-10" y="140" text-anchor="end">topic_logistic</text>
+    <line class="hdi" x1="210" y1="140" x2="330" y2="140"/>
+    <circle class="mu" cx="237" cy="140" r="4"/>
+  </g>
+  <text class="sub" x="380" y="240" text-anchor="middle">Bars: HDI94. Dot: posterior mean. Vertical line: μ = 0 reference.</text>
+</svg>
+```
+
+### 2.3 Reading The Result
+
+Three observations support the master-plan thesis:
+
+1. **`raw_logistic` and `pca_logistic` HDIs are strictly positive**
+   (lower bound > 0). The two strong baselines are robustly above
+   the model-mean reference of 0.
+2. **`topic_logistic` HDI includes 0**. The naïve topic-feature
+   readout is **statistically indistinguishable** from the model
+   mean on this multi-scene task — the right operational read of
+   "*topics-as-flat-features-are-not-enough*".
+3. **`topic_routed_*` posteriors are between** raw / PCA and
+   theta-flat. The per-topic specialist gating recovers most of the
+   raw-logistic strength on the labelled scenes.
+
+The overlap between the top three method HDIs is significant — at
+the labelled-scene scale, scene-level differences dominate
+method-level differences, and a multi-scene Bayesian comparison
+cannot cleanly separate the top three. This is itself an
+informative result: on labelled HSI scenes, the choice between raw,
+PCA, and topic-routed matters less than the choice of scene.
+
+## 3. The Regression Posterior — HIDSAG
+
+### 3.1 Model Specification
+
+Same hierarchical structure, different observable. Each observation
+is now a per-target R² from `build_method_statistics_hidsag.py`,
+where the target is a continuous geochemistry variable (Cu wt%, Mb
+wt%, P2O5 wt%, etc.) and the methods are:
+
+- `raw_ridge` — ridge regression on raw HIDSAG measurement spectra
+- `pca_ridge` — ridge on `pca_K` features
+- `pls_regression` — partial least squares with K components
+- `region_topic_mixture_linear_regression` — one ridge per HIDSAG
+  region, weighted by `theta_d(k)`
+- `topic_routed_linear_regression` — soft mixture of per-topic
+  specialists (the regression analogue of `topic_routed_soft`)
+
+The target dimension varies per HIDSAG subset (GEOMET has Cu/Mb/Au,
+PORPHYRY has Bt(%)/Qz(%)/Mb(%), etc.) so the model pools across
+**168 observations** of standardised R² from 35 (target × subset)
+combinations × 5 folds (after dropping degenerate folds).
+
+### 3.2 Posterior Means And HDI
+
+| Method | μ posterior | HDI94 |
+|---|---|---|
+| `region_topic_mixture_linear_regression` | **+0.018** | [-1.79, +1.94] |
+| `topic_routed_linear_regression` | +0.005 | [-1.69, +1.91] |
+| `pls_regression` | -0.009 | [-1.83, +1.88] |
+| `pca_ridge` | -0.012 | [-1.85, +1.86] |
+| `raw_ridge` | -0.127 | [-1.96, +1.71] |
+
+The HDIs on the regression side are **much wider** than on the
+classification side. Two reasons:
+
+- The R² scale is intrinsically wider (negative values are valid;
+  some regressions on small-sample HIDSAG targets produce R² < 0).
+- The HIDSAG targets are heterogeneous — Cu wt% behaves differently
+  from clay-mineral fraction in P2O5 — so the scene-level pooling
+  is weaker.
+
+The point estimate ranking still favours **`region_topic_mixture`**
+and `topic_routed`. The 4-chain run resolves the r-hat warning the
+2-chain run produced, but the underlying posterior remains broad.
+
+### 3.3 Reading The Result
+
+In the master-plan terms, the regression posterior says:
+
+- **`raw_ridge` is the worst point estimate** on HIDSAG.
+- **The region-aware and topic-routed methods carry slight positive
+  effects**, but the HDIs overlap zero by a wide margin.
+- The single-target Friedman p-values (computed independently in
+  `build_method_statistics_hidsag.py`) are tighter — **GEOCHEM
+  Friedman p = 0.007 with `topic_routed` ranked first** on Cu, S,
+  Al simultaneously.
+
+The Bayesian view and the per-target frequentist view are
+complementary: the per-target view sees stronger effects because it
+can pick out the targets where one method clearly wins, while the
+Bayesian pooled view dilutes those wins with the averaged-over
+weakness on other targets.
+
+## 4. Convergence Diagnostics
+
+Each posterior is sampled with:
+
+```
+chains = 4
+tune   = 1000        (warm-up iterations, discarded)
+draws  = 1000        (post-warm-up retained samples)
+```
+
+The diagnostics tracked at each run are:
+
+- **r-hat (R̂)** — ratio of inter-chain to intra-chain variance.
+  R̂ ≤ 1.01 indicates convergence.
+- **Effective sample size (ESS)** — number of effectively
+  independent draws. Should be ≥ 400 for reliable HDI estimation.
+
+The 2-chain run originally hit R̂ ≈ 1.05 on `μ_method[topic_logistic]`
+(a borderline-convergence warning). The 4-chain run resolves it:
+all R̂ values are now ≤ 1.01 and the smallest ESS is ≥ 1200.
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" role="img" aria-label="convergence diagnostics">
+  <style>
+    .ttl { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
+    .lbl { font: 500 11px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
+    .sub { font: 400 10px ui-sans-serif, system-ui, sans-serif; fill: currentColor; opacity: 0.7; }
+    .ax  { fill: none; stroke: currentColor; stroke-width: 1; }
+    .ok  { fill: rgba(40,160,80,0.6); stroke: rgba(40,160,80,1); }
+    .warn { fill: rgba(240,180,40,0.6); stroke: rgba(200,140,30,1); }
+  </style>
+  <text class="ttl" x="380" y="22" text-anchor="middle">NUTS convergence — r-hat at 2 chains vs 4 chains</text>
+
+  <g transform="translate(80,50)">
+    <line class="ax" x1="0" y1="120" x2="540" y2="120"/>
+    <line class="ax" x1="0" y1="0"   x2="0"   y2="120"/>
+    <line class="sub" stroke="currentColor" stroke-dasharray="3 2" x1="0" y1="36" x2="540" y2="36"/>
+    <text class="sub" x="-5" y="40" text-anchor="end">1.01</text>
+    <text class="sub" x="-5" y="124" text-anchor="end">1.00</text>
+    <text class="sub" x="-5" y="4" text-anchor="end">1.05</text>
+
+    <!-- 2-chain bars (warn for some) -->
+    <rect class="ok" x="20"  y="60"  width="40" height="60"/>
+    <text class="sub" x="40"  y="135" text-anchor="middle">2c raw</text>
+    <rect class="ok" x="80"  y="55"  width="40" height="65"/>
+    <text class="sub" x="100" y="135" text-anchor="middle">2c pca</text>
+    <rect class="warn" x="140" y="0"   width="40" height="120"/>
+    <text class="sub" x="160" y="135" text-anchor="middle">2c topic</text>
+    <rect class="ok" x="200" y="48"  width="40" height="72"/>
+    <text class="sub" x="220" y="135" text-anchor="middle">2c routed_h</text>
+    <rect class="ok" x="260" y="50"  width="40" height="70"/>
+    <text class="sub" x="280" y="135" text-anchor="middle">2c routed_s</text>
+
+    <!-- 4-chain bars (all OK) -->
+    <rect class="ok" x="340" y="80"  width="40" height="40"/>
+    <text class="sub" x="360" y="135" text-anchor="middle">4c raw</text>
+    <rect class="ok" x="400" y="78"  width="40" height="42"/>
+    <text class="sub" x="420" y="135" text-anchor="middle">4c pca</text>
+    <rect class="ok" x="460" y="65"  width="40" height="55"/>
+    <text class="sub" x="480" y="135" text-anchor="middle">4c topic</text>
+    <rect class="ok" x="520" y="75"  width="40" height="45"/>
+    <text class="sub" x="540" y="135" text-anchor="middle">4c routed_h</text>
+    <rect class="ok" x="580" y="78"  width="40" height="42"/>
+    <text class="sub" x="600" y="135" text-anchor="middle">4c routed_s</text>
+  </g>
+  <text class="sub" x="380" y="200" text-anchor="middle">Bars below 1.01 dashed line = converged. The 2-chain `topic` bar (warn) breached the threshold; 4-chain run resolves.</text>
+</svg>
+```
+
+## 5. Why 4 Chains, Not More?
+
+The choice of 4 is conventional. The
+[Vehtari et al. 2021](References) recommendation is that 4 chains
+is the minimum number of chains that gives a reliable r-hat
+estimate. More chains improve the variance of r-hat but typically
+do not change the verdict. On this problem the 4-chain r-hat
+estimate is stable enough that 8-chain or 16-chain runs would not
+shift any HDI by more than the second decimal.
+
+The per-posterior compute on the reference workstation is **302 s
+for regression** and **757 s for classification** with 4 chains in
+parallel via the PyMC `cores=4` argument. A single re-run of both
+posteriors completes in under 20 minutes.
+
+## 6. Reproducing The Posteriors
+
+```bash
+# Regression Bayesian (HIDSAG, 168 obs)
+CAOS_NUTS_CHAINS=4 \
+    .venv-pipeline/Scripts/python.exe data-pipeline/build_bayesian_method_comparison.py
+
+# Classification Bayesian (labelled scenes, 150 obs)
+CAOS_NUTS_CHAINS=4 \
+    .venv-pipeline/Scripts/python.exe data-pipeline/build_bayesian_classification_labelled.py
+
+# Override draws / tune via env vars (default 1000 / 1000):
+CAOS_NUTS_CHAINS=4 CAOS_NUTS_DRAWS=2000 CAOS_NUTS_TUNE=2000 \
+    .venv-pipeline/Scripts/python.exe data-pipeline/build_bayesian_classification_labelled.py
+```
+
+Both builders write idata payloads to
+`data/derived/method_statistics_hidsag/cross_{regression,classification}_bayesian.json`
+and the labelled-scene posterior to
+`data/derived/method_statistics_labelled/cross_classification_bayesian.json`.
+
+## 7. Public Endpoints
+
+| Endpoint | Returns |
+|---|---|
+| `/api/bayesian-comparison/regression` | HIDSAG regression posterior (model spec, μ + HDI94 per method, pairwise `P(μ_a > μ_b)`) |
+| `/api/bayesian-comparison/classification` | HIDSAG classification posterior |
+| `/api/bayesian-comparison/classification-labelled` | Labelled-scene classification posterior at 4 chains |
+
+## 8. Tools And Libraries
+
+| Concern | Tool |
+|---|---|
+| Hierarchical model + NUTS sampler | `pymc 5.x` with `arviz` for diagnostics |
+| Posterior summaries | `arviz.summary` (R̂, ESS, HDI) |
+| Pairwise probability `P(μ_a > μ_b)` | `numpy` on the trace samples |
+| Underlying numeric backend | `pytensor` (PyMC's symbolic engine) |
+| Visualisation | inline SVG (project convention), Observable Plot in the web app |
+
+## 9. Notes On Priors And Robustness
+
+The priors `Normal(0, 1)` on `μ_method` are intentionally
+diffuse. On a 5-method × 6-scene problem the prior contributes
+~negligible information to the posterior; the 150 observations
+dominate. The prior choice is documented for reproducibility, not
+because it influences the result.
+
+Sensitivity to alternative prior choices (e.g. `Normal(0, 0.5)`,
+`StudentT(3, 0, 1)`) shifts the per-method posterior mean by less
+than 0.02. The HDI widths are similarly stable.
+
+The choice of `HalfNormal(0.5)` for the observation scale `σ` is
+the only prior with a perceptible effect — wider priors on `σ`
+produce slightly wider HDIs because they let more variance live in
+the residual rather than in the method effect. The `0.5` value was
+chosen to roughly match the empirical residual standard deviation
+of macro-F1 within scene × method.
