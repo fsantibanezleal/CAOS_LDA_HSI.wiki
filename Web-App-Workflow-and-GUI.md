@@ -387,7 +387,56 @@ The rebuilt app is acceptable only if:
 7. dark / light and EN / ES survive the rebuild
 8. the smoke tests pass on every endpoint that the visible UI consumes
 
-## 13. Where To Read Next
+## 13. Production Status — 2026-05-07
+
+The web app is deployed at https://lda-hsi.fasl-work.com on the
+Hetzner VPS via `deploy/update.sh`. Current state:
+
+- **Frontend stack**: Vite 6 + React 19 + TypeScript strict +
+  Tailwind v4 + react-i18next + TanStack Query v5 + Zustand +
+  XState v5
+- **Defaults**: English (`<html lang="en">`, `fallbackLng: 'en'`);
+  language switcher offers EN ⇄ ES
+- **Pages live**: Overview · Methodology (Theory · Representations
+  · Pipeline · Application) · Databases · Workspace · Benchmarks
+- **Workspace steps live**: family picker · subset picker ·
+  representation picker · explore raw · LDAvis topics · topic-vs-
+  label heatmap · routed ranking · spatial map · 3D embedding ·
+  spectral browser · stability · USGS library · reconstruction +
+  MI
+- **Benchmarks sections live**: forest summary · paired Δ table ·
+  HIDSAG regression deep dive · HIDSAG preprocessing-sensitivity ·
+  HIDSAG cross-preprocessing stability · B-12 LLM tea-leaves
+  (graceful empty state) · cross-scene super-topics
+- **Smoke harness**: 84/84 GET endpoints return 200; runs as part
+  of every deploy
+- **systemd unit**: `fasl-lda-hsi.service`, RSS ~60 MB
+- **Deploy cadence**: every cycle's PR `develop → main` triggers a
+  manual `bash deploy/update.sh` over SSH
+
+## 14. The Rebuild Lineage
+
+The current frontend is a complete rewrite (cycle 11+) of the
+original Workspace, which had been flagged as "magazine-style" and
+"not honest with the data". The rebuild sequence:
+
+| Cycle | PR | Surface |
+|---|---|---|
+| 11 (skeleton) | #21 | Vite + React 19 + theme + i18n + 5-route nav |
+| 12 (methodology) | #28-#35 | Theory + Representations + Pipeline + Application |
+| 13 (databases) | #37-#45 | Family-tabbed inventory cards |
+| 14 (workspace) | #39-#73 | 7-step laboratory + spatial + 3D + spectral browser + stability + USGS + reconstruction |
+| 15 (benchmarks) | #41-#75 | Summary + HIDSAG regression deep dive + preprocessing |
+| 16 (B-axis viz) | #77-#82 | HIDSAG cross-preprocessing + B-12 LLM tea-leaves |
+| 17 (i18n + super-topics) | #85-#87 | Default language EN + cross-scene super-topics |
+
+Every step ships with an issue, a task branch, a PR to develop,
+a PR develop→main when deploy-worthy, and a smoke pass before
+production is touched. See
+[Analysis Workflow Architecture](Analysis-Workflow-Architecture)
+for the full CI loop.
+
+## 15. Where To Read Next
 
 - For per-subset publication gating, see
   [Public Interactive Subset Layer](Public-Interactive-Subset-Layer).
