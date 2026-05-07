@@ -215,7 +215,107 @@ validation pipeline will detect the inconsistency through corpus-integrity
 or topic-stability changes. Contributors are expected to flag and
 investigate such drifts before publishing new claims.
 
-## 12. Where To Read Next
+## 12. Reproducing The Multi-Axis Battery (Cycles 14-37)
+
+The full multi-axis battery requires running the deep encoders, the
+seed-stability builders, the Bayesian posteriors, and the B-axis
+panels. Commands assume the pipeline venv at
+`data-pipeline/.venv-pipeline`:
+
+```bash
+# 1. Canonical LDA + classical reps
+.venv-pipeline/Scripts/python.exe data-pipeline/build_topic_views.py
+.venv-pipeline/Scripts/python.exe data-pipeline/build_representations.py
+
+# 2. Multi-K sweep on each parameterised method
+for kf in cae_1d_4 cae_1d_6 cae_1d_10 cae_1d_12 cae_1d_16 cae_1d_32 \
+          beta_vae_4 beta_vae_16 beta_vae_32 \
+          beta_vae_b1_8 beta_vae_b2_8 beta_vae_b8_8 beta_vae_b16_8 \
+          cae_2d_4 cae_2d_16 cae_2d_32 \
+          cae_3d_4 cae_3d_16 cae_3d_32 \
+          dense_ae_4 dense_ae_16 dense_ae_32 \
+          nmf_4 nmf_12 nmf_32 \
+          ica_4 ica_8 ica_16 ica_32 \
+          pca_4 pca_8 pca_16 pca_32; do
+    CAOS_REPR_FILTER=$kf \
+    .venv-pipeline/Scripts/python.exe data-pipeline/build_representations.py
+done
+
+# 3. B-axis panels (auto-discover representations)
+.venv-pipeline/Scripts/python.exe data-pipeline/build_linear_probe_panel.py    # B-1
+.venv-pipeline/Scripts/python.exe data-pipeline/build_rate_distortion_curve.py # B-2
+.venv-pipeline/Scripts/python.exe data-pipeline/build_topic_routed_classifier.py # B-3
+.venv-pipeline/Scripts/python.exe data-pipeline/build_mutual_information.py    # B-4
+.venv-pipeline/Scripts/python.exe data-pipeline/build_embedded_baseline.py     # B-5
+.venv-pipeline/Scripts/python.exe data-pipeline/build_topic_to_usgs_v7.py      # B-7
+.venv-pipeline/Scripts/python.exe data-pipeline/build_cross_scene_transfer.py  # B-8
+.venv-pipeline/Scripts/python.exe data-pipeline/build_topic_anomaly.py         # B-9 LDA
+.venv-pipeline/Scripts/python.exe data-pipeline/build_deep_anomaly.py          # B-9 deep
+.venv-pipeline/Scripts/python.exe data-pipeline/build_topic_spatial_continuous.py # B-10
+.venv-pipeline/Scripts/python.exe data-pipeline/build_topic_spatial_full.py    # B-10 full
+.venv-pipeline/Scripts/python.exe data-pipeline/build_endmember_baseline.py    # B-11
+ANTHROPIC_API_KEY=$KEY \
+    .venv-pipeline/Scripts/python.exe data-pipeline/build_b12_llm_tea_leaves.py  # B-12
+
+# 4. Stability — LDA at canonical K, K-sensitivity, deep, classical
+.venv-pipeline/Scripts/python.exe data-pipeline/build_topic_stability.py
+CAOS_TOPIC_STABILITY_N_SEEDS=15 \
+    .venv-pipeline/Scripts/python.exe data-pipeline/build_topic_stability.py
+for o in -2 -1 1 2; do
+    CAOS_TOPIC_STABILITY_K_OFFSET=$o \
+    .venv-pipeline/Scripts/python.exe data-pipeline/build_topic_stability.py
+done
+for m in cae_1d_8 beta_vae_8 cae_2d_8 cae_3d_8; do
+    CAOS_DEEP_SEED_METHOD=$m \
+    .venv-pipeline/Scripts/python.exe data-pipeline/build_deep_seed_stability.py
+    CAOS_DEEP_SEED_METHOD=$m CAOS_DEEP_SEED_N=15 \
+    .venv-pipeline/Scripts/python.exe data-pipeline/build_deep_seed_stability.py
+done
+for m in pca_8 nmf_8 ica_8 dense_ae_8; do
+    CAOS_CLASSICAL_SEED_METHOD=$m \
+    .venv-pipeline/Scripts/python.exe data-pipeline/build_classical_seed_stability.py
+done
+
+# 5. Bayesian comparisons (4 chains)
+CAOS_NUTS_CHAINS=4 \
+    .venv-pipeline/Scripts/python.exe data-pipeline/build_bayesian_method_comparison.py
+CAOS_NUTS_CHAINS=4 \
+    .venv-pipeline/Scripts/python.exe data-pipeline/build_bayesian_classification_labelled.py
+
+# 6. Curate + audit
+.venv-pipeline/Scripts/python.exe data-pipeline/curate_for_web.py
+.venv-pipeline/Scripts/python.exe data-pipeline/audit_manifest.py
+
+# 7. Smoke harness against the local FastAPI dev server
+bash scripts/smoke.sh http://127.0.0.1:8105
+```
+
+The full sweep runs in **~6-8 hours on commodity laptop CPU** (no
+GPU needed); the deep encoders are CPU-only so the canonical
+results are reproducible without specialised hardware.
+
+## 13. Reproducibility Pin
+
+Three artifacts together pin down the contract any re-runner has
+to satisfy:
+
+1. **`research_core/raw_scenes.py`** — locks the `load_scene`
+   semantics (band rejection, valid-spectrum mask, stratified
+   sample). Changing it breaks every downstream builder.
+2. **`data-pipeline/<builder>.py` + `requirements.txt`** — each
+   builder is deterministic given the curated input, the seed,
+   and the pinned package versions.
+3. **`data/derived/manifests/index.json`** — declares the public
+   contract. Bytes counts, file paths, claims-allowed entries, and
+   a `git_sha` field that records the source commit.
+
+A reproducer who pulls this repo at the recorded `git_sha`,
+installs the pinned `data-pipeline/requirements.txt`, runs the
+relevant builders, runs `curate_for_web.py`, and runs
+`audit_manifest.py` should hit zero issues and a manifest byte-
+for-byte identical to the published one.
+
+## 14. Where To Read Next
 
 - For what each script does in detail, see
   [Backend Architecture and Payloads](Backend-Architecture-and-Payloads).
@@ -224,3 +324,7 @@ investigate such drifts before publishing new claims.
 - For the methodology, see
   [Scientific Thesis and Method](Scientific-Thesis-and-Method) and
   [Mathematical Background](Mathematical-Background).
+- For deep encoder architectures and reproducibility recipes, see
+  [Deep Representations](Deep-Representations).
+- For the multi-axis framework that all the B-axis panels serve,
+  see [Multi-Axis Addendum B](Multi-Axis-Addendum-B).
