@@ -230,16 +230,231 @@ Those are all responsibilities of the data pipeline scripts. This split
 keeps the public app reproducible: every byte the frontend renders has
 a deterministic, regenerable provenance.
 
-## 13. Where To Read Next
+## 13. Endpoint Additions From Cycles 14-37 (Multi-Axis Addendum B)
 
-- For the dataset side, see [Dataset Families and Sources](Dataset-Families-and-Sources)
-  and [HIDSAG Family D Workflows](HIDSAG-Family-D-Workflows).
-- For the scientific side, see
-  [Corpus Construction and Spectral Wordification](Corpus-Construction-and-Spectral-Wordification)
-  and [Offline Validation and Benchmarks](Offline-Validation-and-Benchmarks).
-- For local reproduction commands, see
-  [Local Reproduction Guide](Local-Reproduction-Guide).
-- For the planned UI structure, see
-  [Web App Workflow and GUI](Web-App-Workflow-and-GUI).
-- For the public subset gating, see
-  [Public Interactive Subset Layer](Public-Interactive-Subset-Layer).
+The cycles that landed the multi-axis evaluation framework added
+the following endpoints. All return JSON; all are typed in the
+React client (`frontend/src/api/client.ts`).
+
+### 13.1 Representations (PCA / NMF / ICA / dense-AE / CAE / β-VAE)
+
+```
+GET /api/representations
+GET /api/representations/{method}/{scene_id}
+```
+
+Available methods (auto-discovered from `data/local/representations/`):
+
+```
+pca_3, pca_4, pca_8, pca_10, pca_16, pca_30, pca_32
+nmf_4, nmf_8, nmf_12, nmf_20, nmf_32
+ica_4, ica_8, ica_10, ica_16, ica_32
+dense_ae_4, dense_ae_8, dense_ae_16, dense_ae_32
+cae_1d_4, cae_1d_6, cae_1d_8, cae_1d_10, cae_1d_12, cae_1d_16, cae_1d_32
+cae_2d_4, cae_2d_8, cae_2d_16, cae_2d_32
+cae_3d_4, cae_3d_8, cae_3d_16, cae_3d_32
+beta_vae_4, beta_vae_8, beta_vae_16, beta_vae_32
+beta_vae_b1_8, beta_vae_b2_8, beta_vae_b8_8, beta_vae_b16_8
+```
+
+Per-method × scene payload:
+
+```json
+{
+  "scene_id": "salinas-corrected",
+  "method": "cae_1d_8",
+  "n_documents": 3520,
+  "latent_dim": 8,
+  "fit_meta": {
+    "architecture": "Conv1d(1->16,k5)->Pool2->Conv1d(16->32,k5)->AdaptiveAvgPool(8)->Linear(256->L)->Linear(L->B)",
+    "epochs": 80,
+    "final_loss": 0.000205,
+    "reconstruction_rmse": 0.014241
+  },
+  "silhouette_label": { "overall": 0.272, "per_class": { "1": 0.759, ... } },
+  "downstream_kmeans_vs_label": { "ari": 0.550, "nmi": 0.747 },
+  "scatter_pca_3d_explained_variance": [0.976, 0.022, 0.001],
+  "scatter_2d_3d_subsample": [
+    {"i":1052,"label_id":5,"x_2d":0.91,"y_2d":0.12,"x_3d":0.91,"y_3d":0.12,"z_3d":0.003}
+  ]
+}
+```
+
+The `scatter_*_subsample` field caps at 2000 points per scene to
+keep payloads bounded.
+
+### 13.2 B-1 Linear Probe Panel
+
+```
+GET /api/linear-probe-panel/{scene_id}
+```
+
+Auto-discovers every available representation and reports a 5-fold
+StratifiedKFold logistic regression macro-F1 / accuracy / balanced-
+accuracy with bootstrap CI95.
+
+### 13.3 B-2 Rate-Distortion Curve
+
+```
+GET /api/rate-distortion-curve/{scene_id}
+```
+
+LDA / NMF / PCA reconstruction RMSE on a 20% held-out test split
+across `K ∈ {4, 6, 8, 10, 12, 16}`.
+
+### 13.4 B-3 Topic-Routed Classifier
+
+```
+GET /api/topic-routed-classifier/{scene_id}
+```
+
+Five methods compared via 5-fold logistic on raw spectrum:
+`raw_logistic`, `pca_K_logistic`, `theta_logistic`,
+`topic_routed_hard`, `topic_routed_soft`.
+
+### 13.5 B-4 Mutual Information
+
+```
+GET /api/mutual-information/{scene_id}
+GET /api/mutual-information/hidsag/{subset_code}
+```
+
+Per-feature MI between every K-dim compression and the label
+(labelled scenes) or every measurement target (HIDSAG geochemistry).
+
+### 13.6 B-5 Embedded Baseline
+
+```
+GET /api/embedded-baseline/{scene_id}
+```
+
+5-fold logistic on raw / theta / pca_K / `[theta | pca_K]` concat.
+
+### 13.7 B-6 Stability Endpoints
+
+```
+GET /api/topic-stability/{scene_id}?k_offset={-2..2}
+GET /api/deep-seed-stability/{scene_id}?method={cae_1d_8|beta_vae_8|cae_2d_8|cae_3d_8}&n_seeds={7|15}
+GET /api/classical-seed-stability/{scene_id}?method={pca_8|nmf_8|ica_8|dense_ae_8}
+```
+
+All three share the same payload shape:
+
+```json
+{
+  "scene_id": "...", "method": "cae_1d_8", "n_seeds": 7,
+  "ari_vs_gt_per_seed": [...],
+  "ari_vs_gt_summary": {"mean":..., "std":..., "min":..., "max":...},
+  "seed_pair_ari": [[ ... ]],
+  "seed_pair_procrustes_dist": [[ ... ]],
+  "off_diagonal_summary": {
+    "ari_mean":..., "ari_min":..., "ari_std":...,
+    "procrustes_mean":..., "procrustes_max":...
+  }
+}
+```
+
+The K-offset query lets the LDA endpoint serve the K-sensitivity
+sweep (K-2..K+2 around canonical).
+
+### 13.8 B-7 USGS Library Alignment
+
+```
+GET /api/topic-to-usgs-v7/{scene_id}
+```
+
+Per-topic top-20 nearest splib07 spectra (cosine + SAM), best-match-
+per-chapter, top-50 chapter histogram.
+
+### 13.9 B-8 Cross-Scene Transfer
+
+```
+GET /api/cross-scene-transfer
+```
+
+Single payload — 5×5 transfer matrix of macro-F1 scores between the
+five AVIRIS-class scenes resampled to a common 224-band 400-2500 nm
+grid. Pavia U excluded (ROSIS).
+
+### 13.10 B-9 Anomaly
+
+```
+GET /api/topic-anomaly/{scene_id}
+GET /api/deep-anomaly/{scene_id}
+```
+
+LDA: per-doc `1 - max(theta)`, reconstruction NLL, Spearman ρ vs
+theta-logistic misclassification.
+Deep: per-doc reconstruction RMSE for CAE-1D and reconstruction
+RMSE + KL for β-VAE.
+
+### 13.11 B-10 Spatial Coherence
+
+```
+GET /api/topic-spatial-continuous/{scene_id}
+GET /api/topic-spatial-full/{scene_id}
+```
+
+Moran's I and Geary's C on per-topic θ_k abundance maps. Continuous
+version uses the sampled basis; full version refits LDA on the
+full-pixel mask and adds Boundary Displacement Error vs GT.
+
+### 13.12 B-11 Endmember Baseline
+
+```
+GET /api/endmember-baseline/{scene_id}
+```
+
+Per-endmember best-matched LDA topic + reconstruction RMSE.
+
+### 13.13 B-12 LLM Tea-Leaves
+
+```
+GET /api/llm-tea-leaves/{scene_id}
+```
+
+Per-topic word-intrusion outcome and LLM-generated label (Anthropic
+`claude-haiku-4-5`). Returns 404 with hint when no
+`ANTHROPIC_API_KEY` is set.
+
+### 13.14 Cross-Method / Statistics
+
+```
+GET /api/cross-method-agreement/{scene_id}
+GET /api/method-statistics-hidsag/{subset_code}
+GET /api/bayesian-comparison/{regression|classification|classification-labelled}
+GET /api/super-topics
+GET /api/optuna-search/{scene_id}
+GET /api/dmr-lda-hidsag/{subset_code}
+GET /api/hidsag-preprocessing-sensitivity
+GET /api/hidsag-cross-preprocessing-stability/{subset_code}
+```
+
+All from the multi-method comparison panels described in
+[Multi-Axis Addendum B](Multi-Axis-Addendum-B) and
+[Bayesian Method Comparison](Bayesian-Method-Comparison).
+
+## 14. Total Endpoint Surface
+
+After cycles 14-37 the public API exposes **~98 endpoints** across:
+
+- 6 labelled scenes × ~15 per-scene endpoints ≈ 90 cells
+- 5 HIDSAG subsets × ~6 per-subset endpoints ≈ 30 cells
+- ~10 cross-scene / cross-method / index endpoints
+
+The smoke harness (`scripts/smoke.sh`, `scripts/smoke.ps1`)
+asserts HTTP 200 on **84/84** of the most-used endpoints in <10
+seconds; runs as part of every `deploy/update.sh`.
+
+## 15. Where To Read Next
+
+- [Multi-Axis Addendum B](Multi-Axis-Addendum-B) — the framework
+  every B-axis endpoint serves
+- [Deep Representations](Deep-Representations) — the encoders behind
+  `/api/representations/{cae_1d_*|beta_vae_*|cae_2d_*|cae_3d_*}/`
+- [Seed Stability and Reproducibility](Seed-Stability-and-Reproducibility) —
+  the methodology behind the three stability endpoints
+- [Bayesian Method Comparison](Bayesian-Method-Comparison) — the
+  PyMC posteriors behind `/api/bayesian-comparison/*`
+- [Analysis Workflow Architecture](Analysis-Workflow-Architecture) —
+  how endpoints fit into the five-layer system
