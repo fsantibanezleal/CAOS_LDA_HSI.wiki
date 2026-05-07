@@ -1,0 +1,453 @@
+# Multi-Axis Addendum B — Topic-Space Evaluation Framework
+
+This page documents the **multi-axis evaluation battery** the
+project uses to defend a methodological claim that is otherwise
+fragile: *the topic space is useful as an intermediate
+representation*.
+
+The claim is fragile because a one-shot linear-probe comparison —
+"is theta as discriminative as the raw spectrum?" — almost always
+answers **no**. A topic basis is a `K`-dim compression with a
+multinomial likelihood; the raw spectrum is `B`-dim. The unfair
+comparison **conflates compression with semantic structure**.
+
+The fair comparison is theta against **other K-dim compressions**
+on the same task panel, evaluated along **multiple
+methodologically-distinct axes**. Each axis answers a different
+question. A representation that wins on most axes is genuinely
+useful; a representation that wins on one axis but loses on five
+others is over-fitted to that single test.
+
+The Addendum B framework defines twelve axes, labelled **B-1**
+through **B-12**. The project ships at least one builder per axis
+and pools the results in the offline-validation surface.
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" role="img" aria-label="multi-axis Addendum B framework">
+  <style>
+    .ttl { font: 600 14px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
+    .lbl { font: 500 11px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
+    .sub { font: 400 10px ui-sans-serif, system-ui, sans-serif; fill: currentColor; opacity: 0.7; }
+    .ax  { fill: rgba(31,119,180,0.18); stroke: rgba(31,119,180,1); stroke-width: 1.4; rx: 6; }
+    .ax2 { fill: rgba(40,160,80,0.18); stroke: rgba(40,160,80,1); stroke-width: 1.4; rx: 6; }
+    .ax3 { fill: rgba(255,127,14,0.18); stroke: rgba(255,127,14,1); stroke-width: 1.4; rx: 6; }
+    .ax4 { fill: rgba(214,39,40,0.18); stroke: rgba(214,39,40,1); stroke-width: 1.4; rx: 6; }
+    .arr { fill: none; stroke: currentColor; stroke-width: 1; opacity: 0.45; marker-end: url(#aa); }
+  </style>
+  <defs>
+    <marker id="aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="currentColor" opacity="0.6"/>
+    </marker>
+  </defs>
+  <text class="ttl" x="380" y="22" text-anchor="middle">Twelve evaluation axes — what each one asks</text>
+
+  <g transform="translate(40,50)">
+    <rect class="ax" x="0"   y="0"  width="160" height="60"/>
+    <text class="lbl" x="80"  y="22" text-anchor="middle">B-1 Linear probe</text>
+    <text class="sub" x="80"  y="40" text-anchor="middle">θ vs PCA-K, NMF-K, ICA-K,</text>
+    <text class="sub" x="80"  y="54" text-anchor="middle">AE-K, CAE-K, β-VAE-K</text>
+
+    <rect class="ax" x="180" y="0"  width="160" height="60"/>
+    <text class="lbl" x="260" y="22" text-anchor="middle">B-2 Rate-distortion</text>
+    <text class="sub" x="260" y="40" text-anchor="middle">RMSE on held-out,</text>
+    <text class="sub" x="260" y="54" text-anchor="middle">K ∈ {4..16}</text>
+
+    <rect class="ax" x="360" y="0"  width="160" height="60"/>
+    <text class="lbl" x="440" y="22" text-anchor="middle">B-3 Topic-routed clf</text>
+    <text class="sub" x="440" y="40" text-anchor="middle">θ as gate vs raw, vs flat θ</text>
+
+    <rect class="ax" x="540" y="0"  width="160" height="60"/>
+    <text class="lbl" x="620" y="22" text-anchor="middle">B-4 Mutual information</text>
+    <text class="sub" x="620" y="40" text-anchor="middle">MI(θ; label) per K-dim</text>
+    <text class="sub" x="620" y="54" text-anchor="middle">compression</text>
+
+    <rect class="ax2" x="0"   y="80" width="160" height="60"/>
+    <text class="lbl" x="80"  y="102" text-anchor="middle">B-5 Embedded baseline</text>
+    <text class="sub" x="80"  y="120" text-anchor="middle">[θ | PCA-K] concat vs PCA</text>
+
+    <rect class="ax2" x="180" y="80" width="160" height="60"/>
+    <text class="lbl" x="260" y="102" text-anchor="middle">B-6 Seed stability</text>
+    <text class="sub" x="260" y="120" text-anchor="middle">Hungarian + Procrustes,</text>
+    <text class="sub" x="260" y="134" text-anchor="middle">N ∈ {7, 15} seeds</text>
+
+    <rect class="ax2" x="360" y="80" width="160" height="60"/>
+    <text class="lbl" x="440" y="102" text-anchor="middle">B-7 USGS library</text>
+    <text class="sub" x="440" y="120" text-anchor="middle">topic ↔ AVIRIS-1997</text>
+    <text class="sub" x="440" y="134" text-anchor="middle">spectral library cosine</text>
+
+    <rect class="ax2" x="540" y="80" width="160" height="60"/>
+    <text class="lbl" x="620" y="102" text-anchor="middle">B-8 Cross-scene</text>
+    <text class="sub" x="620" y="120" text-anchor="middle">fit on A, infer on B,</text>
+    <text class="sub" x="620" y="134" text-anchor="middle">on common 224-band grid</text>
+
+    <rect class="ax3" x="0"   y="160" width="160" height="60"/>
+    <text class="lbl" x="80"  y="182" text-anchor="middle">B-9 Anomaly</text>
+    <text class="sub" x="80"  y="200" text-anchor="middle">recon NLL ↔ misclass</text>
+    <text class="sub" x="80"  y="214" text-anchor="middle">Spearman ρ</text>
+
+    <rect class="ax3" x="180" y="160" width="160" height="60"/>
+    <text class="lbl" x="260" y="182" text-anchor="middle">B-10 Spatial coherence</text>
+    <text class="sub" x="260" y="200" text-anchor="middle">Moran I, Geary C,</text>
+    <text class="sub" x="260" y="214" text-anchor="middle">BDE on θ_k</text>
+
+    <rect class="ax3" x="360" y="160" width="160" height="60"/>
+    <text class="lbl" x="440" y="182" text-anchor="middle">B-11 Endmember</text>
+    <text class="sub" x="440" y="200" text-anchor="middle">NFINDR + ATGP fair</text>
+    <text class="sub" x="440" y="214" text-anchor="middle">baseline vs LDA topics</text>
+
+    <rect class="ax4" x="540" y="160" width="160" height="60"/>
+    <text class="lbl" x="620" y="182" text-anchor="middle">B-12 LLM tea-leaves</text>
+    <text class="sub" x="620" y="200" text-anchor="middle">word-intrusion + label</text>
+    <text class="sub" x="620" y="214" text-anchor="middle">via Anthropic Claude</text>
+  </g>
+
+  <text class="sub" x="380" y="305" text-anchor="middle">Blue = downstream. Green = robustness / transfer / external. Orange = HSI-credibility. Red = automated interpretability.</text>
+
+  <g transform="translate(60,335)">
+    <text class="lbl" x="0" y="14">P0 (required to defend the framework):</text>
+    <text class="sub" x="0" y="32">B-1 linear probe · B-2 rate-distortion · B-3 topic-routed · B-4 mutual information.</text>
+    <text class="lbl" x="0" y="56">P1 (story-completing):</text>
+    <text class="sub" x="0" y="74">B-5 embedded baseline · B-6 seed stability · B-7 USGS library · B-8 cross-scene.</text>
+    <text class="lbl" x="0" y="98">P2 (HSI-credibility):</text>
+    <text class="sub" x="0" y="116">B-9 anomaly · B-10 spatial coherence · B-11 endmember baseline.</text>
+    <text class="lbl" x="0" y="140">P3 (automated interpretability):</text>
+    <text class="sub" x="0" y="158">B-12 LLM tea-leaves (gated by ANTHROPIC_API_KEY).</text>
+  </g>
+</svg>
+```
+
+Each axis is defined operationally below. For headline numbers see
+[Offline Validation and Benchmarks](Offline-Validation-and-Benchmarks).
+
+## 1. B-1 — Linear Probe Panel
+
+**Question**: at the same `K`, does theta linearly separate the
+labels as well as PCA-K, NMF-K, ICA-K, dense-AE-K, CAE-1D-K,
+CAE-2D-K, CAE-3D-K, β-VAE-K?
+
+**Method**: 5-fold StratifiedKFold logistic regression on each
+representation. Reports macro-F1, accuracy, balanced-accuracy with
+bootstrap CI95, plus Wilcoxon-Holm + Cliff's δ pairwise vs theta.
+
+**Builder**: `build_linear_probe_panel.py`. Auto-discovers every
+representation under `data/local/representations/<method>/` and
+runs the panel for it.
+
+**Headline finding**: theta loses to ICA-10 on **every labelled
+scene** in macro-F1. The fair-baseline question is therefore
+answered honestly — theta as a flat classification feature is
+dominated by other K-dim compressions, **and that is exactly why
+the multi-axis battery is necessary**: the topic basis must justify
+itself on the other axes (B-2 reconstruction, B-3 gating,
+interpretability, stability), not on direct linear classification.
+
+## 2. B-2 — Rate-Distortion Curve
+
+**Question**: at varying `K`, how does the per-pixel reconstruction
+RMSE compare across LDA, NMF, PCA on the band-frequency
+doc-term matrix?
+
+**Method**: 80/20 train/test split. Fit LDA, NMF, PCA at `K ∈ {4,
+6, 8, 10, 12, 16}` on the train set; report RMSE on the test set
+plus the perplexity of LDA only.
+
+**Builder**: `build_rate_distortion_curve.py`.
+
+**Headline finding**: PCA wins reconstruction RMSE at every K (it
+is the L2-optimal compressor by definition). NMF a close second.
+LDA last because it optimises a multinomial likelihood, not L2
+RMSE. This is exactly the expected picture.
+
+The point of B-2 is **honest framing**: anyone claiming LDA is good
+at reconstruction is wrong. LDA is good at *interpretable*
+compression where the reconstruction objective is the wrong
+yardstick.
+
+## 3. B-3 — Topic-Routed Classifier
+
+**Question**: does theta as a **gate** over per-topic specialists
+beat raw_logistic and theta_logistic?
+
+**Method**: train per-topic logistic regressions on the **raw
+spectrum** with `sample_weight = theta_d(k)`; at test time the
+prediction is the soft mixture
+
+```
+P(y | x) = Σ_k θ_k(x) · P_k(y | x)
+```
+
+Compare against `raw_logistic`, `pca_K_logistic`, `theta_logistic`,
+and `topic_routed_hard` (use the dominant-topic specialist only).
+
+**Builder**: `build_topic_routed_classifier.py`.
+
+**Headline finding**: `topic_routed_soft` matches or beats
+`raw_logistic` on every labelled scene, while `theta_logistic`
+loses by 30-50 percentage points everywhere:
+
+| Scene | topic_routed_soft | raw_logistic | theta_logistic |
+|---|---|---|---|
+| Indian Pines | **0.839** | 0.833 | 0.368 |
+| Salinas | **0.954** (tie) | 0.951 | 0.618 |
+| Salinas-A | 0.996 | **0.997** | 0.728 |
+| Pavia U | 0.819 (hard 0.834) | 0.805 | 0.663 |
+| KSC | **0.921** | 0.914 | 0.574 |
+| Botswana | **0.962** (tie) | 0.962 | 0.562 |
+
+The pattern: theta as a **gate** over per-topic specialists on raw
+spectra adds value beyond raw_logistic; theta as a **flat feature**
+is dominated by raw_logistic by design.
+
+## 4. B-4 — Mutual Information
+
+**Question**: how much information does each K-dim compression
+carry about the label?
+
+**Method**: per-feature `MI(z_k; y)` via
+`sklearn.feature_selection.mutual_info_classif` for the labelled
+classification task; per-target `MI(z_k; y_continuous)` via
+`mutual_info_regression` for HIDSAG geochemistry.
+
+**Builder**: `build_mutual_information.py`.
+
+**Headline finding**: per-feature MI distribution is the right
+discriminative signal (the joint MI clipped to label entropy
+saturates once `K ≥ 6`). The full MI table per scene per method per
+feature is surfaced via `/api/mutual-information/{scene_id}`. On
+HIDSAG the result is concrete: PORPHYRY-Bt(%) max_topic_MI = 0.553,
+MINERAL2-Illite = 0.375, MINERAL1-Pyrite = 0.239 — the topic basis
+carries discriminative MI on geochemistry targets where bulk
+spectra are weakly correlated.
+
+## 5. B-5 — Embedded Baseline
+
+**Question**: does the concatenation `[theta | pca_K]` add value
+over `pca_K` alone? If yes, theta carries information PCA does not.
+
+**Method**: 5-fold StratifiedKFold logistic on raw / theta / pca_K
+/ `[theta | pca_K]`. Wilcoxon-Holm + Cliff's δ on the
+`(concat, pca_K)` pair.
+
+**Builder**: `build_embedded_baseline.py`.
+
+**Honest finding**: on Indian Pines the concat wins +0.018 F1
+(small effect, Cliff δ = +0.280). On the other 5 scenes the concat
+is essentially tied with pca_K (Δ ≤ +0.001). Wilcoxon p-values are
+all 1.0 due to the small fold count. Conclusion: the **gating**
+mechanism (B-3) is what helps; the **flat concat** does not.
+
+## 6. B-6 — Seed Stability
+
+**Question**: is the representation reproducible across pseudo-
+random initialisations of the algorithm?
+
+**Method**: refit the representation `N` times with different
+seeds. For LDA: Hungarian-matched cosine on `phi`. For deep
+methods: pairwise cluster ARI of K-means(latent) + Procrustes
+distance.
+
+**Builders**: `build_topic_stability.py`,
+`build_deep_seed_stability.py`,
+`build_classical_seed_stability.py`.
+
+**Headline finding**: PCA = ICA (deterministic, 1.000) > LDA
+(0.97-0.99) > NMF (0.67-1.00) > CAE-2D > CAE-1D > CAE-3D > dense-AE
+> β-VAE (0.18-0.89). See
+[Seed Stability](Seed-Stability-and-Reproducibility) for the full
+discussion.
+
+## 7. B-7 — USGS Spectral Library Alignment
+
+**Question**: do the topic basis vectors `phi_k` align with known
+mineral / vegetation / artificial spectra in the USGS splib07
+AVIRIS-1997 library?
+
+**Method**: cosine similarity between each `phi_k` (interpolated
+to the splib07 wavelength grid) and each library spectrum.
+Reports per-topic top-20 nearest USGS spectra, best-match-per-
+chapter (artificial / coatings / liquids / minerals / organics /
+soils / vegetation), top-50 chapter histogram.
+
+**Builder**: `build_topic_to_usgs_v7.py` (replaces the smaller
+`build_topic_to_library.py` based on a 13-sample curated subset).
+
+**Honest finding**: topics in the band-frequency LDA fit recover
+**broad smooth envelopes** (Orthoclase, Halite, feldspar matches
+with cosine ≥ 0.99 on AVIRIS scenes) rather than narrow absorption
+features. Pavia U is the most differentiated thanks to the urban
+material diversity (plastic, nylon, galvanised metal in artificial
+chapter; Butlerite in mineral; Calcite-Muscovite in soils).
+
+## 8. B-8 — Cross-Scene Transfer
+
+**Question**: does the topic basis fitted on scene A carry useful
+discriminative structure to scene B?
+
+**Method**: resample the AVIRIS-class scenes (Indian Pines,
+Salinas, Salinas-A, KSC, Botswana — Pavia U excluded as ROSIS) to
+a common 224-band 400-2500 nm grid. Fit LDA on source A. Compute
+theta on target B. Train a 5-fold StratifiedKFold theta-logistic
+on B. Report macro-F1.
+
+**Builder**: `build_cross_scene_transfer.py`.
+
+**Headline finding**: **within-scene F1 on the common grid matches
+the native-grid B-3 numbers within 0.025** — the resampling itself
+is honest. Salinas → Salinas-A = 0.747 is the strongest off-
+diagonal (same campaign, overlapping fields explains it). KSC's
+collapsed topics neither transfer well (KSC → others ≤ 0.405) nor
+receive well (others → KSC ≤ 0.405).
+
+## 9. B-9 — Anomaly Detection
+
+**Question**: does per-document reconstruction error correlate with
+classifier misclassification?
+
+**Method**: for LDA, compute the per-document negative log-
+likelihood (`-Σ_w doc_w · log((θ_d Φ)_w)`) and the softmax
+confidence (`1 - max_k θ_d(k)`). Compute Spearman ρ between each
+indicator and theta-logistic misclassification. For deep methods,
+substitute the per-document reconstruction RMSE.
+
+**Builders**: `build_topic_anomaly.py`, `build_deep_anomaly.py`.
+
+**Headline finding for LDA**: reconstruction NLL is the more
+reliable indicator (positive ρ on every scene: Pavia U +0.306,
+Salinas-A +0.298, KSC +0.226, Indian Pines +0.214); softmax
+confidence is inconsistent.
+
+**Surprising finding for deep methods**: ρ is **mostly negative**
+on every scene for CAE-1D, β-VAE-rmse, β-VAE-kl. Deep encoders
+concentrate capacity on rare informative spectra (high recon error)
+which the latent then discriminates well. The "high recon = anomaly"
+heuristic does **not transfer** to deep nonlinear encoders — see
+[Deep Representations § 8](Deep-Representations#anomaly-indicators).
+
+## 10. B-10 — Continuous Spatial Coherence
+
+**Question**: are the per-topic abundance maps `θ_k` spatially
+smooth?
+
+**Method**: Moran's I and Geary's C on the continuous `θ_k(i, j)`
+maps with 4-neighbour rook contiguity. Plus Boundary Displacement
+Error vs ground-truth class boundaries.
+
+**Builders**: `build_topic_spatial_continuous.py` (220-per-class
+sampled basis), `build_topic_spatial_full.py` (full-pixel mask).
+
+**Headline finding**: band-frequency LDA produces spatially-
+coherent abundance maps on 5/6 scenes (mean Moran's I: Salinas-A
+0.996, Pavia U 0.964, Indian Pines 0.949, Salinas 0.890, Botswana
+0.802). KSC's 220-per-class subsampling produces a **misleading**
+mean I = 0.064; refitting LDA on the **full** ~5200 KSC labelled
+pixels lifts mean I to **0.837** — KSC's "collapse" is a pipeline
+artifact of stratified sampling on a sparse-class scene, not a
+fundamental data problem.
+
+## 11. B-11 — Endmember Baseline
+
+**Question**: how do LDA topics compare with classical
+endmember-extraction methods at the same `K`?
+
+**Method**: NFINDR (Winter 1999) + ATGP (Ren-Chang 2003) endmember
+extraction at `K = K_canonical`. Sum-to-one penalised NNLS for
+abundance estimation. Per-endmember best-matched LDA topic.
+
+**Builder**: `build_endmember_baseline.py`.
+
+**Honest finding**: NFINDR and LDA at the same K land on the
+**same spectral primitives** (topic ↔ endmember cosine 0.92-1.00
+typical). The fair-baseline framing against NMF and LDA holds: at
+the same K, all three methods recover comparable spectral
+structure; their **interpretability** and **downstream gating
+utility** (B-3, B-7) are what separates them.
+
+## 12. B-12 — LLM Tea-Leaves
+
+**Question**: can a large language model (Stammbach et al. TACL
+2024 protocol) automatically score the coherence of each topic?
+
+**Method**: for each topic and each scene, ask an LLM (Anthropic
+`claude-haiku-4-5`) two questions:
+
+1. **Word-intrusion**: given the top-N words of the topic with one
+   "intruder" slipped in from a different topic, identify the
+   intruder.
+2. **Coherent label**: given the top-N words, suggest a short
+   scientific label.
+
+Score: per-scene intrusion accuracy + the per-topic label string.
+
+**Builder**: `build_b12_llm_tea_leaves.py`. **Gated by**
+`ANTHROPIC_API_KEY` env var. Without the env var the builder
+prints a one-line skip and exits 0; the curate pipeline never
+breaks on missing B-12 data.
+
+**Status**: builder shipped (PR #80), API + viz wired (PR #82),
+deployed; execution deferred to a session where the env var is set.
+
+## 13. The Master-Plan Position
+
+The defensible position the framework supports is, verbatim from
+the master plan §B.4:
+
+> A topic model is a learned, interpretable, mixed-membership
+> K-dim compression. To establish that the topic space is useful as
+> an *intermediate representation*, we report a multi-axis battery:
+> coherence, external alignment, downstream readout family
+> (direct / routed / embedded / hierarchical / linear-probe /
+> **cross-K compression baselines PCA-K / NMF-K / ICA-K / AE-K /
+> CAE-K / β-VAE-K**), information-theoretic compression quality,
+> transfer, reconstruction quality vs PCA / NMF / AE for the same
+> K, interpretability, and robustness. The fair comparison is
+> **not theta vs raw** — that conflates compression with semantic
+> structure — but theta-vs-other-K-dim-compressions on the same
+> task panel.
+
+The Addendum B framework is the operationalisation of this
+position. Every claim about the topic basis the project ships is
+backed by at least one B-axis with named builder, public endpoint,
+and reproducible payload.
+
+## 14. Coverage Status
+
+| Axis | Builder shipped | API endpoint | Headline written |
+|---|---|---|---|
+| B-1 | ✓ | `/api/linear-probe-panel/{scene}` | ✓ |
+| B-2 | ✓ | `/api/rate-distortion-curve/{scene}` | ✓ |
+| B-3 | ✓ | `/api/topic-routed-classifier/{scene}` | ✓ |
+| B-4 | ✓ | `/api/mutual-information/{scene}` (+ `/hidsag/`) | ✓ |
+| B-5 | ✓ | `/api/embedded-baseline/{scene}` | ✓ |
+| B-6 | ✓ | `/api/topic-stability/{scene}` (+ `?k_offset=`) | ✓ |
+| B-6 (deep) | ✓ | `/api/deep-seed-stability/{scene}?method=` | ✓ |
+| B-6 (classical) | ✓ | `/api/classical-seed-stability/{scene}?method=` | ✓ |
+| B-7 | ✓ | `/api/topic-to-usgs-v7/{scene}` | ✓ |
+| B-8 | ✓ | `/api/cross-scene-transfer` | ✓ |
+| B-9 (LDA) | ✓ | `/api/topic-anomaly/{scene}` | ✓ |
+| B-9 (deep) | ✓ | `/api/deep-anomaly/{scene}` | ✓ |
+| B-10 | ✓ | `/api/topic-spatial-{continuous,full}/{scene}` | ✓ |
+| B-11 | ✓ | `/api/endmember-baseline/{scene}` | ✓ |
+| B-12 | ✓ | `/api/llm-tea-leaves/{scene}` | gated; pending key |
+
+## 15. Tools And Libraries
+
+| Concern | Tool |
+|---|---|
+| Logistic / ridge baselines | `sklearn.linear_model.LogisticRegression`, `Ridge`, `BayesianRidge` |
+| K-fold splits | `sklearn.model_selection.StratifiedKFold` |
+| Bootstrap CI | numpy resampling, `scipy.stats.bootstrap` |
+| Wilcoxon-Holm | `scipy.stats.wilcoxon`, manual Holm step-down |
+| Cliff's δ | hand-rolled paired-comparison estimator |
+| Mutual information | `sklearn.feature_selection.mutual_info_{classif,regression}` |
+| Spearman ρ | `scipy.stats.spearmanr` |
+| Hungarian | `scipy.optimize.linear_sum_assignment` |
+| Procrustes | `scipy.linalg.orthogonal_procrustes` |
+| Spatial autocorrelation | hand-rolled Moran's I / Geary's C with 4-neighbour rook |
+| Endmember extraction | custom NFINDR + `pysptools.ATGP` |
+| Linear unmixing | `scipy.optimize.nnls` with sum-to-one penalty |
+| LLM | `anthropic` Python SDK, model `claude-haiku-4-5` |
+
+The combined surface is large (~50 builder modules), but every axis
+is independent — adding a new method to the project requires
+running it through B-1, B-4, B-6 only, and the rest of the battery
+absorbs it via auto-discovery at the next curate run.
