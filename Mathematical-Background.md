@@ -387,7 +387,172 @@ NMF / VCA on the same datasets.
 | `Δ^{K-1}` | probability simplex of dimension `K-1` |
 | `B(·)` | multivariate Beta function (Dirichlet normaliser) |
 
-## 13. References For This Page
+## 13. The Hungarian Assignment Problem
+
+When two LDA fits at different seeds produce topic vectors that
+permute, comparing them naïvely (φ_1^a vs φ_1^b, φ_2^a vs φ_2^b,
+etc.) underestimates similarity. The correct comparison solves the
+**linear assignment problem**:
+
+```
+match(a, b) = argmax_{π ∈ S_K} (1/K) Σ_k cos(φ_k^a, φ_{π(k)}^b)
+```
+
+where `S_K` is the symmetric group of permutations of `K` items.
+The Hungarian algorithm (Kuhn 1955, Munkres 1957) solves this in
+**O(K³)** time. The project uses the SciPy implementation:
+
+```python
+from scipy.optimize import linear_sum_assignment
+cost = -cosine_similarity(phi_a, phi_b)   # negate to convert to minimisation
+row_ind, col_ind = linear_sum_assignment(cost)
+matched_cosine = -cost[row_ind, col_ind].mean()
+```
+
+Two important properties for stability analysis:
+
+1. **Sign convention**: SciPy's `linear_sum_assignment` minimises a
+   cost. The project encodes "high similarity = low cost" by
+   negating the cosine matrix.
+2. **Permutation, not rotation**: Hungarian only handles index
+   permutations, not the rotations that arise in deep latent
+   spaces. For deep methods, see § 14.
+
+## 14. The Procrustes Alignment Problem
+
+Two centred latent matrices `Z_a, Z_b ∈ R^{N × K}` from two seeds
+of a deep encoder may be related by a rotation rather than a
+permutation. The Procrustes problem is:
+
+```
+R* = argmin_{R ∈ O(K)}  ‖ Z_a R − Z_b ‖_F²
+```
+
+where `O(K)` is the orthogonal group of `K × K` matrices. The
+closed-form solution uses the SVD of the cross-product:
+
+```
+Z_a^T Z_b = U Σ V^T
+R* = U V^T
+```
+
+This `R*` is the "best orthogonal rotation" that aligns `Z_a` with
+`Z_b`. The aligned residual:
+
+```
+d_proc(a, b) = ‖ Z_a R* − Z_b ‖_F  /  ‖ Z_b ‖_F
+```
+
+is the **Procrustes distance**, scale-invariant and invariant to
+the choice of axes within the latent space. A value of 0 means the
+two latents are equivalent up to rotation; a value of `√2` means
+they share no structure.
+
+Implementation: `scipy.linalg.orthogonal_procrustes`.
+
+See [Seed Stability and Reproducibility](Seed-Stability-and-Reproducibility)
+for the full nine-method stability ladder.
+
+## 15. The Adjusted Rand Index
+
+The Rand index between two clusterings `(c_1, c_2)` of `n` items is
+
+```
+RI = (a + b) / C(n, 2)
+```
+
+where `a` is the number of pairs in the same cluster in both, and
+`b` the number in different clusters in both. The naïve `RI` lives
+in `[0, 1]` but its expected value under random clusterings is
+non-zero, so the **Adjusted Rand Index** corrects for chance:
+
+```
+ARI = (RI - E[RI]) / (max(RI) - E[RI])
+```
+
+ARI is `1` for perfect agreement, `0` for chance, and can be
+negative for systematic disagreement. The project uses ARI as the
+**stability measure for deep latents** because it is invariant to
+label permutation, rotation-invariant via the K-means step, and
+bounded above by 1.
+
+Implementation: `sklearn.metrics.adjusted_rand_score`.
+
+## 16. Spearman Rank Correlation — Anomaly Indicators
+
+For B-9 (anomaly detection) the question is: *does per-document
+reconstruction error correlate with classifier misclassification?*
+Spearman ρ is the right tool because the recon-error distribution
+is heavy-tailed and a Pearson correlation would be dominated by
+outliers.
+
+Spearman ρ is the Pearson correlation of the **ranks** of the two
+variables:
+
+```
+rho = 1 - 6 Σ d_i² / (n(n² - 1))
+```
+
+where `d_i` is the difference between the rank of `recon_error_i`
+and the rank of `is_misclassified_i ∈ {0, 1}`.
+
+Implementation: `scipy.stats.spearmanr`.
+
+## 17. Hierarchical Bayesian Comparison Of Methods
+
+For the multi-method comparison panels (B-3 + classification
+benchmarks; HIDSAG regression panel) the per-method effects are
+compared using a hierarchical normal model in PyMC. With 5
+methods × 6 scenes × 5 folds = 150 observations of macro-F1, the
+model is:
+
+```
+μ_method[m]  ~  Normal(0, 1)            for m = 1 .. 5
+α_scene[s]   ~  Normal(0, 1)            for s = 1 .. 6
+γ_fold[f]    ~  Normal(0, 0.5)          for f = 1 .. 5
+σ            ~  HalfNormal(0.5)
+y_i          ~  Normal(μ_method[m_i] + α_scene[s_i] + γ_fold[f_i], σ)
+```
+
+The hierarchical structure exploits two empirical facts: (i) the
+fold-level variance is a nuisance, and (ii) the scene-level
+variance is informative (Pavia U is harder than Salinas-A). Pooling
+the per-method effect after the scene offset gives a sharper
+posterior than any per-scene comparison.
+
+Sampling: **NUTS** (No-U-Turn Sampler) at **4 chains × 1000 tune +
+1000 draws = 8000 effective draws**; r-hat ≤ 1.01 across all
+parameters. The posterior summary reports per-method `μ` and the
+**94% highest-density interval (HDI)** as the canonical
+uncertainty interval. See
+[Bayesian Method Comparison](Bayesian-Method-Comparison).
+
+## 18. Hierarchical Inference Scheme — Topic-Routed Regression
+
+The Egaña et al. 2020 / Santibáñez-Leal et al. 2022 contribution is
+a **two-level inference scheme**: fit one **per-topic** local model
+and combine via the topic mixture, instead of a single regression
+on flat features.
+
+For a regression target `y ∈ R` and features `x ∈ R^B`, train `K`
+per-topic local models `f_1, …, f_K` on the **raw spectrum** with
+sample weights `θ_k(d)`. At test time:
+
+```
+ŷ(x) = Σ_k θ_k(x) · f_k(x)
+```
+
+The same scheme adapts to classification by replacing each `f_k`
+with a logistic regression and using a soft mixture of class
+probabilities — this is the **B-3 topic_routed_soft** classifier,
+which on the labelled scenes matches or beats `raw_logistic` while
+`theta_logistic` (flat features) loses by 30-50 points.
+
+The mathematical content is that the scheme uses the topic mixture
+as a **gate**, not as a feature. Gate-features carry discriminative
+signal that flat-features cannot.
+
+## 19. References For This Page
 
 The original LDA paper, the variational Bayes online algorithm, the
 coherence proxies, and the PM-LDA reference are listed on the
