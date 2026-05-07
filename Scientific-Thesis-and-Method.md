@@ -369,18 +369,99 @@ the public app as a **hypothesis**, not as a result.
   cases, an information source rather than noise — and that the cases
   where it is or is not so are the contribution of the project.
 
-## 9. Reading Order
+## 9. The Multi-Axis Evaluation Position
+
+A topic model is a learned, interpretable, mixed-membership `K`-dim
+compression. To establish that the topic space is useful as an
+**intermediate representation**, the project ships a **multi-axis
+battery** of evaluations rather than a single linear-probe verdict.
+The full framework is documented in
+[Multi-Axis Addendum B](Multi-Axis-Addendum-B); the position is:
+
+> The fair comparison is **not theta vs raw** — that conflates
+> compression with semantic structure — but theta against **other
+> K-dim compressions** (PCA-K, NMF-K, ICA-K, dense-AE-K, CAE-1D-K,
+> CAE-2D-K, CAE-3D-K, β-VAE-K) on the same task panel, evaluated
+> along multiple methodologically-distinct axes:
+>
+> 1. **Coherence** (B-2 reconstruction RMSE; B-7 USGS library
+>    alignment)
+> 2. **Downstream readout family** — direct, routed, embedded,
+>    hierarchical, linear-probe (B-1, B-3, B-5)
+> 3. **Information-theoretic compression** (B-4 mutual information)
+> 4. **Cross-scene transfer** (B-8)
+> 5. **Reconstruction quality** vs PCA / NMF / AE at the same K (B-2)
+> 6. **Interpretability** via LLM tea-leaves (B-12)
+> 7. **Robustness** — seed stability + K-sensitivity (B-6)
+> 8. **HSI-credibility** — anomaly, spatial coherence, endmember
+>    fair-baseline (B-9, B-10, B-11)
+
+A representation that wins on most axes is genuinely useful. A
+representation that wins on one axis but loses on five others is
+over-fitted to that single test. The Addendum B framework is the
+operationalisation of this position.
+
+## 10. The Headline Result
+
+Empirically, on the six labelled scenes:
+
+- **theta as a flat classification feature is dominated by other
+  K-dim compressions** (B-1: ICA-10 wins everywhere). This is the
+  honest read of the linear-probe axis.
+- **theta as a *gate* over per-topic specialists matches or beats
+  raw_logistic on every scene** (B-3 topic_routed_soft). This is
+  the master-plan thesis: *theta as a gate, never as a feature*.
+- **LDA topic stability is among the best** (off-diag matched
+  cosine ≥ 0.96 across N=15 seeds; CAE-1D drops to 0.74-0.97;
+  β-VAE collapses to 0.18-0.89). Stability is a real advantage
+  of the topic basis.
+- **Reconstruction-loss anomaly indicators do not transfer to deep
+  encoders** (B-9 negative ρ on most scenes). Deep encoders
+  concentrate capacity on rare informative spectra, breaking the
+  "high recon = unfamiliar" heuristic that holds for LDA.
+- **Salinas posterior collapse on β-VAE at β ≥ 8** is the textbook
+  failure mode in action (ARI = 0.000 on Salinas — KL overpowers
+  reconstruction).
+
+These are not cherry-picked; every one is backed by a public
+endpoint and a JSON payload that any reader can re-fetch and
+re-validate.
+
+## 11. The Master-Plan Thesis Summarised
+
+*The topic basis is useful as an interpretable intermediate
+representation that gates specialised regressors and classifiers
+on the raw spectrum, even when it loses to other K-dim compressions
+on direct linear classification.*
+
+The wiki defends this sentence on every axis the framework defines.
+
+## 12. Reading Order
 
 If you are entering the project for the first time:
 
 1. This page.
-2. [Mathematical Background](Mathematical-Background) — for the
-   formal Dirichlet / LDA / hierarchical inference details.
+2. [Mathematical Background](Mathematical-Background) — formal
+   Dirichlet / LDA / hierarchical inference / Hungarian / Procrustes /
+   Bayesian comparison.
 3. [Corpus Construction and Spectral Wordification](Corpus-Construction-and-Spectral-Wordification)
-   — for the formal V1 / V2 / V3 + extensions.
-4. [Dataset Families and Sources](Dataset-Families-and-Sources) — for
-   how data is selected and tagged.
-5. [Offline Validation and Benchmarks](Offline-Validation-and-Benchmarks)
-   — for the validation framework.
-6. [Web App Workflow and GUI](Web-App-Workflow-and-GUI) — for how the
-   public surface translates the methodology into a navigable workspace.
+   — V1-V12 corpus recipes.
+4. [Deep Representations](Deep-Representations) — the four torch
+   encoders that join LDA in the multi-axis battery.
+5. [Multi-Axis Addendum B](Multi-Axis-Addendum-B) — the framework
+   that decides which method wins which axis.
+6. [Dataset Families and Sources](Dataset-Families-and-Sources) — how
+   data is selected and tagged.
+7. [Offline Validation and Benchmarks](Offline-Validation-and-Benchmarks)
+   — headline numbers per axis.
+8. [Seed Stability and Reproducibility](Seed-Stability-and-Reproducibility)
+   — the nine-method ladder.
+9. [Bayesian Method Comparison](Bayesian-Method-Comparison) — the
+   PyMC posterior that closes the multi-method comparison.
+10. [Analysis Workflow Architecture](Analysis-Workflow-Architecture)
+    — the five-layer system.
+11. [Backend Architecture and Payloads](Backend-Architecture-and-Payloads)
+    — every endpoint, every typed payload.
+12. [Web App Workflow and GUI](Web-App-Workflow-and-GUI) — how the
+    public surface translates the methodology into a navigable
+    workspace.
