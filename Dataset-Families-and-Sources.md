@@ -221,7 +221,58 @@ traceability but not actively used in benchmarks. Reasons:
 These exclusions are made explicit so contributors can decide whether
 to invest time in unblocking a specific source.
 
-## 9. Where To Look Next
+## 9. Inventory Status — 2026-05-07
+
+The current `data/manifests/raw_sources.json` and
+`research_core/inventory.py` track **21 catalogued datasets**
+across the four families. Of these, **11 have local raw evidence**
+and are usable for the canonical multi-axis battery; the rest
+require a manual fetch step or remain access-gated.
+
+The six **labelled scenes** that drive every B-axis result are:
+
+| Scene | Sensor | Bands | Spatial | Classes | Source |
+|---|---|---|---|---|---|
+| Indian Pines (corrected) | AVIRIS | 200 | 145 × 145 | 16 | UPV/EHU public mirror |
+| Salinas (corrected) | AVIRIS | 204 | 512 × 217 | 16 | UPV/EHU public mirror |
+| Salinas-A (corrected) | AVIRIS | 204 | 86 × 83 | 6 | UPV/EHU public mirror |
+| Pavia University | ROSIS | 103 | 610 × 340 | 9 | UPV/EHU public mirror |
+| Kennedy Space Center | AVIRIS | 176 | 512 × 614 | 13 | UPV/EHU public mirror |
+| Botswana | Hyperion | 145 | 1476 × 256 | 14 | UPV/EHU public mirror |
+
+The **HIDSAG subsets** (Family D) cover five mineral subsets:
+GEOMET, MINERAL1, MINERAL2, GEOCHEM, PORPHYRY. Each subset has
+geochemistry covariates (Cu, Mb, Au, S, Al wt%; Bt, Qz, Mb percent
+mineral fractions) that drive the HIDSAG regression panel and the
+Bayesian regression posterior.
+
+The **Cuprite reflectance scene** (UPV/EHU mirror of the AVIRIS
+Cuprite f970619 file) is registered as `cuprite-upv-reflectance`
+since cycle 10 (PR #78).
+
+## 10. Gated / Manual Datasets
+
+Eight datasets remain access-gated and need a manual login or
+license signup before the fetcher will succeed:
+
+| Dataset | Access mechanism |
+|---|---|
+| `bigearthnet-v2` | Zenodo / TU Berlin signup |
+| `hyspecnet-11k` | Zenodo / TU Berlin signup |
+| `houston-2013` | IEEE GRSS contest registration |
+| `hyrank-cross-scene` | IEEE GRSS contest registration |
+| `whu-hi-uav` | direct request to the WHU laboratory |
+| `landsat-c2-l2` | USGS EarthExplorer login |
+| `cave-multispectral` | Columbia signup |
+| `ecostress` | NASA Earthdata login |
+
+These are tracked as "blocked — manual" in the
+`_CAOS_MANAGE/wip/caos-lda-hsi/pending.md` blocker list. Adding
+any one of them is a matter of completing the registration and
+setting the corresponding env var (`CAOS_<DATASET>_TOKEN`) before
+running `data-pipeline/fetch_*.py`.
+
+## 11. Where To Look Next
 
 - For HIDSAG-specific details, see
   [HIDSAG Family D Workflows](HIDSAG-Family-D-Workflows).
