@@ -198,6 +198,54 @@ The pattern: theta as a **gate** over per-topic specialists on raw
 spectra adds value beyond raw_logistic; theta as a **flat feature**
 is dominated by raw_logistic by design.
 
+### 3.1 B-3 follow-up — Can Any Deep Encoder Replace θ As The Gate?
+
+The topic-routed result raised an obvious follow-up: **is it the
+Dirichlet simplex constraint that θ enjoys, or just the K-dim
+compression?** If the latter, then any K-dim encoder projected
+onto a simplex via softmax should gate just as well as θ.
+
+**Builder**: `build_topic_routed_deep_gate.py` (cycle 51). It runs
+the same per-topic specialist sample-weight training, but with
+`gate_d(k)` substituted for `θ_d(k)`, where the gate is one of:
+
+- `theta_routed` — original LDA topic mixture (Dirichlet simplex
+  natively)
+- `pca_8_routed` — PCA-8 latents softmaxed onto a simplex
+- `cae_1d_8_routed` — CAE-1D latent vectors softmaxed onto a
+  simplex
+- `beta_vae_8_routed` — β-VAE-8 latent means softmaxed onto a
+  simplex
+- `raw_logistic` — flat baseline (no gating)
+
+Output: `data/derived/topic_routed_deep_gate/<scene>.json`,
+served at `/api/topic-routed-deep-gate/{scene_id}`.
+
+**Frequentist headline**: deep gates underperform θ_routed on every
+scene; raw_logistic wins on most scenes.
+
+**Bayesian-decisive headline** (cycle 54, hierarchical posterior on
+150 obs at 4 chains × 1000 + 1000 draws — see
+[Bayesian-Method-Comparison §2.5](./Bayesian-Method-Comparison.md)):
+
+- `raw_logistic` decisively dominates everything (P ≥ 0.999 vs. all
+  four alternatives)
+- `theta_routed` decisively dominates every deep gate (P ≥ 0.999)
+- The three deep gates are **statistically tied with each other**
+
+**Operational read**: θ's gating advantage comes from the structural
+Dirichlet simplex constraint LDA imposes (sparse, basis-aligned,
+low-effective-rank), not from K-dim compression alone. Softmax
+projects deep latents onto a simplex *geometrically* but not
+*structurally* — the gating mechanism does not transfer. Do not
+try to replace θ with a deep encoder in topic-routed classifiers;
+the Bayesian evidence against the substitution is decisive.
+
+This matters for the multi-axis framework: if you want a non-θ
+K-dim representation, use it as a **flat readout** in B-1 / B-4
+where deep latents do compete favourably with θ on some scenes —
+but **not** as a gate.
+
 ## 4. B-4 — Mutual Information
 
 **Question**: how much information does each K-dim compression

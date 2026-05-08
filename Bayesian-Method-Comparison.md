@@ -217,6 +217,118 @@ cannot cleanly separate the top three. This is itself an
 informative result: on labelled HSI scenes, the choice between raw,
 PCA, and topic-routed matters less than the choice of scene.
 
+## 2.5 The Deep-Gate Posterior — Does Any Encoder Replace θ?
+
+The original cycle-51 frequentist comparison asked whether **any
+deep encoder, projected onto a simplex via softmax, could replace
+θ (the LDA topic mixture) as the gating mechanism**. The
+hypothesis: if the gating advantage of θ is purely about K-dim
+compression, then PCA-K, CAE-1D-K and β-VAE-K should all gate
+similarly. If, instead, θ's advantage comes from the natural
+**Dirichlet simplex constraint** that LDA imposes on its topic
+mixtures, then softmaxing arbitrary deep latents onto a simplex
+should not be enough to recover that advantage.
+
+The frequentist 5-fold means alone could not give a decisive
+answer because the per-method per-scene cells are noisy. We added
+a companion hierarchical posterior on the deep-gate observations
+(`build_bayesian_classification_deep.py`, output
+`cross_classification_bayesian_deep.json`, served at
+`/api/bayesian-comparison/classification-labelled-deep`).
+
+### 2.5.1 Model Specification
+
+Identical hierarchical normal as §2.1, but with the five deep-gate
+methods as columns:
+
+```
+score_i = μ_method[m_i] + α_scene[s_i] + γ_fold[f_i] + N(0, σ)
+
+μ_method ~ N(0, 1)            [m ∈ {raw_logistic, theta_routed,
+                                pca_8_routed, cae_1d_8_routed,
+                                beta_vae_8_routed}]
+α_scene  ~ N(0, 0.5)
+γ_fold   ~ N(0, 0.2)
+σ        ~ HalfNormal(0.5)
+```
+
+Sample budget: 4 chains × 1000 tune + 1000 draws = 8000 effective
+draws across 150 observations (5 methods × 6 scenes × 5 folds).
+
+### 2.5.2 Posterior Means And HDI94
+
+| Method | μ posterior | HDI94 |
+|---|---|---|
+| `raw_logistic` | **+0.680** | [+0.320, +1.082] |
+| `theta_routed` | +0.638 | [+0.281, +1.039] |
+| `cae_1d_8_routed` | +0.615 | [+0.251, +1.007] |
+| `pca_8_routed` | +0.610 | [+0.242, +1.000] |
+| `beta_vae_8_routed` | +0.600 | [+0.243, +1.004] |
+
+### 2.5.3 Pairwise Dominance — Bayesian-Decisive Result
+
+Pairwise probabilities `P(μ_A > μ_B)` exceeding 0.95 (the
+conventional decisive threshold):
+
+| Comparison | P(A > B) |
+|---|---|
+| `raw_logistic` > `theta_routed` | **1.000** |
+| `raw_logistic` > `cae_1d_8_routed` | **1.000** |
+| `raw_logistic` > `pca_8_routed` | **1.000** |
+| `raw_logistic` > `beta_vae_8_routed` | **1.000** |
+| `theta_routed` > `cae_1d_8_routed` | **0.999** |
+| `theta_routed` > `pca_8_routed` | **1.000** |
+| `theta_routed` > `beta_vae_8_routed` | **1.000** |
+| `cae_1d_8_routed` > `beta_vae_8_routed` | 0.974 |
+
+The other 12 comparisons all return P < 0.95 — the deep gates are
+statistically indistinguishable from each other.
+
+### 2.5.4 Reading The Result
+
+Three Bayesian-decisive findings:
+
+1. **`raw_logistic` decisively dominates every gate** (P ≥ 0.999
+   against θ_routed and all three deep gates). On labelled HSI
+   scenes, **a flat raw spectral classifier is already a strong
+   baseline**. Any gating mechanism, learned or topic-based, must
+   beat raw to be worth the architectural complexity.
+2. **`theta_routed` decisively dominates every deep gate**
+   (P ≥ 0.999 against PCA-8, CAE-1D-8, β-VAE-8). The advantage of
+   θ-routing **is not reproducible by softmaxing arbitrary K-dim
+   deep latents onto a simplex**.
+3. **The deep gates are statistically tied with each other** at the
+   posterior level. CAE-1D-8 narrowly beats β-VAE-8 (P = 0.974,
+   right at the threshold), reflecting β-VAE's known posterior
+   collapse on labelled scenes (see Deep-Representations.md).
+   Otherwise the encoder family doesn't matter — softmaxed
+   latents look the same.
+
+The interpretation is simple: **θ's gating advantage comes from
+the Dirichlet simplex constraint** that LDA imposes on its topic
+mixtures, not from K-dim compression alone. Softmax-projected deep
+latents satisfy the simplex constraint geometrically (they sum to
+one) but do not satisfy the **structural** simplex prior — the
+sparse, basis-aligned, low-effective-rank distribution that
+characterises true Dirichlet-distributed mixtures. The deep
+encoders carry equivalent information, but in a form that the
+downstream per-topic specialists cannot exploit.
+
+This finding matters operationally:
+
+- **Do not "replace θ with a deep encoder" in topic-routed
+  classifiers**. The Bayesian evidence against this transfer is
+  decisive at HDI94 + pairwise levels.
+- **The multi-axis Addendum-B framework remains valid**: if you
+  want a non-θ K-dim representation, use it in a *flat* downstream
+  task (B-1 linear probe, B-4 mutual information, etc.), where the
+  deep latents do compete favourably with θ on some scenes (see
+  Deep-Representations.md).
+
+This is one of the cleaner negative results in the project. The
+hypothesis "any K-dim simplex projection should suffice" was
+falsifiable, and the Bayesian posterior decisively falsifies it.
+
 ## 3. The Regression Posterior — HIDSAG
 
 ### 3.1 Model Specification

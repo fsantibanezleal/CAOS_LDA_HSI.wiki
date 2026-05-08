@@ -394,6 +394,103 @@ deconvolution.
 This design choice has a measurable effect on stability — see
 [Seed Stability](Seed-Stability-and-Reproducibility#cae-3d-anchor-noise).
 
+### 5.2 CAE-3D Full-Patch Decoder Variant (`cae_3d_full_8`)
+
+A natural follow-up question: **does the asymmetric anchor decoder
+deprive the latent of useful spatial information, or is it a
+neutral compute-saving choice?**
+
+The companion variant `cae_3d_full_8` keeps the encoder identical
+but **changes the decoder target from the centre-pixel spectrum to
+the entire `(B, 5, 5)` patch**:
+
+```
+Decoder: Linear(K → B*P*P) — full-patch reconstruction
+                            (vs. anchor's Linear(K → B))
+```
+
+This forces the latent to encode local spatial structure, not
+just the centre spectrum. We ran the variant across all 6 labelled
+scenes and compared downstream KMeans-vs-label ARI:
+
+| Scene | `cae_3d_full_8` ARI | `cae_3d_8` (anchor) | Δ |
+|---|---|---|---|
+| Botswana | **+0.401** | +0.286 | **+0.115** |
+| Indian Pines | **+0.296** | +0.233 | +0.063 |
+| Kennedy SC | **+0.214** | +0.199 | +0.015 |
+| Pavia U | +0.402 | **+0.425** | -0.023 |
+| Salinas-A | +0.438 | **+0.555** | -0.117 |
+| Salinas | +0.399 | **+0.436** | -0.037 |
+
+**Net mean ΔARI ≈ +0.003** — the full-patch decoder is **neutral
+on average**, with scene-dependent direction. Botswana sees the
+largest gain, Salinas-A the largest regression.
+
+**Honest read**: the centre-anchor decoder is **not a
+pessimisation**. It is a **different inductive bias** that wins on
+some scenes and loses on others. Forcing the latent to reconstruct
+the full P×P patch is helpful when the surrounding spatial
+neighbourhood carries genuine class-discriminative information
+(Botswana, Indian Pines), and harmful when it adds noise that
+crowds out the centre-pixel signal (Salinas-A, where the 6-class
+structure is locally compact).
+
+The decoder reconstruction target is therefore itself a
+**hyperparameter** worth surfacing, not a default to flip
+globally. Both variants are kept in the manifest; the Benchmarks
+multi-axis battery and the rate-distortion analysis can pick
+either as needed.
+
+### 5.3 Can Deep Encoders Replace θ As The Gating Mechanism?
+
+The B-3 follow-up (`build_topic_routed_deep_gate.py`, cycle 51)
+asks whether **any deep encoder, projected onto a simplex via
+softmax, can replace θ as the gate** in topic-routed
+classification. The hypothesis: if θ's gating advantage is purely
+about K-dim compression, then PCA-K, CAE-1D-K and β-VAE-K should
+all gate similarly.
+
+The frequentist 5-fold means already disfavoured this hypothesis,
+but cycle 54 sealed it with a **decisive Bayesian posterior**
+(see [Bayesian-Method-Comparison §2.5](./Bayesian-Method-Comparison.md)):
+
+| Method | μ posterior | HDI94 |
+|---|---|---|
+| `raw_logistic` | **+0.680** | [+0.320, +1.082] |
+| `theta_routed` | +0.638 | [+0.281, +1.039] |
+| `cae_1d_8_routed` | +0.615 | [+0.251, +1.007] |
+| `pca_8_routed` | +0.610 | [+0.242, +1.000] |
+| `beta_vae_8_routed` | +0.600 | [+0.243, +1.004] |
+
+Pairwise dominance is decisive (P ≥ 0.999):
+
+- `raw_logistic` > everything
+- `theta_routed` > all three deep gates
+- The three deep gates are statistically tied with each other
+
+**Operational consequence for deep representations**: do **not**
+substitute a deep encoder for θ in topic-routed classifiers. The
+Bayesian evidence against the substitution is decisive. The deep
+latents (CAE-1D, CAE-2D, CAE-3D, β-VAE) are still useful as
+**flat readouts** in B-1 (linear probe) and B-4 (mutual
+information), where they compete favourably with θ on some scenes
+— but they cannot serve as gates.
+
+Why? θ's gating advantage rests on the **structural Dirichlet
+simplex constraint** LDA imposes — sparse, basis-aligned,
+low-effective-rank distributions over K topics. Softmax projects
+deep latents onto a simplex *geometrically* (they sum to one) but
+not *structurally* — the latent geometry is dense, isotropic, and
+rotation-equivariant. Per-topic specialists trained against
+θ-weighted samples implicitly assume the gate is sparse enough to
+make each specialist see a coherent subset of the data. Softmaxed
+deep latents are **almost-uniform** on average and break this
+assumption.
+
+This is one of the cleaner negative results in the project: a
+falsifiable hypothesis ("any K-dim simplex projection should
+work") that the Bayesian posterior decisively falsifies.
+
 ## 6. β-VAE — Variational Autoencoder With KL Regularisation
 
 β-VAE replaces the deterministic latent with a Gaussian variational
