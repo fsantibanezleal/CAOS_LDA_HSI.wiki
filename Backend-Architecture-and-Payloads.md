@@ -306,11 +306,23 @@ across `K ∈ {4, 6, 8, 10, 12, 16}`.
 
 ```
 GET /api/topic-routed-classifier/{scene_id}
+GET /api/topic-routed-deep-gate/{scene_id}
 ```
 
-Five methods compared via 5-fold logistic on raw spectrum:
-`raw_logistic`, `pca_K_logistic`, `theta_logistic`,
-`topic_routed_hard`, `topic_routed_soft`.
+Two complementary endpoints:
+
+- `/api/topic-routed-classifier/{scene_id}` — original B-3.
+  Five methods compared via 5-fold logistic on raw spectrum:
+  `raw_logistic`, `pca_K_logistic`, `theta_logistic`,
+  `topic_routed_hard`, `topic_routed_soft`.
+- `/api/topic-routed-deep-gate/{scene_id}` — B-3 follow-up
+  (cycle 51). Five candidate **gates** compared on per-fold macro
+  F1: `raw_logistic` (no gate), `theta_routed` (LDA topic mixture
+  on the natural Dirichlet simplex), `pca_8_routed`,
+  `cae_1d_8_routed`, `beta_vae_8_routed` (deep latents softmaxed
+  onto a simplex). Tests whether any deep encoder can replace θ as
+  the gating mechanism. Bayesian-decisive answer: **no** — see
+  `/api/bayesian-comparison/classification-labelled-deep`.
 
 ### 13.5 B-4 Mutual Information
 
@@ -422,7 +434,7 @@ Per-topic word-intrusion outcome and LLM-generated label (Anthropic
 ```
 GET /api/cross-method-agreement/{scene_id}
 GET /api/method-statistics-hidsag/{subset_code}
-GET /api/bayesian-comparison/{regression|classification|classification-labelled}
+GET /api/bayesian-comparison/{regression|classification|classification-labelled|classification-labelled-deep}
 GET /api/super-topics
 GET /api/optuna-search/{scene_id}
 GET /api/dmr-lda-hidsag/{subset_code}
@@ -436,14 +448,16 @@ All from the multi-method comparison panels described in
 
 ## 14. Total Endpoint Surface
 
-After cycles 14-37 the public API exposes **~98 endpoints** across:
+After cycles 14-54 the public API exposes **~99 endpoints** across:
 
-- 6 labelled scenes × ~15 per-scene endpoints ≈ 90 cells
+- 6 labelled scenes × ~16 per-scene endpoints ≈ 96 cells
 - 5 HIDSAG subsets × ~6 per-subset endpoints ≈ 30 cells
-- ~10 cross-scene / cross-method / index endpoints
+- ~11 cross-scene / cross-method / index endpoints (now including
+  the cycle-51 `/api/topic-routed-deep-gate/{scene}` and the
+  cycle-54 `/api/bayesian-comparison/classification-labelled-deep`)
 
 The smoke harness (`scripts/smoke.sh`, `scripts/smoke.ps1`)
-asserts HTTP 200 on **84/84** of the most-used endpoints in <10
+asserts HTTP 200 on **85/85** of the most-used endpoints in <10
 seconds; runs as part of every `deploy/update.sh`.
 
 ## 15. Where To Read Next
