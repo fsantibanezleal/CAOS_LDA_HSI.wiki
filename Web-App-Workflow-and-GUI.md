@@ -387,7 +387,7 @@ The rebuilt app is acceptable only if:
 7. dark / light and EN / ES survive the rebuild
 8. the smoke tests pass on every endpoint that the visible UI consumes
 
-## 13. Production Status — 2026-05-07
+## 13. Production Status — 2026-05-08
 
 The web app is deployed at https://lda-hsi.fasl-work.com on the
 Hetzner VPS via `deploy/update.sh`. Current state:
@@ -435,7 +435,15 @@ Hetzner VPS via `deploy/update.sh`. Current state:
     × NFINDR endmember cosine heatmap
   - **B-10 spatial coherence** (cycle 50) — per-scene Moran I +
     Geary C, subsampled vs full-pixel side-by-side
-- **Smoke harness**: 84/84 GET endpoints return 200; runs as part
+  - **B-3 deep-gate comparison** (cycle 53) — 6-scene × 5-method
+    table comparing raw / θ_routed / PCA-8 / CAE-1D-8 / β-VAE-8 as
+    candidate gates; per-row winner highlighted, wins-per-method
+    footer; honest commentary on the simplex-constraint finding
+  - **Bayesian deep-gate posterior** (cycle 54) — third forest
+    plot inside the Bayesian HDI section, surfacing
+    `/api/bayesian-comparison/classification-labelled-deep` (raw >
+    θ > {PCA, CAE-1D, β-VAE} with P ≥ 0.999, decisive HDI94)
+- **Smoke harness**: 85/85 GET endpoints return 200; runs as part
   of every deploy
 - **systemd unit**: `fasl-lda-hsi.service`, RSS ~60 MB
 - **Deploy cadence**: every cycle's PR `develop → main` triggers a
