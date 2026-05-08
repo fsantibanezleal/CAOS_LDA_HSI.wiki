@@ -402,12 +402,39 @@ Hetzner VPS via `deploy/update.sh`. Current state:
 - **Workspace steps live**: family picker · subset picker ·
   representation picker · explore raw · LDAvis topics · topic-vs-
   label heatmap · routed ranking · spatial map · 3D embedding ·
-  spectral browser · stability · USGS library · reconstruction +
-  MI
-- **Benchmarks sections live**: forest summary · paired Δ table ·
-  HIDSAG regression deep dive · HIDSAG preprocessing-sensitivity ·
-  HIDSAG cross-preprocessing stability · B-12 LLM tea-leaves
-  (graceful empty state) · cross-scene super-topics
+  spectral browser · stability · **deep latents (cycle 43)** · USGS
+  library · reconstruction + MI
+- **Workspace stability tab** (cycle 39+47): 9-method stability
+  ladder (LDA + 4 deep + 4 classical, color-coded by family) +
+  N=7/N=15 toggle + per-method seed-pair matrix view +
+  **K-sensitivity bars at K-2..K+2 around canonical** + classical
+  per-topic matched-cosine bars
+- **Benchmarks sections live**:
+  - HIDSAG regression deep dive (cycle 12)
+  - HIDSAG preprocessing-sensitivity (cycle 16)
+  - HIDSAG cross-preprocessing stability (cycle 11)
+  - B-12 LLM tea-leaves (cycle 11)
+  - Cross-scene super-topics (cycle 11)
+  - **Multi-Axis Addendum B summary table** (cycle 40) — 8-col
+    cross-scene grid for B-1, B-3, B-6
+  - **Bayesian HDI forest plots** (cycle 41) — classification +
+    regression posteriors with 4-chain HDIs
+  - **Deep K-curve** (cycle 42) — CAE-1D ARI vs K, six lines (one
+    per scene) on log x-axis
+  - **β-VAE β-sweep heatmap** (cycle 42) — 6-scene × 5-β grid with
+    posterior-collapse cells rendered black
+  - **B-9 anomaly comparison** (cycle 44) — 6-column scene × ρ
+    table, colour-coded green (positive ρ) / red (negative)
+  - **B-8 cross-scene transfer matrix** (cycle 45) — 5×5 heatmap
+    with diagonal highlighted white border
+  - **B-2 rate-distortion curve** (cycle 46) — LDA / NMF / PCA test
+    RMSE vs K
+  - **B-4 mutual information heatmap** (cycle 48) — top-14 methods,
+    per-feature MI per row, MI sum annotation
+  - **B-11 endmember baseline** (cycle 49) — RMSE stat row + topic
+    × NFINDR endmember cosine heatmap
+  - **B-10 spatial coherence** (cycle 50) — per-scene Moran I +
+    Geary C, subsampled vs full-pixel side-by-side
 - **Smoke harness**: 84/84 GET endpoints return 200; runs as part
   of every deploy
 - **systemd unit**: `fasl-lda-hsi.service`, RSS ~60 MB
