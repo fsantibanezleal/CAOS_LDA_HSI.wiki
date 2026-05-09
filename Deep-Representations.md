@@ -858,6 +858,113 @@ in B-1 / B-4, not as topic models. See
 the decisive Bayesian evidence that softmaxed deep latents do not
 recover θ's gating advantage.
 
+## 9.3 Coherence-vs-Discriminability Tradeoff (cycle 62)
+
+Cycle 62 extends `build_neural_topic_comparison` (v0.2) to compute
+**topic coherence** (c_v / c_npmi / u_mass via gensim
+`CoherenceModel`) on the top-15 words per topic for each variant,
+on the same canonical 220-per-class stratified sample. The
+expected metric on band-frequency tokens is **c_v** (Röder 2015
+sliding-window) — the doc-cooccurrence-based c_npmi and u_mass
+saturate to ≈ 0 because almost every document contains every
+band-token.
+
+c_v topic coherence (top-15, single-seed):
+
+| Scene | LDA | ProdLDA | ETM |
+|---|---|---|---|
+| Indian Pines | +0.450 | **+0.648** | +0.363 |
+| Salinas | +0.407 | **+0.640** | +0.295 |
+| Salinas-A | +0.409 | **+0.484** | +0.396 |
+| Pavia U | +0.637 | **+0.666** | +0.649 |
+| Kennedy SC | +0.556 | **+0.821** | +0.590 |
+| Botswana | +0.473 | **+0.788** | +0.411 |
+
+**ProdLDA wins coherence on every scene (6/6).**
+
+This is the **textbook coherence-vs-discriminability tradeoff
+exposed at scene level**:
+
+- **ProdLDA** wins coherence (6/6) but loses ARI (4/6 to LDA in
+  cycle 61). Free-form `(K × V)` learning produces internally
+  tight topics that do not align with class structure.
+- **LDA** wins ARI (4/6) but loses coherence (0/6). The symmetric
+  Dirichlet prior produces less coherent but more class-aligned
+  theta.
+- **ETM** lands between on both axes — slight ARI gain over
+  ProdLDA, slight c_v regression. The word-embedding regulariser
+  smooths ϕ in `(rho × alpha.T)` space but does not push
+  coherence past ProdLDA's free-form maximum.
+
+**Operational rule shipped in the Benchmarks card**: pick the
+topic family by the **downstream task**, not by coherence alone:
+
+- Class clustering / inference → **LDA** (or neural fallback when
+  LDA collapses on a scene like KSC)
+- Interpretability cards / topic-vocabulary tables / Workspace
+  Topics tab → **ProdLDA** for higher coherence
+- Both matter / safe middle → **ETM**
+
+## 9.4 Multi-Seed Stability for Neural Topic Models (cycle 63)
+
+The cycle 61 + 62 single-seed numbers leave open whether per-scene
+rankings are robust to seed initialisation. Cycle 63 closes this
+gap with a multi-seed sweep:
+
+[`build_neural_topic_seed_stability.py`](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/data-pipeline/build_neural_topic_seed_stability.py)
+runs **N=5 seeds** per scene for both ProdLDA and ETM,
+parametrised by `CAOS_NEURAL_TOPIC_SEEDS`. `fit_prodlda` and
+`fit_etm` accept an explicit `seed` argument (default
+`RANDOM_STATE` for back-compat). Per seed it computes:
+
+- KMeans(theta, K=n_classes) → ARI / NMI vs ground-truth label
+- c_v topic coherence on top-15 words per topic
+  (`processes=1` to avoid pthread errors that surface in long
+  multi-seed sweeps)
+
+Then aggregates **mean / std / min / max** across seeds. Output:
+`data/derived/neural_topic_seed_stability/<scene>.json` served at
+`/api/neural-topic-seed-stability/{scene_id}`.
+
+GPU-accelerated via cycle 59 — full 60-fit sweep
+(2 methods × 5 seeds × 6 scenes) completes in **~25 min on RTX
+4070 Laptop**.
+
+Mean ± std across N=5 seeds:
+
+| Scene | ProdLDA ARI | ETM ARI | ProdLDA c_v | ETM c_v |
+|---|---|---|---|---|
+| Indian Pines | +0.165 ± 0.003 | **+0.257 ± 0.003** | **+0.630 ± 0.012** | +0.357 ± 0.019 |
+| Salinas | +0.306 ± 0.008 | **+0.456 ± 0.027** | **+0.616 ± 0.011** | +0.354 ± 0.132 |
+| Salinas-A | +0.552 ± 0.015 | **+0.584 ± 0.017** | **+0.465 ± 0.010** | +0.351 ± 0.015 |
+| Pavia U | +0.413 ± 0.015 | **+0.458 ± 0.023** | **+0.786 ± 0.050** | +0.694 ± 0.047 |
+| Kennedy SC | +0.195 ± 0.017 | **+0.209 ± 0.008** | **+0.654 ± 0.037** | +0.603 ± 0.003 |
+| Botswana | +0.169 ± 0.004 | **+0.267 ± 0.007** | **+0.780 ± 0.002** | +0.412 ± 0.020 |
+
+### Findings under variance estimation
+
+1. **ETM beats ProdLDA on ARI on every scene (6/6)** — the cycle
+   61 single-seed "5/6" finding was conservative. With variance
+   estimates, ETM dominates clustering quality everywhere; margins
+   range from +0.014 (KSC) to +0.150 (Salinas).
+
+2. **ProdLDA beats ETM on c_v on every scene (6/6)** — the cycle
+   62 finding holds with seed averaging.
+
+3. **Variance is small** (all ARI σ ≤ 0.03; all c_v σ ≤ 0.05
+   except ETM Salinas σ=0.13 indicating one outlier seed). Both
+   methods are stable across initialisations on band-frequency
+   tokens.
+
+4. **The coherence-vs-discriminability tradeoff is robust to seed
+   averaging** — not a single-seed artifact. ETM ⪰ ProdLDA on ARI
+   while ProdLDA ⪰ ETM on c_v decisively across all 6 scenes.
+
+The Benchmarks `NeuralTopicComparisonSection` now displays mean ±
+std for ProdLDA / ETM; LDA stays single-seed (per-seed LDA
+stability is in the Workspace stability tab via `topic_stability`
+and `deep_seed_stability` for the deep encoders).
+
 ## 10. Public Endpoints
 
 | Endpoint | Returns |
