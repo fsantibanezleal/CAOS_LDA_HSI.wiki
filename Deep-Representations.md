@@ -781,6 +781,83 @@ downstream comparisons (`build_cross_method_agreement`,
 up automatically through the `topic_variants/<variant>/<scene>.json`
 pattern.
 
+## 9.2 Head-to-Head: LDA vs ProdLDA vs ETM (cycle 61)
+
+Cycle 61 added [`build_neural_topic_comparison`](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/data-pipeline/build_neural_topic_comparison.py)
+to compute a direct head-to-head ranking of the three topic models on
+the canonical 220-per-class stratified sample. Output:
+`data/derived/neural_topic_comparison/<scene>.json` served at
+`/api/neural-topic-comparison/{scene_id}`.
+
+The builder loads each variant's `theta.npy` (LDA from
+`data/local/lda_fits`, ProdLDA + ETM from
+`data/local/topic_variants/<variant>`) — all on the same pixel set
+because every fit uses `RANDOM_STATE = 42` for the stratified
+sample. Per method it computes:
+
+- KMeans(theta, K=n_classes) → ARI / NMI / silhouette vs ground-
+  truth label
+- Per-document theta entropy summary, normalised by log(K) to
+  expose how "peaked" each variant's topic mixtures are
+
+### KMeans-vs-label ARI ranking
+
+| Scene | LDA | ProdLDA | ETM | Winner |
+|---|---|---|---|---|
+| Indian Pines | **+0.287** | +0.213 | +0.255 | LDA |
+| Salinas | **+0.536** | +0.310 | +0.379 | LDA |
+| Salinas-A | **+0.734** | +0.544 | +0.575 | LDA |
+| Pavia U | +0.345 | +0.420 | **+0.426** | ETM |
+| Kennedy SC | -0.000 | **+0.223** | +0.222 | ProdLDA (LDA collapses) |
+| Botswana | **+0.367** | +0.167 | +0.258 | LDA |
+
+Wins: **LDA 4/6, ETM 1/6, ProdLDA 1/6**.
+
+### Three honest findings
+
+1. **LDA is the strong baseline** for spectral topic modelling on
+   band-frequency tokens. The symmetric Dirichlet prior + collapsed-
+   Gibbs / variational inference on the `(K × V)` topic-word matrix
+   already produces measurably more class-discriminative theta than
+   either neural variant on most scenes. The neural variants do not
+   reliably dominate.
+
+2. **Kennedy SC topic-collapse rescue**: LDA on KSC produces ARI
+   ≈ 0.000 — this is the same KSC topic-collapse issue documented
+   since cycle 5, where the canonical LDA fit allocates >91% of
+   probability mass to a single dominant topic. **Both neural
+   variants rescue clustering quality to ~+0.22 ARI**. Practical
+   implication: when the symmetric Dirichlet prior fails, neural
+   topic models are the correct fallback rather than tuning α / η.
+
+3. **ETM beats ProdLDA on 5/6 scenes**: word-embedding
+   regularisation (low-rank V × E factorisation) is measurably more
+   class-discriminative than ProdLDA's free-form (K × V) topic-word
+   matrix, particularly on broad-class scenes (Botswana +0.091,
+   Salinas +0.069). The smoothing in embedding space prevents the
+   degenerate "two random disjoint band subsets carry similar
+   likelihood" failure mode that ProdLDA can fall into.
+
+### Operational consequence for the multi-axis framework
+
+The existing rule "evaluate θ on the multi-axis battery, not on a
+one-shot linear probe" continues to hold. But within the **topic
+model family**:
+
+- **Default to LDA** (Mallet / gensim canonical) for all 6 labelled
+  scenes except KSC.
+- **Use ETM as a second-pass option** when LDA struggles or when a
+  smoother embedding-aligned topic basis is desired.
+- **Use ProdLDA only on collapse-prone scenes** (KSC, where it
+  marginally beats ETM) — otherwise it is dominated by ETM.
+
+The deep encoders (CAE-1D / 2D / 3D, β-VAE) remain a **separate**
+methodological axis: they compete with theta as flat compressions
+in B-1 / B-4, not as topic models. See
+[Bayesian Method Comparison §2.5](Bayesian-Method-Comparison) for
+the decisive Bayesian evidence that softmaxed deep latents do not
+recover θ's gating advantage.
+
 ## 10. Public Endpoints
 
 | Endpoint | Returns |
