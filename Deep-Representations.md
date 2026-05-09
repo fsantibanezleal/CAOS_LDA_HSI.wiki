@@ -394,13 +394,13 @@ deconvolution.
 This design choice has a measurable effect on stability — see
 [Seed Stability](Seed-Stability-and-Reproducibility#cae-3d-anchor-noise).
 
-### 5.2 CAE-3D Full-Patch Decoder Variant (`cae_3d_full_8`)
+### 5.2 CAE-3D Full-Patch Decoder Variant (`cae_3d_full_K`)
 
 A natural follow-up question: **does the asymmetric anchor decoder
 deprive the latent of useful spatial information, or is it a
 neutral compute-saving choice?**
 
-The companion variant `cae_3d_full_8` keeps the encoder identical
+The companion variant `cae_3d_full_K` keeps the encoder identical
 but **changes the decoder target from the centre-pixel spectrum to
 the entire `(B, 5, 5)` patch**:
 
@@ -410,36 +410,60 @@ Decoder: Linear(K → B*P*P) — full-patch reconstruction
 ```
 
 This forces the latent to encode local spatial structure, not
-just the centre spectrum. We ran the variant across all 6 labelled
-scenes and compared downstream KMeans-vs-label ARI:
+just the centre spectrum. We ran the variant at `K=4` (cycle 55)
+and `K=8` (cycle 52) across all 6 labelled scenes and compared
+downstream KMeans-vs-label ARI against the anchor at the same `K`:
 
-| Scene | `cae_3d_full_8` ARI | `cae_3d_8` (anchor) | Δ |
-|---|---|---|---|
-| Botswana | **+0.401** | +0.286 | **+0.115** |
-| Indian Pines | **+0.296** | +0.233 | +0.063 |
-| Kennedy SC | **+0.214** | +0.199 | +0.015 |
-| Pavia U | +0.402 | **+0.425** | -0.023 |
-| Salinas-A | +0.438 | **+0.555** | -0.117 |
-| Salinas | +0.399 | **+0.436** | -0.037 |
+| Scene | full K=4 | anchor K=4 | ΔK=4 | full K=8 | anchor K=8 | ΔK=8 |
+|---|---|---|---|---|---|---|
+| Indian Pines | +0.284 | +0.221 | **+0.063** | +0.296 | +0.233 | **+0.063** |
+| Salinas | +0.389 | +0.433 | -0.044 | +0.399 | +0.436 | -0.037 |
+| Salinas-A | +0.420 | +0.520 | **-0.100** | +0.438 | +0.555 | **-0.117** |
+| Pavia U | +0.456 | +0.431 | **+0.026** | +0.402 | +0.425 | **-0.023** |
+| Kennedy SC | +0.244 | +0.195 | +0.049 | +0.214 | +0.199 | +0.015 |
+| Botswana | +0.350 | +0.279 | +0.070 | +0.401 | +0.286 | +0.115 |
 
-**Net mean ΔARI ≈ +0.003** — the full-patch decoder is **neutral
-on average**, with scene-dependent direction. Botswana sees the
-largest gain, Salinas-A the largest regression.
+**Net mean ΔARI K=4 = +0.011** (essentially neutral, slightly
+positive). **Net mean ΔARI K=8 = +0.003** (essentially neutral).
+At both capacities, the full-patch decoder is **neutral on
+average**, with scene-dependent direction.
+
+**Findings:**
+
+1. **Direction is consistent across capacity** on 5/6 scenes (IP,
+   Salinas, Salinas-A, KSC, Botswana) — the cycle-52 conclusion
+   that the decoder target is itself a hyperparameter generalises
+   down in capacity.
+2. **Pavia U switches direction with capacity**: at K=4 the
+   full-patch helps (+0.026), at K=8 it hurts (-0.023). This is a
+   single-scene capacity-dependent inversion worth flagging — at
+   low capacity the latent is forced to encode broad spatial
+   structure, which Pavia U benefits from; at higher capacity the
+   anchor decoder uses the extra parameters more efficiently for
+   the centre spectrum.
+3. **Salinas family is persistently harmed** by full-patch at both
+   K, with magnitude growing with K (Salinas-A: -0.100 at K=4 →
+   -0.117 at K=8). The compact 6-class structure on Salinas-A is
+   locally homogeneous, so reconstructing the surrounding patch
+   forces the encoder to spend capacity on irrelevant spatial
+   variance.
+4. **IP and Botswana persistently benefit** by similar margins at
+   both K (IP +0.063 at both; Botswana +0.070 → +0.115). The
+   scenes where neighbourhood structure carries class-relevant
+   information benefit reliably from the full-patch loss.
 
 **Honest read**: the centre-anchor decoder is **not a
 pessimisation**. It is a **different inductive bias** that wins on
-some scenes and loses on others. Forcing the latent to reconstruct
-the full P×P patch is helpful when the surrounding spatial
-neighbourhood carries genuine class-discriminative information
-(Botswana, Indian Pines), and harmful when it adds noise that
-crowds out the centre-pixel signal (Salinas-A, where the 6-class
-structure is locally compact).
+some scenes and loses on others, and the per-scene direction is
+broadly stable across capacity. The decoder reconstruction target
+is therefore itself a **hyperparameter** worth surfacing per
+scene, not a default to flip globally.
 
-The decoder reconstruction target is therefore itself a
-**hyperparameter** worth surfacing, not a default to flip
-globally. Both variants are kept in the manifest; the Benchmarks
-multi-axis battery and the rate-distortion analysis can pick
-either as needed.
+**Compute note**: the K=16 and K=32 cae_3d_full sweeps remain
+deferred. The full-patch decoder's `Linear(K → B*P*P)` parameter
+count grows quadratically and saturates a single CPU core for
+>30 minutes per scene at K≥16. Will be revisited when GPU is
+available.
 
 ### 5.3 Can Deep Encoders Replace θ As The Gating Mechanism?
 
