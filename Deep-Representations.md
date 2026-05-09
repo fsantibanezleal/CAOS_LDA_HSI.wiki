@@ -706,7 +706,7 @@ log-Jacobian — not the recon loss.
 
 | Concern | Tool |
 |---|---|
-| Tensor + autograd | `torch 2.11.0` (CPU build) |
+| Tensor + autograd | `torch 2.11.0` (CPU or CUDA 12.6 build — auto-detect) |
 | Optimiser | `torch.optim.Adam` |
 | Data loading | `torch.utils.data.DataLoader`, `TensorDataset` |
 | Reproducibility | `torch.manual_seed` + `numpy` PRNG |
@@ -716,11 +716,70 @@ log-Jacobian — not the recon loss.
 | Patch extraction | `numpy.pad`, raster index arithmetic in
 [`build_representations.py`](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/data-pipeline/build_representations.py) |
 
-The deep encoders are deliberately **CPU-only** so the canonical
-fits remain reproducible on commodity hardware. CUDA support is
-present in the code but optional; on the reference workstation the
-full nine-method × six-scene × seven-seed sweep finishes in tens of
-minutes per method.
+The deep encoders **auto-detect GPU** when CUDA is available (cycle
+59, deploy `aeebffa`). Each fit uses
+
+```python
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+```
+
+with model parameters and tensors moved transparently. On a
+reference RTX 4070 Laptop (8 GB VRAM, CUDA 12.6) we measured
+
+| Compute | CPU baseline | GPU | Speedup |
+|---|---|---|---|
+| `cae_3d_full` K=32 single scene | ~60 min | ~30 s | ~120x |
+| Full `cae_3d_full` K-curve {4, 8, 16, 32} × 6 scenes | ~9-12 h | ~10 min | ~50x |
+| 4-method × 2-N × 6-scene `deep_seed_stability` | hours | ~25 min | ~10-30x |
+| ProdLDA + ETM × 6 scenes | ~30 min | ~1-2 min | ~20x |
+
+GPU vs CPU determinism: cae_3d_full K=8 differs by ±0.010 ARI between
+the two devices — well below the per-seed σ ≈ 0.05 that the
+seed-stability matrix establishes. Methodological conclusions
+(rankings, posterior dominance, ratios) are unchanged.
+
+Without a GPU the same code runs end-to-end on CPU; only the
+`cae_3d_full` K=16/K=32 cells become impractical (the full-patch
+decoder grows quadratically in `K · B · P · P`). See
+[`scripts/GPU_SETUP.md`](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/scripts/GPU_SETUP.md)
+for install instructions, sanity checks, and the device-agnostic
+fallback path.
+
+## 9.1 ETM — Embedded Topic Model (cycle 59)
+
+The Dieng-Ruiz-Blei 2020 **Embedded Topic Model** ships alongside
+ProdLDA in `build_neural_topic_models.py`. It replaces ProdLDA's
+free-form `(K × V)` topic-word matrix with a **low-rank
+factorisation** through learned word embeddings:
+
+```
+rho   ∈ R^{V × E}     # word embeddings (V vocab × E embed-dim)
+alpha ∈ R^{K × E}     # topic embeddings (K topics × E embed-dim)
+β_k   = softmax(rho @ alpha_k.T)   # topic-word distribution
+
+theta = softmax(z),   z ~ Encoder(x)
+recon ∝ theta @ β
+```
+
+The encoder is identical to ProdLDA's 2-layer MLP → (μ, logvar) of
+latent z. Trained end-to-end via amortised variational inference
+with the standard ELBO; no Pyro dependency, pure torch.
+
+**Why ETM matters on hyperspectral band-frequency tokens**: the word
+embeddings `rho` are constrained to be smooth in the embedding
+space, which acts as a regulariser on the topic-word distributions.
+On small vocabularies (V = 103-204 bands) this typically produces
+**more semantically coherent topics** than ProdLDA's free-form
+basis, where two arbitrary disjoint band subsets could carry
+almost the same likelihood.
+
+ETM outputs are written to
+`data/derived/topic_variants/etm/<scene>.json` with the same
+`phi` / `theta` / `top_words_per_topic` schema as ProdLDA, so
+downstream comparisons (`build_cross_method_agreement`,
+`build_topic_to_data`, the Workspace Topics tab) pick the variant
+up automatically through the `topic_variants/<variant>/<scene>.json`
+pattern.
 
 ## 10. Public Endpoints
 
