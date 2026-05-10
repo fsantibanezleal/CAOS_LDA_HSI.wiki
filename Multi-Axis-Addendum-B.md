@@ -246,6 +246,83 @@ K-dim representation, use it as a **flat readout** in B-1 / B-4
 where deep latents do compete favourably with θ on some scenes —
 but **not** as a gate.
 
+### 3.2 B-3 second follow-up — Family-wise neural-topic-model comparison (cycles 61–63)
+
+The B-3 follow-up of §3.1 keeps the gating mechanism fixed (per-topic
+specialists on the raw spectrum) and varies the gate `g(x)`. A
+complementary question runs in the opposite direction: keep the
+**clustering / readout machinery** fixed (KMeans on `θ`, plus c_v
+coherence on `\phi` top-15) and vary the **topic model** that
+produces `(\theta, \phi)`. Three families compete on the canonical
+220-per-class stratified sample:
+
+- **LDA** (gensim `LdaMulticore`) — symmetric Dirichlet prior,
+  collapsed-Gibbs posterior, `(K \times V)` topic-word matrix.
+- **ProdLDA** (Pyro, Srivastava-Sutton 2017) — Gaussian prior on
+  latent `z`, softmax composition `\theta = \mathrm{softmax}(z)`,
+  product-of-experts decoder, free `(K \times V)` topic-word matrix.
+- **ETM** (Dieng-Ruiz-Blei 2020) — same encoder as ProdLDA but
+  decoder factored through learned word embeddings:
+  `\beta = \mathrm{softmax}(\rho \alpha^\top)` with
+  `\rho \in \mathbb{R}^{V \times E}` and `\alpha \in \mathbb{R}^{K \times E}`,
+  `E = 64` in this project.
+
+**Builders**:
+- [`build_neural_topic_models.py`](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/data-pipeline/build_neural_topic_models.py) v0.2 (cycles 0+59+60) — fits ProdLDA + ETM at the canonical seed and writes
+  `data/derived/topic_variants/<variant>/<scene>.json` with `\theta`,
+  `\phi`, top-30 words per topic, and (cycle 60+) per-document
+  `downstream_kmeans_vs_label`.
+- [`build_neural_topic_comparison.py`](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/data-pipeline/build_neural_topic_comparison.py) v0.2 (cycles 61+62) — head-to-head LDA / ProdLDA / ETM at the
+  canonical seed; computes KMeans-vs-label ARI and c_v coherence
+  on top-15 words. Output: `data/derived/neural_topic_comparison/<scene>.json`,
+  endpoint `/api/neural-topic-comparison/{scene}`.
+- [`build_neural_topic_seed_stability.py`](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/data-pipeline/build_neural_topic_seed_stability.py) v0.1 (cycle 63) — N=5 seed sweep for ProdLDA + ETM, with mean
+  / std / min / max aggregates. Output:
+  `data/derived/neural_topic_seed_stability/<scene>.json`, endpoint
+  `/api/neural-topic-seed-stability/{scene}`.
+
+**Headline findings** (single-card surfacing on Benchmarks):
+
+```math
+\begin{aligned}
+\text{ARI vs label} \;&\Rightarrow\; \text{LDA wins 4/6} \,>\, \text{ETM wins 1/6 (Pavia U)} \,>\, \text{ProdLDA wins 1/6 (KSC)} \\
+\text{c\_v top-15} \;&\Rightarrow\; \text{ProdLDA wins 6/6} \,>\, \text{ETM, LDA each 0/6} \\
+\text{ARI head-to-head N=5} \;&\Rightarrow\; \text{ETM} > \text{ProdLDA on all 6 scenes}
+\end{aligned}
+```
+
+The **coherence-vs-discriminability tradeoff** is exposed
+decisively across N=5 seeds with σ ≤ 0.03 ARI: ProdLDA's
+free-form `(K × V)` topic-word matrix learns internally tight
+(high c_v) topics that do not align with class structure;
+LDA's symmetric Dirichlet prior gives less coherent but more
+class-aligned `\theta`; ETM's low-rank `\rho \alpha^\top`
+decoder is the safe middle.
+
+**Operational rule** (visible in the Benchmarks card):
+
+| Downstream task | Recommended topic family |
+|---|---|
+| Class clustering / inference | LDA (or neural fallback when LDA collapses on a scene like KSC) |
+| Interpretability cards / topic-vocabulary tables | ProdLDA for higher c_v |
+| Both axes matter / safe middle | ETM |
+
+**Why this matters for the framework**: B-3 originally asked
+whether `\theta` from canonical LDA is a useful gate. The §3.1
+follow-up answered "yes — and no deep encoder can replace it"
+(softmaxed deep latents fail the structural simplex test). The
+§3.2 follow-up answers a different question — "does any neural
+topic-model variant beat canonical LDA on θ-as-output quality?"
+— and the honest answer is "**LDA is hard to beat** on
+discriminability, but ETM is competitive on coherence-aware
+tasks and is the right pick when LDA collapses." The two B-3
+follow-ups together stake out the **boundary of θ's
+methodological territory**: cycle 51+54 establish that the
+*mechanism* (Dirichlet simplex gate) is irreplaceable, while
+cycle 61–63 establish that the *implementation* (canonical LDA
+on band-frequency tokens) is robust but has known failure modes
+that neural variants address.
+
 ## 4. B-4 — Mutual Information
 
 **Question**: how much information does each K-dim compression

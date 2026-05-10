@@ -552,7 +552,216 @@ The mathematical content is that the scheme uses the topic mixture
 as a **gate**, not as a feature. Gate-features carry discriminative
 signal that flat-features cannot.
 
-## 19. References For This Page
+## 19. ProdLDA — Neural Variational Topic Model
+
+ProdLDA (Srivastava & Sutton 2017) replaces LDA's collapsed-Gibbs
+posterior over `(\theta, z, \phi)` with **amortised variational
+inference** in a deep generative model. The generative story is:
+
+```math
+\begin{aligned}
+z_d \;&\sim\; \mathcal{N}(0, I_K) \\
+\theta_d \;&=\; \mathrm{softmax}(z_d) \\
+\beta_k \;&=\; \mathrm{softmax}(\widetilde{\beta}_k) \quad \text{with } \widetilde{\beta} \in \mathbb{R}^{K \times V} \\
+w_{d,n} \;&\sim\; \mathrm{Multinomial}\!\left(\sum_{k} \theta_{d,k} \beta_k\right)
+\end{aligned}
+```
+
+The key trick is **collapsing** topic assignment over its
+categorical posterior: rather than sampling
+`z_n \sim \mathrm{Cat}(\theta)` and `w_n \sim \mathrm{Cat}(\phi_z)`,
+the model writes the document likelihood as
+`w_d \sim \mathrm{Mult}(\theta_d^\top \beta)`. This is a **product
+of experts** parameterisation (hence "Prod-LDA") — each topic is a
+multiplicative factor over the vocabulary rather than a mixture
+component.
+
+The encoder is a 2-layer MLP that amortises inference:
+`q(z_d \mid w_d) = \mathcal{N}(\mu_\phi(w_d), \mathrm{diag}\,\sigma^2_\phi(w_d))`.
+Training maximises the standard ELBO
+
+```math
+\mathcal{L}(d) \;=\; \mathbb{E}_{q(z_d|w_d)}[\log p(w_d \mid z_d)] \;-\; \mathrm{KL}\!\big(q(z_d \mid w_d) \,\Vert\, p(z)\big)
+```
+
+with the reparameterisation trick `z = \mu + \sigma \odot \epsilon`,
+`\epsilon \sim \mathcal{N}(0, I)`. The KL term against `\mathcal{N}(0, I)`
+keeps the latent close to a Gaussian, and the softmax composition
+produces a θ on the simplex without an explicit Dirichlet prior.
+
+**Why this matters for HSI**: ProdLDA is faster to fit than LDA on
+large corpora, supports any reparameterisable prior, and ships
+end-to-end through PyTorch / Pyro on GPU. The **trade-off** is that
+the symmetric Dirichlet prior on `\theta` is replaced by a Gaussian
+prior on `z`; the resulting `\theta` distributions are typically
+**less sparse** than canonical LDA's. Operationally this means
+ProdLDA topics tend to be more coherent (high c_v) but **less
+class-discriminative** when used as features — a tradeoff cycles 61–63
+exposed empirically (see [Deep Representations §9.3](Deep-Representations#93-coherence-vs-discriminability-tradeoff-cycle-62)).
+
+## 20. ETM — Embedded Topic Model
+
+ETM (Dieng, Ruiz & Blei 2020) keeps ProdLDA's encoder + amortised VI
+machinery but **factorises the topic-word matrix** through learned
+**word embeddings**:
+
+```math
+\begin{aligned}
+\rho \;&\in\; \mathbb{R}^{V \times E} \quad &&\text{(word embeddings)} \\
+\alpha_k \;&\in\; \mathbb{R}^{E} \quad &&\text{(topic embedding for topic } k\text{)} \\
+\beta_k \;&=\; \mathrm{softmax}(\rho \, \alpha_k) \;\in\; \Delta^{V-1}
+\end{aligned}
+```
+
+The topic-word distribution `\beta_k` is a **softmax over inner
+products** `\langle \rho_v, \alpha_k\rangle` rather than a free
+parameter in `\mathbb{R}^V`. This is a low-rank factorisation:
+
+```math
+\widetilde{\beta} \;=\; \rho\, \alpha^\top \;\in\; \mathbb{R}^{V \times K}, \qquad
+\mathrm{rank}(\widetilde{\beta}) \;\le\; E
+```
+
+with `E = 64` in this project (env `embed_dim`). For the typical
+HSI vocabulary `V = 103` (Pavia U) to `V = 220` (Indian Pines),
+`E = 64` is a meaningful regulariser: the topic-word matrix is
+constrained to live on a `64`-dimensional subspace of
+`\mathbb{R}^{V \times K}`, **smoothing topics in embedding
+space**.
+
+The same ELBO as ProdLDA is optimised; only the decoder
+parameterisation changes. In code:
+
+```python
+# encoder: identical to ProdLDA
+mu, logvar = encoder(w_d)            # (B, K), (B, K)
+z = mu + torch.randn_like(mu) * (0.5 * logvar).exp()
+theta = F.softmax(z, dim=-1)         # (B, K)
+# decoder: low-rank
+beta = F.softmax(rho @ alpha.T, dim=0).T   # (K, V)
+recon_logits = torch.log(theta @ beta + 1e-12)   # (B, V)
+loss_recon = -(w_d * recon_logits).sum(-1).mean()
+loss_kl    = -0.5 * (1 + logvar - mu.pow(2) - logvar.exp()).sum(-1).mean()
+elbo       = -(loss_recon + loss_kl)
+```
+
+(see [`build_neural_topic_models.fit_etm`](https://github.com/fsantibanezleal/seg/CAOS_LDA_HSI/blob/main/data-pipeline/build_neural_topic_models.py).)
+
+**Why this matters for HSI**: on small spectral vocabularies
+(`V` ≈ 100–250 bands), ETM's low-rank decoder prevents the
+"two random disjoint band subsets carry similar likelihood" failure
+mode that ProdLDA can fall into. Cycles 61 + 63 measured ETM > ProdLDA
+on KMeans-vs-label ARI on **6/6 labelled scenes** with N=5 seed
+averaging. The cost is a slight regression on c_v topic coherence
+(ProdLDA wins c_v 6/6) — the embedding constraint smooths topics
+**spatially** (in `\rho`-space) at the price of slightly less
+peaked top-N word lists.
+
+## 21. Topic Coherence (c_v) — Formal Definition
+
+The c_v metric (Röder, Both & Hinneburg 2015) used throughout the
+project — exposed at `/api/topic-variants/<variant>/<scene>.json`
+and in cycle 62's `/api/neural-topic-comparison/<scene>` — is a
+sliding-window NPMI-based measure. Given topic `k` with top-`N`
+words `T_k = (w_{k,1}, \ldots, w_{k,N})`:
+
+1. **Sliding-window co-occurrence** with window size `s = 110`
+   (gensim default). For every word pair `(w_i, w_j)` count the
+   number of windows in the corpus where both appear:
+   `\#(w_i, w_j; s)`.
+2. **Normalised Pointwise Mutual Information** for each pair:
+
+   ```math
+   \mathrm{NPMI}(w_i, w_j) \;=\; \frac{\log \frac{P(w_i, w_j)}{P(w_i) P(w_j)}}
+                                 {-\log P(w_i, w_j)}
+   ```
+
+   bounded in `[-1, 1]`, with 1 = perfect co-occurrence and 0 = independence.
+3. **Topic context vector** for each `w_i \in T_k`:
+   `\vec{v}_{T_k}(w_i) \;=\; \big( \mathrm{NPMI}(w_i, w_j) \big)_{j=1}^{N}`.
+4. **Cosine similarity** between each context vector and the
+   topic centroid `\bar{v}_{T_k} = \frac{1}{N}\sum_j \vec{v}_{T_k}(w_j)`:
+   `\cos(\vec{v}_{T_k}(w_i), \bar{v}_{T_k})`.
+5. **c_v score** is the mean cosine over the top-`N` words:
+
+   ```math
+   c_v(T_k) \;=\; \frac{1}{N} \sum_{i=1}^{N} \cos\!\big(\vec{v}_{T_k}(w_i),\, \bar{v}_{T_k}\big)
+   ```
+
+   per-topic, then averaged over topics for the scene-level score.
+
+**On dense band-frequency vocabularies** (every document contains
+every band token at some count), the alternative coherence
+metrics degenerate:
+
+- `c_npmi` saturates near 0 because raw co-occurrence
+  probabilities are uniformly high.
+- `u_mass` (the log-conditional `\log \frac{P(w_i, w_j) + \epsilon}{P(w_j)}`)
+  saturates near 0 for the same reason.
+
+This is why cycle 62 reports **c_v as the meaningful coherence
+metric** for HSI band-frequency tokens, with `c_npmi` and `u_mass`
+included only for completeness.
+
+## 22. Multi-Seed Stability Estimators (cycles 19, 60, 63)
+
+Given `N` seed-trained fits of a method, with per-seed metrics
+`\{m_1, m_2, \ldots, m_N\}` (e.g. KMeans-vs-label ARI), the project
+reports four point summaries:
+
+```math
+\widehat{\mu}_N \;=\; \frac{1}{N} \sum_{i=1}^N m_i, \qquad
+\widehat{\sigma}_N^2 \;=\; \frac{1}{N} \sum_{i=1}^N (m_i - \widehat{\mu}_N)^2
+```
+
+(biased σ² to match `numpy.std(..., ddof=0)` defaults), plus the
+sample minimum and maximum. The **standard error of the mean**
+
+```math
+\mathrm{SE}(\widehat{\mu}_N) \;=\; \frac{\widehat{\sigma}_N}{\sqrt{N}}
+```
+
+is the headline uncertainty quantity for cross-method comparisons:
+doubling N halves the SE. Cycle 60's bump from `N=15` to `N=30`
+on `deep_seed_stability` therefore **reduces SE by `\sqrt{2} \approx 1.41×`**;
+cycle 63's `N=5` ProdLDA + ETM sweep gives the first variance
+estimate for those neural variants.
+
+For **inter-seed agreement** (an instability proxy independent of
+ground truth), the project uses the off-diagonal mean of the
+seed-pair adjusted Rand index matrix:
+
+```math
+\mathrm{ARI_{off}^{(N)}} \;=\; \frac{1}{N(N-1)} \sum_{i \ne j} \mathrm{ARI}\!\big(\mathrm{cluster}(Z_i),\, \mathrm{cluster}(Z_j)\big)
+```
+
+with `Z_i` the per-seed latent matrix and `\mathrm{cluster}(\cdot)`
+a fixed clustering algorithm (KMeans at K = n_classes). High
+`ARI_{off}` means the method finds the same partition regardless
+of seed; low means the latent geometry is seed-sensitive.
+
+**Bayesian-decisive comparisons** between methods (cycles 22,
+30, 54) sample a hierarchical normal posterior over per-fold or
+per-seed observations:
+
+```math
+m_{i, j} \;=\; \mu_\text{method}[m_i] \;+\; \alpha_\text{scene}[s_i] \;+\; \gamma_\text{fold}[f_i] \;+\; \epsilon, \quad \epsilon \sim \mathcal{N}(0, \sigma)
+```
+
+with weakly informative priors `\mu_\text{method} \sim \mathcal{N}(0, 1)`,
+`\alpha \sim \mathcal{N}(0, 0.5)`, `\gamma \sim \mathcal{N}(0, 0.2)`,
+`\sigma \sim \mathrm{HalfNormal}(0.5)`. The decisive question is
+
+```math
+P\!\big(\mu_\text{method}[a] > \mu_\text{method}[b] \,\big|\, \mathrm{data}\big),
+```
+
+estimated by counting the fraction of posterior draws where the
+inequality holds. Values `\ge 0.95` are reported as decisive
+(see [Bayesian Method Comparison §2.5](Bayesian-Method-Comparison)
+for the cycle-54 worked example).
+
+## 23. References For This Page
 
 The original LDA paper, the variational Bayes online algorithm, the
 coherence proxies, and the PM-LDA reference are listed on the
@@ -560,3 +769,21 @@ coherence proxies, and the PM-LDA reference are listed on the
 introduced in Egaña et al. 2020 and reformulated in Santibáñez-Leal et
 al. 2022 (the A39 paper); see [Scientific Thesis and Method](Scientific-Thesis-and-Method)
 section 4 for the project-level statement.
+
+Additional references introduced by §19–§22:
+
+- Srivastava & Sutton (2017), *Autoencoding Variational Inference
+  for Topic Models*, ICLR.
+  [`arXiv:1703.01488`](https://arxiv.org/abs/1703.01488)
+- Dieng, Ruiz & Blei (2020), *Topic Modeling in Embedding Spaces*,
+  TACL 8, 439-453.
+  [`arXiv:1907.04907`](https://arxiv.org/abs/1907.04907)
+- Röder, Both & Hinneburg (2015), *Exploring the Space of Topic
+  Coherence Measures*, WSDM '15.
+  [`doi:10.1145/2684822.2685324`](https://doi.org/10.1145/2684822.2685324)
+- Kingma & Welling (2014), *Auto-Encoding Variational Bayes*,
+  ICLR. (The β-VAE backbone behind §11 and the encoder used in
+  §19 and §20.) [`arXiv:1312.6114`](https://arxiv.org/abs/1312.6114)
+- Higgins et al. (2017), *β-VAE: Learning Basic Visual Concepts
+  with a Constrained Variational Framework*, ICLR. (β
+  parameterisation in `build_representations.fit_beta_vae`.)

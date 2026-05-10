@@ -309,20 +309,180 @@ GET /api/topic-routed-classifier/{scene_id}
 GET /api/topic-routed-deep-gate/{scene_id}
 ```
 
-Two complementary endpoints:
+Two complementary endpoints serve the **gating-mechanism** axis of
+the multi-axis battery. The classifier is
 
-- `/api/topic-routed-classifier/{scene_id}` — original B-3.
-  Five methods compared via 5-fold logistic on raw spectrum:
-  `raw_logistic`, `pca_K_logistic`, `theta_logistic`,
-  `topic_routed_hard`, `topic_routed_soft`.
-- `/api/topic-routed-deep-gate/{scene_id}` — B-3 follow-up
-  (cycle 51). Five candidate **gates** compared on per-fold macro
-  F1: `raw_logistic` (no gate), `theta_routed` (LDA topic mixture
-  on the natural Dirichlet simplex), `pca_8_routed`,
-  `cae_1d_8_routed`, `beta_vae_8_routed` (deep latents softmaxed
-  onto a simplex). Tests whether any deep encoder can replace θ as
-  the gating mechanism. Bayesian-decisive answer: **no** — see
-  `/api/bayesian-comparison/classification-labelled-deep`.
+```math
+\hat{p}(y\,|\,x) \;=\; \sum_{k=1}^{K}\,g_k(x)\,P_k(y\,|\,x),
+```
+
+where `P_k(\cdot)` is a per-topic logistic-regression specialist
+trained on the raw spectrum with `sample_weight = g_k(x_i)`, and
+`g(x) ∈ Δ^{K-1}` is a per-document **gate** living on the
+(K−1)-simplex. The two endpoints differ in how the gate is
+constructed.
+
+#### Original B-3 — `/api/topic-routed-classifier/{scene_id}`
+
+Five methods compared via 5-fold StratifiedKFold logistic on raw
+spectrum:
+
+| Method | Gate `g(x)` |
+|---|---|
+| `raw_logistic` | n/a (single multinomial logistic, no gating) |
+| `pca_K_logistic` | n/a (logistic on `pca_K` features) |
+| `theta_logistic` | n/a (logistic on `θ_d(k)` flat features) |
+| `topic_routed_hard` | one-hot of `argmax_k θ_d(k)` |
+| `topic_routed_soft` | `θ_d(k)` (LDA mixture, native Dirichlet simplex) |
+
+Output:
+
+```json
+{
+  "scene_id": "indian-pines-corrected",
+  "K": 12,
+  "n_classes": 16,
+  "n_documents": 2812,
+  "method_metrics": {
+    "raw_logistic":      {"macro_f1": {"per_fold": [...], "mean": .., "ci95_lo": .., "ci95_hi": ..}, "accuracy": {...}, "balanced_accuracy": {...}},
+    "topic_routed_soft": {...},
+    ...
+  },
+  "ranking_by_macro_f1_mean": [{"method":..., "macro_f1_mean":..., "macro_f1_ci95":[..,..]}, ...]
+}
+```
+
+Headline (cycle 26): `topic_routed_soft` matches or beats
+`raw_logistic` on **all 6 labelled scenes**; `theta_logistic`
+loses by 30–50 percentage points everywhere — confirming the
+master-plan thesis that **theta is a gate, not a feature**.
+
+#### B-3 follow-up — `/api/topic-routed-deep-gate/{scene_id}` (cycle 51)
+
+Tests whether **any K-dim encoder, projected onto the simplex via
+softmax, can replace θ as the gate**. Five candidates:
+
+| Gate | Construction |
+|---|---|
+| `raw_logistic` | no gate (baseline, K=1 specialist) |
+| `theta_routed` | LDA θ — natively on the K−1 simplex |
+| `pca_8_routed` | `softmax(PCA_8(x))` — K-dim PCA latents projected onto simplex |
+| `cae_1d_8_routed` | `softmax(CAE-1D_8(x))` — deep latents projected onto simplex |
+| `beta_vae_8_routed` | `softmax(\mu_{\beta\text{-VAE}_{8}}(x))` — variational mean, softmaxed |
+
+Same payload schema as the original B-3 but with the deep-gate
+method names. The hypothesis "K-dim compression alone explains
+θ's gating advantage" is **decisively falsified** by
+[`/api/bayesian-comparison/classification-labelled-deep`](#1314-cross-method--statistics)
+(cycle 54): `raw_logistic > θ_routed > {pca_8, cae_1d_8, beta_vae_8}`
+at `P(\mu_a > \mu_b) \ge 0.999` across 150 observations.
+
+Mechanistic interpretation: softmax projects K-dim latents onto
+the simplex **geometrically** (the components sum to 1), but
+LDA's posterior θ is also **structurally** simplex-constrained:
+sparse, basis-aligned, low effective rank. The per-topic
+specialists implicitly assume a sparse gate so each P_k sees a
+coherent subset of the data; almost-uniform softmaxed deep
+latents break this assumption.
+
+### 13.4b B-3 Neural Topic Comparison (cycles 61–63)
+
+```
+GET /api/neural-topic-comparison/{scene_id}
+GET /api/neural-topic-seed-stability/{scene_id}
+```
+
+The neural-topic-model family (LDA / ProdLDA / ETM) is compared
+**directly** on the same canonical 220-per-class stratified
+sample, on two separate axes:
+
+1. **Clustering quality** — KMeans(theta, K=n_classes) ARI / NMI
+   vs ground-truth label.
+2. **Topic coherence** — c_v / c_npmi / u_mass (gensim
+   `CoherenceModel`) on the top-15 words per topic.
+
+#### Neural Topic Comparison — single-seed canonical (cycle 61–62)
+
+```json
+{
+  "scene_id": "indian-pines-corrected",
+  "n_documents": 2812,
+  "n_classes": 16,
+  "methods": {
+    "lda":     {"K":12, "downstream_kmeans_vs_label":{"ari":..,"nmi":..,"silhouette":..,"n_classes":..},
+                "theta_entropy":{"K":12,"max_entropy_uniform":..,"doc_entropy_mean":..,"doc_entropy_std":..,"doc_entropy_normalised_mean":..},
+                "coherence":{"top_n":15,"c_v":..,"c_npmi":..,"u_mass":..}},
+    "prodlda": {...},
+    "etm":     {...}
+  },
+  "ranking_by_ari": [{"method":..,"ari":..}, ...]
+}
+```
+
+`theta_entropy.doc_entropy_normalised_mean` is `\bar{H}(\theta_d) /
+\log K` — values close to 1.0 mean nearly uniform topic mixtures,
+close to 0.0 mean peaked distributions.
+
+#### Neural Topic Seed Stability — N=5 multi-seed (cycle 63)
+
+```json
+{
+  "scene_id": "indian-pines-corrected",
+  "K": 12,
+  "n_seeds": 5,
+  "methods": {
+    "prodlda": {"K":12, "n_seeds":5,
+                "per_seed":[{"seed":0,"ari":..,"nmi":..,"c_v":..}, ...],
+                "ari_mean":.., "ari_std":.., "ari_min":.., "ari_max":..,
+                "c_v_mean":.., "c_v_std":..},
+    "etm":     {...}
+  },
+  "ranking_by_ari_mean": [{"method":.., "ari_mean":..}, ...]
+}
+```
+
+LDA does not appear in the seed-stability payload because LDA
+seed stability is served separately via
+[`/api/topic-stability/{scene}`](#137-b-6-stability-endpoints)
+with its native Hungarian-matched cosine over the K topic
+vectors.
+
+#### Headline findings exposed by these endpoints
+
+The two endpoints surface the **coherence-vs-discriminability
+tradeoff** in a single Benchmarks card. Across the 6 labelled
+scenes:
+
+| Axis | LDA | ProdLDA | ETM |
+|---|---|---|---|
+| ARI vs label (single-seed, cycle 61) | wins 4/6 | wins 1/6 (KSC) | wins 1/6 (Pavia) |
+| ARI vs label (mean N=5, cycle 63 head-to-head ProdLDA vs ETM) | n/a (single-seed canonical) | loses 0/6 | wins 6/6 |
+| c_v coherence top-15 (single-seed, cycle 62) | 0/6 | wins 6/6 | 0/6 |
+
+This is the textbook coherence-vs-discriminability tension: free-form
+ProdLDA topics are internally tight (high c_v) but do not align
+with class structure; LDA's symmetric Dirichlet prior produces
+less coherent but more class-aligned θ; ETM's
+`(rho \in \mathbb{R}^{V \times E}, \alpha \in \mathbb{R}^{K \times E})`
+low-rank decoder is the safe middle. Operational rule shipped in
+the Benchmarks card:
+
+- **Class clustering / inference** → LDA (or neural fallback when
+  LDA collapses on a scene like KSC, where it produces
+  ARI ≈ 0.000)
+- **Interpretability cards / topic-vocabulary tables** → ProdLDA
+  for higher coherence
+- **Both matter / safe middle** → ETM
+
+References:
+
+- Srivastava & Sutton (2017), *Autoencoding Variational Inference
+  for Topic Models*, ICLR. (ProdLDA, the underlying neural variant.)
+- Dieng, Ruiz & Blei (2020), *Topic Modeling in Embedding Spaces*,
+  TACL. (ETM with low-rank `\rho \alpha^\top` decoder.)
+- Röder, Both & Hinneburg (2015), *Exploring the Space of Topic
+  Coherence Measures*, WSDM. (c_v sliding-window NPMI used
+  throughout.)
 
 ### 13.5 B-4 Mutual Information
 
@@ -346,7 +506,7 @@ GET /api/embedded-baseline/{scene_id}
 
 ```
 GET /api/topic-stability/{scene_id}?k_offset={-2..2}
-GET /api/deep-seed-stability/{scene_id}?method={cae_1d_8|beta_vae_8|cae_2d_8|cae_3d_8}&n_seeds={7|15}
+GET /api/deep-seed-stability/{scene_id}?method={cae_1d_8|beta_vae_8|cae_2d_8|cae_3d_8}&n_seeds={7|15|30}
 GET /api/classical-seed-stability/{scene_id}?method={pca_8|nmf_8|ica_8|dense_ae_8}
 ```
 
@@ -368,6 +528,27 @@ All three share the same payload shape:
 
 The K-offset query lets the LDA endpoint serve the K-sensitivity
 sweep (K-2..K+2 around canonical).
+
+The `n_seeds` query parameter on `/api/deep-seed-stability/` was
+extended in cycle 60 from `{7, 15}` to `{7, 15, 30}`. The N=30
+sweep was made tractable by cycle 59 GPU acceleration: at ~30 s
+per fit on RTX 4070 Laptop, a 4-method × 6-scene × 30-seed
+matrix completes in ~30 min on GPU; on CPU it would have taken
+~6 h. **Higher N gives tighter standard errors on the
+inter-seed off-diagonal ARI mean** (`SE \propto 1/\sqrt{N}`):
+N=30 ≈ ½ the SE of N=7.
+
+The seed-pair Procrustes distance for each `(i, j)` pair is
+defined on Hungarian-matched latent embeddings:
+
+```math
+d_{P}(Z_i, Z_j) \;=\; \min_{R \in O(K)} \, \lVert Z_i - Z_j R \rVert_F
+```
+
+with `O(K)` the orthogonal group; `\Z_i \in \mathbb{R}^{D \times K}`
+the centred latent matrix from seed `i`. The per-method cell
+exposes the `(N \times N)` matrix so the Workspace can render it
+as a heatmap.
 
 ### 13.8 B-7 USGS Library Alignment
 
@@ -440,25 +621,97 @@ GET /api/optuna-search/{scene_id}
 GET /api/dmr-lda-hidsag/{subset_code}
 GET /api/hidsag-preprocessing-sensitivity
 GET /api/hidsag-cross-preprocessing-stability/{subset_code}
+GET /api/neural-topic-comparison/{scene_id}
+GET /api/neural-topic-seed-stability/{scene_id}
 ```
 
 All from the multi-method comparison panels described in
 [Multi-Axis Addendum B](Multi-Axis-Addendum-B) and
 [Bayesian Method Comparison](Bayesian-Method-Comparison).
 
+The four `/api/bayesian-comparison/*` task types are:
+
+- `regression` — HIDSAG regression posterior (5 methods × 5 subsets
+  × varying targets; 168 standardised R² observations).
+- `classification` — original 5-method classification posterior
+  (legacy, predates cycle 26 topic-routed-soft).
+- `classification-labelled` — 5-method labelled-scene posterior
+  including `topic_routed_soft` (150 observations of macro-F1).
+- `classification-labelled-deep` — **cycle 54 follow-up** with the
+  five gate methods from `/api/topic-routed-deep-gate/`. Decisive
+  result: `raw > θ > {pca_8, cae_1d_8, beta_vae_8}` at HDI94 +
+  pairwise dominance levels.
+
 ## 14. Total Endpoint Surface
 
-After cycles 14-54 the public API exposes **~99 endpoints** across:
+After cycles 14-63 the public API exposes **~104 endpoints**
+across:
 
-- 6 labelled scenes × ~16 per-scene endpoints ≈ 96 cells
+- 6 labelled scenes × ~17 per-scene endpoints ≈ 102 cells (adds
+  cycle 51 `/api/topic-routed-deep-gate/{scene}`, cycle 61
+  `/api/neural-topic-comparison/{scene}`, cycle 63
+  `/api/neural-topic-seed-stability/{scene}`)
 - 5 HIDSAG subsets × ~6 per-subset endpoints ≈ 30 cells
-- ~11 cross-scene / cross-method / index endpoints (now including
-  the cycle-51 `/api/topic-routed-deep-gate/{scene}` and the
+- ~12 cross-scene / cross-method / index endpoints (including
   cycle-54 `/api/bayesian-comparison/classification-labelled-deep`)
 
 The smoke harness (`scripts/smoke.sh`, `scripts/smoke.ps1`)
-asserts HTTP 200 on **85/85** of the most-used endpoints in <10
-seconds; runs as part of every `deploy/update.sh`.
+asserts HTTP 200 on **87/87** of the most-used endpoints in <10
+seconds; runs as part of every `deploy/update.sh`. Since cycle 14
+(2026-05-04) the smoke count has grown:
+
+| Cycle | Count | Endpoint added |
+|---|---|---|
+| 14 | 80 | initial Vite/React rebuild surface |
+| 17 | 81 | super-topics |
+| 19+20+21 | 82 | deep-seed-stability |
+| 26 | 83 | deep-anomaly |
+| 39 | 84 | classical-seed-stability |
+| 53 | 85 | (deep-gate viz only — endpoint already live) |
+| 54 | 85 | (Bayesian deep posterior — task_type extension, no new path) |
+| 61 | 86 | neural-topic-comparison |
+| 63 | 87 | neural-topic-seed-stability |
+
+## 14.1 GPU performance characteristics (cycle 59)
+
+Five PyTorch-based heavy builders (`build_representations`,
+`build_deep_seed_stability`, `build_deep_anomaly`,
+`build_neural_topic_models`) auto-detect CUDA via
+`torch.device("cuda" if torch.cuda.is_available() else "cpu")`
+and fall back transparently to CPU when no GPU is present. On a
+**reference RTX 4070 Laptop (8 GB VRAM, CUDA 12.6)**:
+
+| Compute | CPU baseline | GPU | Speedup |
+|---|---|---|---|
+| `cae_3d_full` K=32 single scene | ~60 min | ~30 s | ~120× |
+| Full `cae_3d_full` K-curve {4, 8, 16, 32} × 6 scenes | ~9-12 h | ~10 min | ~50× |
+| 4-method × 2-N × 6-scene `deep_seed_stability` (cycles 19-37) | several hours | ~25 min | ~10-30× |
+| 4-method × 6-scene × N=30 `deep_seed_stability` (cycle 60) | ~6 h estimated | ~30 min | ~12× |
+| ProdLDA + ETM single (K, scene) cell | ~5-30 min | ~30 s | ~10-60× |
+| ProdLDA + ETM × 5 seeds × 6 scenes (cycle 63) | ~5 h estimated | ~25 min | ~12× |
+
+**GPU vs CPU determinism**: PyTorch with the same seed produces
+deterministic results within a single device class but **not**
+byte-identical across devices, because cuDNN reorders
+floating-point sums for parallelism. Empirical drift on
+`cae_3d_full` K=8 across 6 scenes is **±0.010 ARI** — well below
+the per-seed σ ≈ 0.05 measured by `deep_seed_stability`. None of
+the methodological conclusions in cycles 14-63 change between
+CPU and GPU runs.
+
+Builders that **do not benefit from a GPU** are intentionally
+left CPU-only:
+
+- `gensim_vb`, `gensim_multicore`, `tomotopy_*`
+  (Gibbs / variational LDA implementations have no CUDA backend)
+- `sklearn` decomposition (`pca_K`, `nmf_K`, `ica_K`, `dense_ae`)
+- Bayesian builders (`build_bayesian_*`) — these use PyMC's
+  default C compiled NUTS sampler. Porting to NumPyro/JAX for GPU
+  sampling would be a separate cycle.
+
+See [`scripts/GPU_SETUP.md`](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/scripts/GPU_SETUP.md)
+for install instructions, sanity checks, and the device-agnostic
+fallback.
 
 ## 15. Where To Read Next
 
