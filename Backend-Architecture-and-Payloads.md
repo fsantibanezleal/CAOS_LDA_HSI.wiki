@@ -741,6 +741,95 @@ topic model is not refit on demand (that would require minutes of
 server compute per click). This caveat is surfaced in the
 Workspace `recipes` tab copy.
 
+### 13.14c Per-Pixel Theta Grid (cycle 121)
+
+Per-pixel inspection sidecar for the topic-routed-soft prediction.
+For every labelled scene the pipeline writes:
+
+```
+GET /generated/topic_to_data/<scene>_theta_grid.bin
+```
+
+- Format: `binary_float32`, little-endian
+- Shape: `(H, W, K)` per `topic_to_data.<scene>.theta_grid.shape`
+- Stride layout: row-major `(row * W + col) * K`
+- Sentinel: all-zero vector for any pixel not in the LDA training
+  sample (illegal LDA simplex value, so the frontend can detect it
+  by `theta.sum() < 1e-6`)
+
+Sizes per scene (canonical V1 / Q=8 / K=12 fit):
+
+| Scene | Shape | Size |
+|---|---|---|
+| Indian Pines | 145×145×12 | 986 KB |
+| Salinas-A | 83×86×6 | 168 KB |
+| Salinas | 512×217×12 | 5.1 MB |
+| Pavia U | 610×340×9 | 7.2 MB |
+| KSC | 614×512×12 | 15 MB |
+| Botswana | 1476×256×12 | 18 MB |
+
+Used by the Workspace `raster` tab pixel-click handler (cycle 122):
+given any (row, col), the frontend reads `K` floats at the offset
+above and computes the topic-routed-soft prediction
+`P(L|d) = Σ_k θ_d[k] · P(L|k)` client-side (same helper as c120).
+
+The JSON metadata stub at `topic_to_data.<scene>.theta_grid` is
+shaped:
+
+```ts
+{
+  format: "binary_float32",
+  shape: [H, W, K],
+  dtype: "float32",
+  sentinel: "all_zero_vector",
+  byte_order: "little_endian",
+  path: "data/local/topic_to_data/<scene>_theta_grid.bin",  // legacy
+  served_path: "data/derived/topic_to_data/<scene>_theta_grid.bin"
+}
+```
+
+### 13.14e Segmentation Assignment Binaries (cycle 76, served in cycle 123)
+
+For every grouping method × labelled scene the pipeline writes a
+per-pixel segment-id sidecar:
+
+```
+GET /generated/groupings/<method>/<scene>/assignment.bin
+```
+
+with `method ∈ {felzenszwalb, slic_500, slic_2000, patch_7,
+patch_15, pixel}`. The sidecar is `(H, W)` little-endian `uint16`
+(or `uint32` when n_groups exceeds 65535, declared in the JSON
+metadata at `groupings/<method>/<scene>.json.assignment_format`).
+
+Used by the Workspace `raw` tab segmentation overlay panel (cycle
+123): the panel offers a method picker, fetches the corresponding
+assignment.bin, and renders it as a colored canvas raster with each
+segment-id mapped to a deterministic hue via a 32-bit Knuth hash so
+adjacent segments stay visually distinct.
+
+Per-scene sizes:
+
+| Scene | Felzenszwalb / SLIC / Patch | Pixel baseline |
+|---|---|---|
+| Indian Pines | 42 KB | 42 KB |
+| Salinas-A | 14 KB | 14 KB |
+| Salinas | 222 KB | 444 KB |
+| Pavia U | 415 KB | 830 KB |
+| KSC | 629 KB | 1.26 MB |
+| Botswana | 756 KB | 1.51 MB |
+
+Total: 36 (method × scene) assignment files mirrored from
+`data/local/groupings/` to `data/derived/groupings/` so the FastAPI
+static-file route can serve them without an additional endpoint
+declaration.
+
+The per-method JSON summary at
+`groupings/<method>/<scene>.json` already carried the assignment
+metadata (`assignment_format`, `assignment_dtype_max_id`,
+`spatial_shape`) since cycle 76; cycle 123 added `served_path` so the
+frontend can construct the canonical URL without scraping the wiki.
+
 ### 13.14b LDA K-Sweep (cycle 14, browsable in cycle 107)
 
 ```

@@ -895,6 +895,63 @@ explorer into a 27-tab analytical lab and closed every step of the
   `<script type="module" src="...">`, (4) the entry chunk (or
   any modulepreload chunk) contains a `cycle N` version marker.
   Closes the empty-body deploy blind-spot from cycles 99-101.
+- **c116 — Topic-pair distinguishing words panel** on `topics`
+  tab. Uses `TopicViews.topic_pair_log_odds` (typed in c112,
+  precomputed by `build_topic_views.py` since cycle 14). When a
+  primary topic A and a paired topic B are selected, renders two
+  side-by-side ranked lists: tokens most characteristic of A over
+  B (left) and B over A (right) with |log_odds| / max bars and
+  the numeric log-odds. Complements c103's 2nd-topic compare
+  overlay: c103 = "do A and B occupy the same pixels?" / c116 =
+  "what distinguishes A from B in spectral vocabulary?".
+- **c117 — LDA config + held-out perplexity badge** on `topics`
+  tab. Compact always-visible row above the intertopic map showing
+  `fit=sklearn.LatentDirichletAllocation online · α=0.45 · η=0.20 ·
+  max_iter=60 · seed=42 · samples/class=220 · held-out perplexity
+  124.715`. Reader can confirm the LDA hyperparameters without
+  inspecting `/api/topic-views/<scene>` in dev tools. A "more"
+  toggle expands an extra row with wordification +
+  quantization_scale.
+- **c119 — Top-N documents preview card** on `raster` tab. When a
+  topic is selected, the card lists the top-8 labelled-pixel
+  documents ranked by θ at that topic with (row, col) coordinate,
+  a normalised θ bar, and label colour swatch + name. Uses
+  `TopicToData.top_documents_per_topic` (typed in c112,
+  precomputed by `build_topic_to_data.py` since cycle 14).
+- **c120 — Client-side topic-routed-soft prediction**. For each
+  doc in the c119 list, the frontend now computes
+  `P(L|d) = Σ_k θ_d[k] · P(L|k)` using existing topic_to_data
+  fields, displays a Δ badge when the top-1 prediction disagrees
+  with the ground-truth label, and on row-click opens a panel
+  with the top-5 sorted predictions (★ on top-1, ● on ground
+  truth). No new API, no backend touch.
+- **c121 — Per-pixel theta sidecar.** `build_topic_to_data.py`
+  now writes a `(H, W, K)` float32 sidecar at
+  `data/derived/topic_to_data/<scene>_theta_grid.bin` (168 KB
+  Salinas-A to 18 MB Botswana; ~48 MB total). Sampled labelled
+  pixels carry their fitted θ vector; all other pixels carry an
+  all-zero sentinel vector. Required for c122 click-any-pixel.
+- **c122 — Click-any-pixel pixel-detail panel** on `raster` tab.
+  Lazy-fetches the c121 theta_grid sidecar via TanStack Query.
+  On pixel-click renders a PixelDetailCard showing: (row, col)
+  coordinates with dominant-topic chip, top-6 of θ as a ranked
+  horizontal bar chart (each topic chip clickable to isolate
+  that topic on the raster), top-3 topic-routed-soft prediction
+  (using the c120 helper), sum-check at the top right. Pixels
+  hitting the sentinel get a "No LDA fit at pixel (r, c)" message
+  instead. This is the per-pixel inference that web-app-spec.md
+  Step 7 asked for.
+- **c123 — Spatial segmentation overlay panel** on `raw` tab.
+  Closes web-app-spec.md Step 3 last partial. Picker offers
+  off / Felzenszwalb / SLIC-500 / SLIC-2000 / Patch-7 / Patch-15.
+  Backend layer mirrored 36 assignment binaries from
+  `data/local/groupings/` to `data/derived/groupings/` so the
+  FastAPI static-file route can serve them; frontend lazily
+  fetches the per-method JSON summary + assignment binary on
+  selection. Canvas raster renders each segment-id with a
+  deterministic hue from a 32-bit Knuth hash; side panel lists
+  n_groups, size quartiles, between/within variance ratio, ARI
+  vs ground-truth, NMI vs ground-truth.
 
 ## 14. The Rebuild Lineage
 

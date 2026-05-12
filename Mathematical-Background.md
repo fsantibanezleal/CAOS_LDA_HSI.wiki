@@ -847,7 +847,63 @@ log-odds panel cover the three main "compare two topics"
 questions: where do they overlap in label space, how close are
 they in spectral space, and which words distinguish them.
 
-## 25. References For This Page
+## 25. Topic-Routed-Soft Prediction Per Document (cycle 120, 122)
+
+The topic-routed-soft classifier surfaced at the dataset level
+since cycle 26 (`/api/topic-routed-classifier/<scene>`) decomposes
+into a simple per-doc inner product whenever the per-topic label
+distribution is already available. Cycle 120 added the per-doc
+view to the Workspace `raster` tab top-docs preview; cycle 122
+extended it to any clickable pixel via the c121 theta_grid sidecar.
+
+### 25.1 Formula
+
+For a document `d` with K-simplex topic mixture vector
+`θ_d ∈ Δ^{K-1}` and per-topic label distribution
+`P(L | t = k) ∈ Δ^{|L|-1}` (the JSON field
+`p_label_given_topic_dominant`):
+
+```
+P(L = l | d) = Σ_{k=0}^{K-1}  θ_d[k] · P(L = l | t = k)
+```
+
+This is the marginalisation of label over topic conditional on the
+document. It is the *soft* version of the classical topic-routed
+classifier: a hard router would pick `argmax_k θ_d[k]` and use the
+dominant topic's `P(L | t = argmax)` directly.
+
+### 25.2 Renormalisation
+
+In edge cases — labels for which every topic ships an exactly-zero
+posterior probability in the `topic_to_data` payload — the sum
+`Σ_l P(L = l | d)` may fall slightly below 1.0. The implementation
+explicitly renormalises:
+
+```
+P̃(L = l | d) = P(L = l | d) / Σ_{l'} P(L = l' | d)
+```
+
+so the rendered top-K predictions present clean per-cent values.
+
+### 25.3 Cost
+
+`O(K · |L|)` per document — well under 1 ms in JavaScript for K = 12
+and |L| ≤ 20. Both the top-docs (c120, K × ≤8 docs per topic) and
+the per-pixel handler (c122, K floats per click) recompute in place
+on each render rather than caching.
+
+### 25.4 Honest framing
+
+This is not the same prediction the offline-validated supervised
+benchmark uses for ARI / NMI / macro-F1 reporting (those go through
+the full `build_topic_routed_classifier` pipeline including the
+per-fold logistic regression on top of θ). The per-doc / per-pixel
+panel exposes the *components* of the soft routed classifier so
+the user can build intuition for what θ-routing predicts at a
+specific location — useful for inspection, not as a replacement for
+the cross-validated metric.
+
+## 26. References For This Page
 
 The original LDA paper, the variational Bayes online algorithm, the
 coherence proxies, and the PM-LDA reference are listed on the
