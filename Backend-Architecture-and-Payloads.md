@@ -115,6 +115,56 @@ deployable Python service.
 | `GET /healthz` | none | static | smoke check |
 | `GET /generated/...` | none | `data/derived/...` and `data/demo/...` | static delivery of preview PNGs and large JSONs |
 
+> The table above lists the **bootstrap** endpoints used by the
+> Overview / Databases / Methodology / Landing pages. The
+> Workspace and Benchmarks pages consume ~70 additional
+> per-scene endpoints registered in `app/routers/content.py`,
+> documented in §13 below. The full live surface after cycles
+> 14-108 is **~110 endpoints**, of which the smoke harness
+> exercises 109.
+
+## 5b. Workspace-Tab Endpoint Mapping
+
+Each Workspace tab consumes one or more per-scene endpoints. The
+authoritative wiring lives in `frontend/src/pages/Workspace.tsx`
+around lines 640-870 (one `useQuery` per tab); the table below
+mirrors that wiring so the wiki stays usable as a directory.
+
+| Tab (slug) | Endpoint(s) | Cycle introduced |
+|---|---|---|
+| `raw` | `/api/eda/per-scene/<scene>` + `/api/spectral-browser/<scene>` (false-colour samples) | 14 + 100 |
+| `browser` | `/api/spectral-browser/<scene>` (and `.bin` spectra) | 14 |
+| `topics` | `/api/topic-views/<scene>` | 14, extended c105 |
+| `topiclabel` | `/api/topic-to-data/<scene>` | 14, extended c104 |
+| `routed` | `/api/topic-routed-classifier/<scene>` | 14 |
+| `interpret` | `/api/interpretability/<scene>/{topic_cards,band_cards,document_cards}` | 74 |
+| `supertopics` | `/api/super-topics` | 90 |
+| `raster` | `/api/topic-to-data/<scene>` + `/generated/topic_to_data/<scene>_dominant_topic_map.bin` | 14, compare overlay c103 |
+| `embed3d` | `/api/topic-to-data/<scene>` (theta_embedding_pca_3d) | 14 |
+| `repfit` | `/api/representations/<rep>/<scene>` | 71 |
+| `compare3d` | `/api/representations/<rep>/<scene>` × N | 72 |
+| `recipes` | `/api/wordifications` + `/api/wordifications/<scene>/<recipe>/<scheme>/<q>` | **102** |
+| `spatial` | `/api/topic-spatial-continuous/<scene>` + `/api/topic-spatial-full/<scene>` + `/api/groupings/felzenszwalb/<scene>` | 76 + 89 |
+| `stability` | `/api/topic-stability/<scene>` (+ k_offset query) + `/api/classical-seed-stability/<scene>` | 34 + 39 |
+| `deep` | `/api/deep-seed-stability/<scene>` | 43 |
+| `anomaly` | `/api/topic-anomaly/<scene>` + `/api/deep-anomaly/<scene>` | 75 |
+| `neural` | `/api/neural-topic-comparison/<scene>` + `/api/neural-topic-seed-stability/<scene>` | 87 |
+| `gating` | `/api/embedded-baseline/<scene>` + `/api/topic-routed-deep-gate/<scene>` | 88 |
+| `unmixing` | `/api/endmember-baseline/<scene>` | 73 |
+| `llm` | `/api/llm-tea-leaves/<scene>` | 78 |
+| `probe` | `/api/linear-probe-panel/<scene>` | 78 |
+| `robust` | `/api/quantization-sensitivity/<scene>` + `/api/cross-scene-transfer` | 79 |
+| `qkexplore` | `/api/lda-sweep/<scene>` | **107** |
+| `agreement` | `/api/cross-method-agreement/<scene>` + `/api/narratives/<scene>` | 77 |
+| `applydoc` | `/api/topic-to-data/<scene>` + `/api/interpretability/<scene>/document_cards` + `/api/topic-views/<scene>` | **101** |
+| `usgs` | `/api/topic-to-usgs-v7/<scene>` | 35 |
+| `metrics` | `/api/rate-distortion-curve/<scene>` + `/api/mutual-information/<scene>` | 36 + 48 |
+
+Cycles 100..108 added 3 new tabs (`recipes`, `applydoc`, `qkexplore`)
+plus in-tab affordances on `raw`, `topics`, `topiclabel`, `raster`.
+The endpoints serving the new tabs are documented in §13.14a
+(wordifications) and §13.14b (lda-sweep).
+
 ## 6. Pydantic Models
 
 `app/models/schemas.py` is the single source of truth for every API
@@ -142,7 +192,8 @@ Highlights:
 - `InteractiveSubset`, `InteractiveSubsetsPayload` for the public
   subset registry
 
-The frontend mirrors every model in `frontend/src/lib/api.ts`.
+The frontend mirrors every model in `frontend/src/api/client.ts`
+(the typed `request<T>` wrapper + per-endpoint methods on `api`).
 
 ## 7. Service Layer
 
@@ -642,9 +693,92 @@ The four `/api/bayesian-comparison/*` task types are:
   result: `raw > θ > {pca_8, cae_1d_8, beta_vae_8}` at HDI94 +
   pairwise dominance levels.
 
+### 13.14a Wordifications (cycle 14, browsable in cycle 102)
+
+```
+GET /api/wordifications                               → index of all configs
+GET /api/wordifications/{scene}/{recipe}/{scheme}/{q} → per-config payload
+```
+
+The corpus pipeline writes one JSON per
+`(scene, recipe, scheme, Q)` tuple under
+`data/derived/wordifications/`. The index endpoint enumerates the
+available files; the per-config endpoint returns the corpus
+statistics for one combination. Used by the Workspace `recipes`
+tab to render the V1..V12 × {U, Q, L} × {8, 16, 32} availability
+grid and per-config detail card.
+
+**Index payload** (`WordificationsIndex` in `frontend/src/api/client.ts`):
+
+```ts
+{
+  count: number,
+  items: Array<{
+    id: string,    // "<scene>_<recipe>_<scheme>_Q<q>"
+    path: string,  // "/generated/wordifications/<id>.json"
+    bytes: number,
+  }>
+}
+```
+
+**Per-config payload** (`WordificationPayload`):
+
+```
+scene_id, recipe, scheme, Q,                  // identification
+B, D, V_full, V_actual,                       // corpus dimensions
+doc_length_distribution: { mean, std, min, p25, p50, p75, max },
+zero_token_doc_rate?,                         // optional
+corpus_marginal_entropy_bits?,                // optional
+top_tokens_by_count?: [{ token, count, p_global }, ...],
+wavelengths_nm_first_last?, local_doc_term_path?, generated_at?, builder_version?
+```
+
+**Honest caveat**: only the canonical (`V1`, `uniform`, `Q=8`)
+tuple has a fitted topic model behind it. The other 107 tuples
+expose corpus-level statistics so the user can reason about
+vocabulary granularity / sparsity / entropy, but the per-tuple
+topic model is not refit on demand (that would require minutes of
+server compute per click). This caveat is surfaced in the
+Workspace `recipes` tab copy.
+
+### 13.14b LDA K-Sweep (cycle 14, browsable in cycle 107)
+
+```
+GET /api/lda-sweep/{scene}
+```
+
+Precomputed K-sweep over the canonical (V1 / uniform / Q=8)
+corpus on the 6 labelled scenes. Used by the Workspace
+`qkexplore` tab to render the perplexity / topic-diversity /
+matched-cosine curves over `K ∈ {4, 6, 8, 10, 12, 16}` with
+canonical K=12 highlighted.
+
+**Payload** (`LdaSweep` in `frontend/src/api/client.ts`):
+
+```
+scene_id, K_grid, seeds, samples_per_class, wordification,
+quantization_scale, train_fraction,
+grid: Array<{
+  K, n_seeds,
+  perplexity_test_mean, perplexity_test_std,
+  npmi_mean?,                                  // null when NPMI builder skipped
+  topic_diversity_mean,
+  matched_cosine_mean?, matched_cosine_min?,
+  per_seed?: Array<{ seed, perplexity_train, perplexity_test, npmi, topic_diversity }>,
+}>,
+recommended_K?, recommendation_method?,
+generated_at?, builder_version?
+```
+
+**Honest caveat**: live refit of LDA at user-selected K is not
+supported. Each (Q, K) combination would require ~minutes of
+server compute. The Workspace `qkexplore` tab presents the
+offline-precomputed sweep results, which is enough to support
+model-selection reasoning.
+
 ## 14. Total Endpoint Surface
 
-After cycles 14-63 the public API exposes **~104 endpoints**
+After cycles 14-108 the public API exposes **~110 endpoints**
 across:
 
 - 6 labelled scenes × ~17 per-scene endpoints ≈ 102 cells (adds
@@ -653,12 +787,27 @@ across:
   `/api/neural-topic-seed-stability/{scene}`)
 - 5 HIDSAG subsets × ~6 per-subset endpoints ≈ 30 cells
 - ~12 cross-scene / cross-method / index endpoints (including
-  cycle-54 `/api/bayesian-comparison/classification-labelled-deep`)
+  cycle-54 `/api/bayesian-comparison/classification-labelled-deep`,
+  cycle-102 `/api/wordifications` index)
+- 1 K-sweep endpoint per labelled scene (cycle 107)
 
 The smoke harness (`scripts/smoke.sh`, `scripts/smoke.ps1`)
-asserts HTTP 200 on **87/87** of the most-used endpoints in <10
-seconds; runs as part of every `deploy/update.sh`. Since cycle 14
-(2026-05-04) the smoke count has grown:
+asserts HTTP 200 on **109/109** of the most-used endpoints in
+<10 seconds; runs as part of every `deploy/update.sh`. **Cycle 108**
+added four SPA-shell content assertions on top of the path loop:
+
+1. GET `/` body length ≥ 500 chars (catches empty / missing dist)
+2. Body contains `<div id="root"` (catches non-React shell)
+3. Body contains `<script type="module" src="...">` (catches missing build)
+4. GET the entry chunk (or any modulepreload chunk) and verify
+   it contains a `cycle N` version marker (catches stale bundle,
+   cache issues, version.ts dropped from inclusion)
+
+These four assertions close the empty-body deploy class that
+escaped in cycles 99-101 (xstate matching bug shipped with the
+old smoke harness returning 84/84 green).
+
+Since cycle 14 (2026-05-04) the smoke count has grown:
 
 | Cycle | Count | Endpoint added |
 |---|---|---|
@@ -671,6 +820,9 @@ seconds; runs as part of every `deploy/update.sh`. Since cycle 14
 | 54 | 85 | (Bayesian deep posterior — task_type extension, no new path) |
 | 61 | 86 | neural-topic-comparison |
 | 63 | 87 | neural-topic-seed-stability |
+| 102 | 98 | + 10 wordification configs + index endpoint |
+| 107 | 99 | + 1 wordification (V8/uniform/Q=8) for the recipes tab smoke |
+| 108 | 109 | added remaining wordification combos referenced by `recipes` tab + entry-chunk content check |
 
 ## 14.1 GPU performance characteristics (cycle 59)
 
