@@ -1,12 +1,19 @@
 # Web App Workflow and GUI
 
-This page documents the **accepted design** of the public web app:
-its information architecture, the navigation flow, the per-tab
-contract, and the component split that the rebuild is targeting.
+This page documents the public web app: its information architecture,
+the navigation flow, the per-tab contract, and the component split.
 
-It is the design baseline. The implementation is being rebuilt in
-parallel; until that rebuild lands, the live deployment serves a
-technical checkpoint that does **not** reflect this design.
+**The rebuild has landed.** The live deployment at
+[lda-hsi.fasl-work.com](https://lda-hsi.fasl-work.com) reflects the
+design described below. Cycles 11..108 progressively rebuilt every
+top-level surface and every Workspace tab. The current state is
+documented end-to-end in §13. The original "accepted design" was a
+six-step linear flow; the shipped implementation collapses Data and
+Corpus into a 4-step picker (Family → Subset → Representation →
+Explore) and then offers **27 tabs grouped into 4 categories**
+(Raw data · Topic model · Spatial geometry · Diagnostics) inside the
+Explore step. Topic exploration, comparison, inference, and
+validation all live as tabs under Explore.
 
 ## 1. What The App Is Not
 
@@ -324,7 +331,7 @@ The frontend Zustand store holds **only**:
 - selected dataset / sample / topic IDs
 - transient UI state (open inspector, hover state)
 
-Heavy data lives in typed payload loaders under `frontend/src/lib/api.ts`,
+Heavy data lives in typed payload loaders under `frontend/src/api/client.ts`,
 fetched on tab transitions and cached for the session.
 
 ## 11. Component Split (Targeted Rebuild)
@@ -399,11 +406,37 @@ Hetzner VPS via `deploy/update.sh`. Current state:
   language switcher offers EN ⇄ ES
 - **Pages live**: Overview · Methodology (Theory · Representations
   · Pipeline · Application) · Databases · Workspace · Benchmarks
-- **Workspace steps live**: family picker · subset picker ·
-  representation picker · explore raw · LDAvis topics · topic-vs-
-  label heatmap · routed ranking · spatial map · 3D embedding ·
-  spectral browser · stability · **deep latents (cycle 43)** · USGS
-  library · reconstruction + MI
+- **Workspace surfaces live**: a 4-stage picker (Family → Subset →
+  Representation → Explore) followed by a 27-tab Explore step
+  grouped into 4 categories:
+  - **Raw data** (4 tabs) — `raw` (class distribution + spectral
+    envelopes + false-colour band picker with 4 presets, c100),
+    `browser` (8000-line spectral browser canvas),
+    `routed` (topic-routed classifier ranking)
+  - **Topic model** (7 tabs) — `topics` (LDAvis intertopic +
+    spectral profiles + topic↔topic similarity graph with threshold
+    slider, c105), `topiclabel` (P(label|topic) heatmap +
+    P(topic|label) inverse toggle, c104; docs-per-topic; KL),
+    `raster` (dominant-topic map + 2nd-topic compare overlay +
+    Pairwise overlap card, c103), `embed3d` (θ-PCA 3D),
+    `repfit` (representation-fit 3D), `compare3d` (multi-method 3D
+    comparator), `recipes` (V1..V12 × scheme × Q corpus-construction
+    explorer, c102)
+  - **Spatial geometry** (3 tabs) — `spatial` (Moran's I + Geary's
+    C + Felzenszwalb groupings + full-pixel refit card),
+    `agreement` (8×8 ARI/NMI/V cross-method matrix + narratives),
+    `supertopics` (cross-scene hierarchical clustering at
+    K_super ∈ {4,6,8,10,12})
+  - **Diagnostics** (13 tabs) — `interpret`, `applydoc` (c101 —
+    Apply-to-document drill-in: DocPicker + DocDetailPanel +
+    PerTopicLabelBars), `anomaly`, `neural`, `gating`, `llm`,
+    `probe`, `robust` (Q-sensitivity + cross-scene transfer),
+    `qkexplore` (c107 — K-sweep over K ∈ {4,6,8,10,12,16} with
+    perplexity / topic-diversity / matched-cosine curves),
+    `stability` (9-method seed-stability ladder, K-sensitivity,
+    per-topic matched cosine), `deep` (deep-latents seed grid),
+    `unmixing` (NFINDR + ATGP endmembers), `usgs` (top-N USGS
+    library matches per topic), `metrics` (rate-distortion + MI)
 - **Workspace stability tab** (cycle 39+47): 9-method stability
   ladder (LDA + 4 deep + 4 classical, color-coded by family) +
   N=7/N=15 toggle + per-method seed-pair matrix view +
@@ -460,8 +493,14 @@ Hetzner VPS via `deploy/update.sh`. Current state:
     the **coherence-vs-discriminability tradeoff**:
     ProdLDA wins c_v 6/6 yet loses ARI 6/6 to ETM under variance
     estimation; LDA wins ARI 4/6 but loses c_v 0/6
-- **Smoke harness**: 87/87 GET endpoints return 200; runs as part
-  of every deploy
+- **Smoke harness** (`scripts/smoke.{sh,ps1}`): 109 GET endpoints
+  return 200, **plus** four content assertions on the SPA shell
+  added in cycle 108: body length ≥ 500 chars; body contains
+  `<div id="root"`; body contains `<script type="module"
+  src="...">`; the entry chunk (or any modulepreload chunk)
+  contains a `cycle N` version marker. The content assertions
+  close the empty-body deploy class that escaped in cycles 99-101
+  (xstate matching bug shipped to prod with smoke 84/84 green).
 - **systemd unit**: `fasl-lda-hsi.service`, RSS ~60 MB
 - **Deploy cadence**: every cycle's PR `develop → main` triggers a
   manual `bash deploy/update.sh` over SSH
@@ -756,6 +795,107 @@ of new builder code (cycles 51–63), all served behind the same
 read-only FastAPI endpoint pattern documented in
 [Backend Architecture and Payloads §13](Backend-Architecture-and-Payloads).
 
+## 13.2 Cycles 64-108 — Workspace expansion + Step-3..8 closure
+
+Between cycles 64 and 108 the Workspace grew from a 14-surface
+explorer into a 27-tab analytical lab and closed every step of the
+`web-app-spec.md` flow. Highlights:
+
+- **c64-79 — Workspace becomes a 16-tab lab.** HIDSAG Explorer
+  (c70); representation picker → RepresentationFitTab driven by
+  `/api/representations/{rep}/{scene}` (c71); version banner in
+  footer via `lib/version.ts` (c71b); Unmixing (c73); Interpretability
+  cards (c74); Anomaly (c75); Spatial (c76); Cross-method agreement
+  (c77); LLM tea-leaves + Linear probe (c78); Robustness with
+  quantization + transfer (c79); multi-method 3D comparator (c72).
+- **c80-86 — EN-default language + Methodology rewrites + 14
+  cycles ES→EN sweep** across Workspace, Benchmarks, Databases,
+  Overview and the three Methodology pages.
+- **c87-90 — Neural topic comparison N=5 multi-seed** (c87),
+  Gating (c88), SpatialFullCard with full-pixel refit (c89), Super-
+  topics with cross-scene clustering K_super ∈ {4,6,8,10,12} (c90).
+- **c91-96 — Cross-tab `selectedTopic` shared state.** Topic
+  selection now persists across every topic-aware tab (c91);
+  TopicContextStrip with quick-jump buttons (c92); URL-shareable
+  state `?family=&subset=&rep=&tab=&topic=` (c93); sticky tab nav
+  (c94); coloured family headers in the rep picker (c95); TabFooter
+  with wiki + source links per tab (c96).
+- **c97-99 — Keyboard-first analytical lab.** SceneQuickSwitch
+  chip bar at top of Explore (c97); Esc / `[` / `]` keyboard
+  shortcuts (c98); floating `?` help overlay (c99).
+- **c100 — FalseColorBandPicker** in Step 4 raw tab (3 R/G/B
+  sliders + 4 presets: True colour 660/550/450, Vegetation NIR
+  800/660/550, SWIR mineral 2200/1650/660, Water absorption
+  1400/1900/2200). Renders 8000 stratified samples as 1×1 SVG
+  rects coloured by per-channel normalised RGB.
+- **c101 — ApplyToDocumentTab** (new `applydoc` tab) closes Step 7
+  of the spec entirely. Uses `interpretabilityDocumentCards`
+  (120 sample docs with `theta_full[K]`, dominant topic, label_id,
+  label_name). `useMemoMarginal` averages θ → scene marginal θ̄.
+  DocPicker filters by topic / label with sortable table;
+  DocDetailPanel shows 4 stat tiles + ranked θ vs marginal ratio
+  (green ≥2×, red ≤0.5×) + top-words + PerTopicLabelBars
+  visualising P(label | dominant_topic) with the doc's own label
+  starred.
+- **c102 — RecipesTab** (new `recipes` tab) closes Step 4
+  corpus-construction. 3 axis pickers (recipe V1..V12, scheme
+  ∈ {uniform, quantile, lloyd_max}, Q ∈ {8, 16, 32}) with
+  availability chips; on combo select queries
+  `/api/wordifications/{scene}/{recipe}/{scheme}/{q}` and renders
+  D / B / V_full / V_actual / corpus entropy / doc-length
+  distribution / top-10 tokens with `p_global`. Honest disclaimer:
+  topic-models are precomputed only for canonical V1/uniform/Q=8.
+- **c103 — 2nd-topic compare overlay** on Step 5 dominant-topic
+  raster. New "Compare with" chip-row + optional `compareTopic`
+  prop in `DominantTopicRaster`; pixels matching either primary or
+  compare topic stay at full alpha, others dim. Pairwise overlap
+  card shows |A| dominant count + %, |B| dominant count + %, and
+  4-neighbor adjacency count proxying spatial confusability.
+- **c104 — P(topic | label) inverse heatmap toggle** on Step 6.
+  Forward/inverse direction toggle; inverse computes
+  `P(t|L) = N_t · P(L|t) / Σ_t' N_t' · P(L|t')` client-side from
+  the already-loaded `topic_to_data` (no new API). Labels on rows,
+  topics on columns; same colour scale; click column = select
+  topic.
+- **c105 — Topic↔topic similarity graph overlay** on Step 6
+  topics tab. Nodes positioned at the existing JS-MDS 2D
+  coordinates; edges drawn between every (i, j) with cosine
+  similarity = 1 − `topic_distance_cosine[i][j]` ≥ threshold
+  (slider 0.30 → 0.95, default 0.70); edge width ∝ similarity,
+  node area ∝ prevalence; side panel lists top-6 most-similar
+  pairs with numeric similarity. Honest framing: the MDS coords
+  *are* the force-directed layout; what is new is the explicit
+  edge overlay and threshold control.
+- **c106 — Per-recipe V1..V12 SVG schematics** in
+  Methodology > Representations (new
+  `frontend/src/components/methodology/RecipeSchematics.tsx`).
+  Twelve ~130×78 px illustrations + captions sketching each
+  recipe's tokenisation concept (histogram bars for V1, single
+  capsule for V2, long token vector for V3, derivative wave for
+  V4, curvature wave for V5, wavelet basis for V6, three valleys
+  for V7, weighted basis spectra for V8, spatial segments for V9,
+  grouped band rectangles for V10, spectrum → centroid for V11,
+  GMM ellipses for V12).
+- **c107 — K-sweep model-selection explorer** (new `qkexplore`
+  tab) closes Step 8 to the extent the backend permits. Three
+  SVG curves over `/api/lda-sweep/<scene>` for
+  K ∈ {4, 6, 8, 10, 12, 16}: perplexity test mean ± std envelope;
+  topic diversity (fraction of unique top-words across topics);
+  matched cosine (seed-to-seed). Canonical K=12 highlighted with
+  larger marker + accent-soft row in the per-K detail table.
+  Honest copy: live refit per (Q, K) combo is not supported
+  because it would require minutes of server compute; the tab
+  exposes the offline-precomputed sweep, which is enough to
+  support model-selection reasoning. Q sensitivity stays in the
+  existing `robust` tab and is cross-linked.
+- **c108 — Smoke harness SPA-shell + bundle assertions** in
+  `scripts/smoke.{sh,ps1}`. After the 109-path status-code loop
+  the harness now verifies: (1) `/` body length ≥ 500 chars,
+  (2) body contains `<div id="root"`, (3) body contains
+  `<script type="module" src="...">`, (4) the entry chunk (or
+  any modulepreload chunk) contains a `cycle N` version marker.
+  Closes the empty-body deploy blind-spot from cycles 99-101.
+
 ## 14. The Rebuild Lineage
 
 The current frontend is a complete rewrite (cycle 11+) of the
@@ -779,6 +919,20 @@ original Workspace, which had been flagged as "magazine-style" and
 | 61 (neural topic) | #231 | NeuralTopicComparisonSection — head-to-head LDA / ProdLDA / ETM ARI |
 | 62 (coherence) | #234 | NeuralTopicComparisonSection extended with c_v + tradeoff commentary |
 | 63 (multi-seed) | #237 | NeuralTopicComparisonSection extended with mean ± std for ProdLDA + ETM |
+| 70-79 (16-tab lab) | #257-#287 | HIDSAG / RepresentationFit / Unmixing / Interpret / Anomaly / Spatial / Agreement / LLM / Probe / Robustness / multi-method 3D |
+| 80-86 (EN default) | #289-#307 | EN-default i18n sweep + Methodology Theory/Representations/Pipeline/Application rewrites |
+| 87-90 (multi-seed + super-topics) | #309-#319 | Neural N=5 / Gating / SpatialFullCard / Super-topics |
+| 91-96 (UX shareable) | #321-#333 | Cross-tab topic state / TopicContextStrip / URL state / sticky nav / coloured family headers / TabFooter |
+| 97-99 (keyboard-first) | #335-#341 | SceneQuickSwitch / Esc-`[`-`]` shortcuts / `?` help overlay |
+| 100 (false-color) | #345 | FalseColorBandPicker on Step 4 raw + 4 presets |
+| 101 (apply-to-doc) | #348 | ApplyToDocumentTab + DocPicker + DocDetailPanel + PerTopicLabelBars — Step 7 closed |
+| 102 (recipes) | #354 | RecipesTab — V1..V12 × scheme × Q corpus-construction explorer |
+| 103 (compare overlay) | #357 | 2nd-topic compare overlay + Pairwise overlap card on Step 5 |
+| 104 (inverse heatmap) | #360 | P(topic\|label) inverse toggle on Step 6 topic-label tab |
+| 105 (topic graph) | #363 | TopicGraph similarity overlay + threshold slider on Step 6 topics tab |
+| 106 (recipe schematics) | #366 | 12 SVG schematics in Methodology > Representations |
+| 107 (K-sweep) | #369 | QKExploreTab — `/api/lda-sweep` browse-only model-selection |
+| 108 (smoke shell) | #372 | smoke harness adds SPA shell + entry-chunk content assertions |
 
 Every step ships with an issue, a task branch, a PR to develop,
 a PR develop→main when deploy-worthy, and a smoke pass before
