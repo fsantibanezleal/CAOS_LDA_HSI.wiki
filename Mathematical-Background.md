@@ -761,7 +761,93 @@ inequality holds. Values `\ge 0.95` are reported as decisive
 (see [Bayesian Method Comparison §2.5](Bayesian-Method-Comparison)
 for the cycle-54 worked example).
 
-## 23. References For This Page
+## 23. Bayes Inversion · P(topic | label) From P(label | topic)
+
+Cycle 104 added the inverse heatmap on the Workspace `topiclabel`
+tab. It is computed **client-side** from the existing
+`topic_to_data` payload — no new builder, no new API — using a
+single application of Bayes' rule:
+
+```
+P(topic = k | label = l)
+    = P(label = l | topic = k) · P(topic = k)  /  P(label = l)
+    = N_k · P(L = l | k)
+      / Σ_{k'} [ N_{k'} · P(L = l | k') ]
+```
+
+where:
+
+- `P(L = l | k)` is `p_label_given_topic_dominant[k][l].p`,
+  already in the JSON (the forward direction)
+- `N_k = docs_per_topic_dominant[k]` is the canonical count
+  estimate of `P(k)` up to a constant — also already in the JSON
+
+The denominator `P(L = l)` is `Σ_{k'} N_{k'} · P(L = l | k')` and
+cancels the unknown constants so the result is a proper
+probability per label row (rows sum to 1 when at least one topic
+has non-zero mass on that label).
+
+**Why client-side.** The whole topic-to-data payload is loaded
+by the `topiclabel` tab as the user opens it; recomputing the
+K × n_classes inverse matrix with a `useMemo` block costs <1 ms
+in the browser even on a phone. Adding a backend endpoint would
+have introduced a network round-trip and an artifact that has to
+be kept in sync with the forward direction. Both directions of
+the joint distribution are now toggle-able from a single shared
+computation. See the inline implementation in
+`frontend/src/pages/Workspace.tsx` (TopicLabelTab).
+
+## 24. Topic-Topic Cosine Similarity And The Threshold-Edge Graph
+
+Cycle 105 added the topic↔topic similarity graph overlay on the
+Workspace `topics` tab. The graph uses two precomputed
+quantities from `topic_views.json`:
+
+1. **Node positions** = `topic_intertopic_2d_js`, the classical
+   MDS (`sklearn.manifold.MDS`) of the K × K
+   Jensen-Shannon-distance matrix between `phi_k`. JS distance
+   is the metric the LDAvis convention uses for the intertopic
+   map, and the MDS embedding is bounded in [0, 1] · K-dependent
+   units (rescaled to the SVG viewport in the React component).
+2. **Edge weights** = derived from `topic_distance_cosine`, the
+   K × K cosine-distance matrix on the L2-normalised topic
+   spectra. The frontend converts each pair (i, j) to a
+   similarity `s_{ij} = 1 − d_{ij}^{cos}` clamped to [0, 1].
+
+The user controls a threshold `tau` ∈ [0.30, 0.95] (default 0.70)
+via a slider. An edge between (i, j) is drawn iff
+`s_{ij} ≥ tau`, with edge thickness encoding `s_{ij}^2` and edge
+opacity boosted when either i or j is the currently-selected
+topic.
+
+**Honest framing.** The MDS coordinates already are a faithful
+2D embedding of the topic relationships (under the JS metric).
+What cycle 105 added is not "a new force-directed layout" but
+the **explicit edge overlay and threshold control**, which lets
+the reader ask "which pairs are similar enough to confuse?"
+without having to read off precise positions in the cloud. The
+co-installed top-6-pairs side panel lists the highest-similarity
+pairs numerically — a tabular companion to the visual graph.
+
+**Empirical typical regime** on Indian Pines and Salinas at
+K = 12: max pairwise similarity is in the 0.85–0.92 range
+between topics covering closely-related land covers (e.g.
+*Corn-mintill* vs *Corn-notill*); the median is around
+0.45–0.55; the bottom decile sits near 0.20. The default
+threshold of 0.70 draws roughly 5–10 edges out of
+K·(K−1)/2 = 66 possible pairs — the sweet spot for legibility.
+
+The complementary "what distinguishes A from B?" view is
+unlocked by `topic_pair_log_odds` (cycle 116 surface):
+`l_{ij}(w) = log(P(w | k_i) / P(w | k_j))` ranked descending
+gives the tokens most characteristic of topic i over topic j.
+Together, §23 (Bayes inversion at the label level), §24 (cosine
+similarity graph at the topic level), and the cycle-116
+log-odds panel cover the three main "compare two topics"
+questions: where do they overlap in label space, how close are
+they in spectral space, and which words distinguish them.
+
+## 25. References For This Page
 
 The original LDA paper, the variational Bayes online algorithm, the
 coherence proxies, and the PM-LDA reference are listed on the

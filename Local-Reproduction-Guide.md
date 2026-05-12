@@ -159,9 +159,50 @@ After `dev` or `preview` are running, verify the API surface:
 .\scripts\local.ps1 smoke
 ```
 
-The smoke script hits the canonical endpoints and the canonical static
-assets, asserting `200`. Failure means a payload is missing — usually
-because a derived script has not been run yet.
+The smoke script hits the canonical endpoints and the canonical
+static assets, asserting `200`. Failure means a payload is missing —
+usually because a derived script has not been run yet.
+
+**Cycle 108 contract** (added 2026-05-12). The smoke harness now
+runs two layers of assertions, both of which must pass for a
+deploy to be considered green:
+
+1. **Status loop**: GET every path in the `paths=(...)` list
+   (currently 109 paths) and assert each returns a 2xx response.
+   This is the layer the harness has had since cycle 14.
+2. **SPA shell content loop**: four targeted assertions on the
+   served HTML + entry chunk:
+   - GET `/` body length ≥ 500 chars (catches an empty / missing
+     `frontend/dist`)
+   - body contains `<div id="root"` (catches a non-React shell)
+   - body contains `<script type="module" src="..."`> (catches a
+     missing build artefact)
+   - GET the entry chunk (or, if not found there, any
+     modulepreload chunk listed in the shell) and assert it
+     contains a `cycle N` version marker baked in by Vite
+
+These four extra checks close the empty-body deploy class that
+escaped in cycles 99-101 (xstate matching bug shipped to
+production while the harness reported the old 84/84 GET endpoints
+green). The harness exits with code 1 on any failure and prints
+the offending URL.
+
+The bash and PowerShell implementations are kept in sync:
+
+```bash
+bash scripts/smoke.sh http://127.0.0.1:8105
+```
+
+```powershell
+.\scripts\smoke.ps1 -BaseUrl http://127.0.0.1:8105
+```
+
+Expected final line on success:
+
+```
+OK shell 1611B + entry bundle 85237B at http://127.0.0.1:8105/assets/index-XXXX.js (version marker in entry)
+Smoke checks passed for http://127.0.0.1:8105
+```
 
 ## 8. Running The Synthetic Demo Only
 
