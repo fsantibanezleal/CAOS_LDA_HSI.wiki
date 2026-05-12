@@ -294,7 +294,18 @@ documents. They are the historical baseline of the project.
 </svg>
 ```
 
-### 5.1 Recipe V1 — Wavelength-As-Word, Sum Of Quantised Intensities
+### 5.1 Recipe V1 — Band-Frequency (Wavelength-As-Word, Sum Of Quantised Intensities)
+
+**Alias note.** This recipe is referred to in code, builder
+docstrings (`data-pipeline/build_wordifications.py`), the
+methodology page (`MethodologyRepresentations`), the recipe
+schematic captions (`frontend/src/components/methodology/RecipeSchematics.tsx`)
+and the i18n strings (`frontend/src/i18n/locales/en/pages.json`)
+as **band-frequency** — short for "band as word, frequency =
+intensity sum". The longer name **Wavelength-As-Word** is the
+paper-aligned form used in this wiki and in the A39 reference.
+Both names refer to the same recipe; treat them as synonyms.
+
 
 ```
 word(w_l) = wavelength index l ∈ {1, …, L}
