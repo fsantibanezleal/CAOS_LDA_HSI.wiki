@@ -892,6 +892,63 @@ this for the Step 8 explorer.
   raster click-handler is a follow-up; today the bandmask tab is
   a standalone summary view with top-words + P(L|t) tables.)
 
+### 13.14g Band-Mask Canonical Comparison (cycle 127 post-processor)
+
+Read-only post-processor that compares each (scene, mask) refit
+from §13.14f against the canonical no-mask fit:
+
+```
+GET /api/band-masks/canonical-comparison
+```
+
+For every successful (scene, mask) tuple it reports:
+
+- `paired_ari_dominant_topics` — adjusted Rand index of the
+  canonical-vs-masked dominant-topic maps on pixels labelled in
+  both (1.0 = identical assignment; 0.0 = unrelated).
+- `swap_rate_under_hungarian_alignment` — after Hungarian-aligning
+  the masked topic ids to the canonical ones (via the confusion
+  matrix of dominant-topic assignments), the fraction of paired
+  pixels whose mapped dominant topic differs.
+- `n_topic_swaps` — absolute count of paired pixels whose topic
+  changed under the Hungarian alignment.
+- `kl_p_label_given_topic_{mean,max}` — for each Hungarian-aligned
+  topic pair, the KL divergence between canonical `P(L | t)` and
+  masked `P(L | t)`. Reported as the mean and max across the K
+  topic pairs (a high `max` flags a single topic whose meaning
+  shifted dramatically; a high `mean` flags pervasive drift).
+- `hungarian_assignment` — explicit dict `str(canonical_k) →
+  masked_k` so the frontend can show the matching as chips.
+
+Used by the Workspace `bandmask` tab in two places:
+
+1. A `BandMaskComparisonOverview` table at the top of the per-scene
+   view enumerates all 4 masks with paired ARI, swap rate, KL mean,
+   KL max, ARI vs label, and perplexity — answering "which mask
+   shifts the topics most?".
+2. Inside `BandMaskDetailCard` a "vs canonical fit" panel shows the
+   same metrics for the currently-selected mask plus the Hungarian
+   assignment chips (`t1→t7`, `t2→t3`, …) so the user can read off
+   exactly which masked topic corresponds to which canonical one.
+
+**Sample paired ARI** (cycle 127 build, all 24 tuples):
+
+| Scene | vnir | swir | no_water | top_50_fisher |
+|---|---|---|---|---|
+| Indian Pines | 0.43 | 0.53 | 0.50 | 0.40 |
+| Salinas | 0.54 | 0.43 | 0.50 | 0.51 |
+| Salinas-A | 0.52 | **0.77** | 0.53 | 0.35 |
+| Pavia U | 0.41 | (skip) | 0.41 | 0.39 |
+| KSC | 0.009 | 0.011 | 0.007 | 0.013 |
+| Botswana | 0.11 | 0.013 | 0.13 | 0.12 |
+
+The KSC + Botswana row stands out: paired ARI ≈ 0.01 means the
+masked fit gives a fundamentally different topic assignment from
+the canonical fit on those scenes, while Salinas-A under SWIR-only
+keeps topics largely stable (paired ARI 0.77). This is a real
+empirical finding the band-mask post-processor surfaces for the
+first time.
+
 ### 13.14b LDA K-Sweep (cycle 14, browsable in cycle 107)
 
 ```

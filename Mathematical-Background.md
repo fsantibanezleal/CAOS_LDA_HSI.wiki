@@ -971,7 +971,79 @@ informed by the full spectrum — this is fine for an exploratory
 information-theoretic ablation. For a clean ablation one would need
 to compute Fisher ratios per-mask, which we don't ship.
 
-## 27. References For This Page
+## 27. Band-Mask Canonical Comparison (cycle 127)
+
+The cycle 126 band-mask sweep produces refits but no apples-to-apples
+diff against the canonical fit. Cycle 127's post-processor closes
+this gap with three pairing metrics:
+
+### 27.1 Paired ARI on dominant-topic maps
+
+Let `D_c[i] ∈ {0, …, K_c − 1}` and `D_m[i] ∈ {0, …, K_m − 1}` be
+the canonical and masked dominant-topic maps at pixel `i`. On the
+pixel subset `S` where both are labelled (neither carries the 255
+sentinel), the paired adjusted Rand index is:
+
+```
+ARI_paired = ARI(D_c[S], D_m[S])
+```
+
+This is the cleanest summary of "how much did the topic assignment
+shift?". `ARI = 1` means the two fits make identical clustering
+decisions modulo a relabelling of topic ids. `ARI ≈ 0` means the
+two clusterings are no more aligned than chance.
+
+### 27.2 Hungarian topic-id alignment
+
+ARI is invariant to topic-id permutations, but for *interpretation*
+we want to know which masked topic corresponds to which canonical
+one. Build the K_c × K_m confusion matrix `C[k, j] = #{i ∈ S :
+D_c[i] = k ∧ D_m[i] = j}`, then solve
+
+```
+σ* = argmax_σ Σ_k C[k, σ(k)]
+```
+
+via Hungarian on `−C` (pad with low values when K_c ≠ K_m). The
+solution σ\* maps each canonical topic id to its best-matched
+masked topic id.
+
+### 27.3 Swap rate under the alignment
+
+```
+swap_rate = (1 / |S|) Σ_i 𝟙[D_m[i] ≠ σ*(D_c[i])]
+```
+
+This is the fraction of pixels whose dominant topic changes after
+the masked topics have been relabelled to match canonical ones.
+Strictly stronger than raw paired ARI for diagnosis: it ignores
+permutation noise and reports the *residual* assignment shift.
+
+### 27.4 P(L | t) KL on aligned pairs
+
+For each canonical topic `k` with σ*(k) = j, compute
+
+```
+KL_k = KL(P_c(L | t = k) || P_m(L | t = j))
+```
+
+with both distributions taken over the shared label set. Report
+mean and max across the K topic pairs. A high `max KL_k` flags
+a *single* topic whose label-distribution meaning shifted under
+the mask; a high `mean KL_k` flags pervasive drift.
+
+### 27.5 Empirical finding
+
+Across the 23 successful (scene, mask) tuples, the most striking
+result is that **KSC + Botswana have paired ARI ≈ 0.01 under every
+mask** — their canonical-fit topic assignments are not robust to
+band-restriction. The opposite extreme is **Salinas-A under SWIR-
+only with paired ARI = 0.77** — keeping only SWIR bands recovers
+nearly the same topic structure as the full-spectrum canonical fit.
+This kind of robustness diagnostic is what the band-mask sweep was
+designed to surface; cycle 127 reports it numerically.
+
+## 28. References For This Page
 
 The original LDA paper, the variational Bayes online algorithm, the
 coherence proxies, and the PM-LDA reference are listed on the

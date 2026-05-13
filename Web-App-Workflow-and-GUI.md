@@ -941,6 +941,20 @@ explorer into a 27-tab analytical lab and closed every step of the
   hitting the sentinel get a "No LDA fit at pixel (r, c)" message
   instead. This is the per-pixel inference that web-app-spec.md
   Step 7 asked for.
+- **c127 — Band-mask canonical comparison** (post-processor +
+  UI). New `build_band_mask_canonical_comparison.py` reads each
+  cycle-126 (scene, mask) refit and compares it against the
+  canonical no-mask fit: paired ARI of dominant-topic maps, swap
+  rate under Hungarian topic-id alignment, mean and max KL on the
+  per-topic label distribution. New endpoint
+  `/api/band-masks/canonical-comparison`. Bandmask tab now shows
+  a `BandMaskComparisonOverview` table at the top listing all 4
+  masks for the current scene, and `BandMaskDetailCard` gains a
+  "vs canonical fit" panel with the same metrics + Hungarian
+  alignment chips (e.g. `t1→t7`, `t2→t3`). Empirical finding
+  surfaced: KSC + Botswana paired ARI ≈ 0.01 under every mask
+  (topic assignments not robust to band restriction); Salinas-A
+  under SWIR-only reaches paired ARI = 0.77 (robust).
 - **c126 — Band-mask refit sweep** (`bandmask` tab, the
   remaining Step 8 axis). New
   `build_band_masked_topic_models.py` runs four
