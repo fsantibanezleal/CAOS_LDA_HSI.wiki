@@ -830,6 +830,68 @@ metadata (`assignment_format`, `assignment_dtype_max_id`,
 `spatial_shape`) since cycle 76; cycle 123 added `served_path` so the
 frontend can construct the canonical URL without scraping the wiki.
 
+### 13.14f Band-Mask Refit Sweep (cycle 126)
+
+Implements Step 8 *band-mask tweak* from `web-app-spec.md`. Four
+band-restricted LDA refits per labelled scene:
+
+| Mask id | Definition |
+|---|---|
+| `vnir` | bands with wavelength ∈ [400, 1100] nm |
+| `swir` | bands with wavelength ∈ [1100, 2500] nm |
+| `no_water` | drop bands ∈ [1350, 1430] ∪ [1800, 1950] ∪ [2480, 2500] nm |
+| `top_50_fisher` | the 50 bands with the largest Fisher discriminant ratio (read from `interpretability/<scene>/band_cards.json`) |
+
+For each (scene, mask) tuple the builder
+`build_band_masked_topic_models.py` rebuilds the canonical
+*band-frequency* doc-term matrix on the restricted band set, fits
+LDA with the same hyperparameters as the canonical fit (online VB,
+α=0.45, η=0.20, seed=42, max_iter=60, K = `max(4, min(12, n_classes))`),
+and writes:
+
+```
+data/derived/band_masks/<scene>/<mask>/
+  summary.json
+  dominant_topic_map.bin   uint8 (H * W)   sentinel 255
+  theta_grid.bin           float32 (H * W * K)   sentinel all-zero
+```
+
+plus a master `data/derived/band_masks/index.json` listing every
+(scene, mask) tuple with `n_bands_kept / n_bands_full`,
+`perplexity_train`, and `ari_dominant_vs_label`.
+
+Endpoints:
+
+```
+GET /api/band-masks                              # index
+GET /api/band-masks/{scene}/{mask}               # per-tuple summary
+GET /generated/band_masks/{scene}/{mask}/dominant_topic_map.bin
+GET /generated/band_masks/{scene}/{mask}/theta_grid.bin
+```
+
+The summary payload mirrors the canonical `topic_views.json`
+contract except scoped to a single λ=0.5 top-words list (one λ is
+enough for comparative inspection; the canonical fit keeps the
+full 5-λ grid). It additionally reports `kept_band_indices`,
+`wavelengths_nm_kept`, the `perplexity_train` and ARI diagnostics,
+and the per-pixel sidecar metadata. Frontend `bandmask` tab consumes
+this for the Step 8 explorer.
+
+**Honest caveats**:
+
+- Skipped automatically for any (scene, mask) where `n_bands_kept < 8`
+  (too few bands for a sensible K=12 topic model). Pavia U (430-860
+  nm) skips `swir` entirely because it has no SWIR bands; the
+  `no_water` mask is a no-op there for the same reason.
+- The `top_50_fisher` mask depends on
+  `interpretability/<scene>/band_cards.json` having been built. If
+  missing, the mask falls back to "keep all bands" silently.
+- Per-pixel inspection works the same way as the canonical fit: the
+  cycle-122 `PixelDetailCard` would read this `theta_grid.bin`
+  instead of the canonical one. (Wiring the bandmask tab to the
+  raster click-handler is a follow-up; today the bandmask tab is
+  a standalone summary view with top-words + P(L|t) tables.)
+
 ### 13.14b LDA K-Sweep (cycle 14, browsable in cycle 107)
 
 ```

@@ -903,7 +903,75 @@ the user can build intuition for what θ-routing predicts at a
 specific location — useful for inspection, not as a replacement for
 the cross-validated metric.
 
-## 26. References For This Page
+## 26. Band-Mask Refits (cycle 126)
+
+The Step 8 band-mask sweep (`build_band_masked_topic_models.py`)
+asks: how do the recovered topics change when the LDA fit only
+sees a band-restricted view of the spectrum? The builder evaluates
+four masks against the canonical V1 / band-frequency / uniform-Q=8
+fit:
+
+### 26.1 Mask definitions
+
+Let `λ_b ∈ ℝ_+` denote the wavelength of band `b ∈ {0, …, B-1}`
+in nanometres. The mask `m: {0,…,B-1} → {True, False}` selects
+which bands enter the doc-term matrix.
+
+| Mask | `m(b) = True` iff |
+|---|---|
+| `vnir` | `400 ≤ λ_b ≤ 1100` |
+| `swir` | `1100 ≤ λ_b ≤ 2500` |
+| `no_water` | `λ_b ∉ [1350, 1430] ∪ [1800, 1950] ∪ [2480, 2500]` |
+| `top_50_fisher` | `b ∈ argtop_50 (F_b)` where `F_b` is the per-band Fisher discriminant ratio from `band_cards.json` |
+
+### 26.2 Doc-term restriction
+
+Given the canonical band-frequency wordification
+`c_{d,b} = quantise(I_d(λ_b), Q=8) ∈ {0, …, Q}`, the masked
+doc-term matrix is simply:
+
+```
+c'_{d,b'} = c_{d, σ(b')}     for b' ∈ {0, …, |m|-1}
+```
+
+where `σ` is the strictly-increasing reindexing of the kept band
+positions. The corpus shape goes from `D × B` to `D × |m|`.
+
+### 26.3 Refit + diagnostics
+
+The LDA fit is reset (priors, online VB, seed all identical) so
+the only changing axis is the band selection. The builder reports:
+
+- **Perplexity (train)**: `exp(- 1/n_words · Σ log p(w_n | model))`
+  on the same training corpus. Lower is better.
+- **ARI(argmax θ_d, label)**: agreement between the dominant topic
+  per pixel and the ground-truth label, via adjusted Rand index.
+  Higher is better.
+
+These two scalars are the most actionable summary: an *increase*
+in ARI under a mask means the masked bands carry label-discriminative
+signal that LDA was being distracted from. A *decrease* in ARI under
+a mask means the masked bands were carrying label-discriminative
+signal that the mask removed.
+
+### 26.4 Skip rule
+
+Any (scene, mask) with `|m| < 8` is skipped — a K=12 topic model
+needs a vocabulary much larger than K to avoid degeneracy. Pavia U
+(VNIR-only 430–860 nm) skips `swir` entirely and `no_water` is a
+no-op (it's already inside the VNIR water-band-free window).
+
+### 26.5 Honest framing
+
+The masks are coarse research-grade selections, not calibrated
+preprocessing. The `top_50_fisher` mask uses Fisher ratios computed
+on the *un*masked spectrum, which means the band ranking is itself
+informed by the full spectrum — this is fine for an exploratory
+"which 50 bands matter most for labels?" probe but is *not* a clean
+information-theoretic ablation. For a clean ablation one would need
+to compute Fisher ratios per-mask, which we don't ship.
+
+## 27. References For This Page
 
 The original LDA paper, the variational Bayes online algorithm, the
 coherence proxies, and the PM-LDA reference are listed on the

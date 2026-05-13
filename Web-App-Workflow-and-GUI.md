@@ -941,6 +941,24 @@ explorer into a 27-tab analytical lab and closed every step of the
   hitting the sentinel get a "No LDA fit at pixel (r, c)" message
   instead. This is the per-pixel inference that web-app-spec.md
   Step 7 asked for.
+- **c126 — Band-mask refit sweep** (`bandmask` tab, the
+  remaining Step 8 axis). New
+  `build_band_masked_topic_models.py` runs four
+  band-restricted canonical-K LDA refits per labelled scene:
+  `vnir` (400-1100 nm), `swir` (1100-2500 nm), `no_water`
+  (drop atmospheric water bands 1350-1430 + 1800-1950 + 2480-2500
+  nm), `top_50_fisher` (top-50 bands by Fisher ratio from
+  `interpretability/band_cards.json`). For every (scene, mask)
+  the builder writes `summary.json` + the canonical
+  `dominant_topic_map.bin` + `theta_grid.bin` sidecars under
+  `data/derived/band_masks/<scene>/<mask>/`, plus a master
+  `data/derived/band_masks/index.json`. New backend endpoints
+  `/api/band-masks` + `/api/band-masks/<scene>/<mask>`. Frontend
+  `bandmask` tab is a 4-card picker showing the masks with their
+  `bands_kept/full`, K, perplexity, and ARI, plus a per-mask
+  detail card with top-words (λ=0.5) and P(L|t) tables. Skip
+  rule: any (scene, mask) with `n_bands_kept < 8` is skipped;
+  Pavia U skips `swir` (no SWIR bands at 430-860 nm).
 - **c123 — Spatial segmentation overlay panel** on `raw` tab.
   Closes web-app-spec.md Step 3 last partial. Picker offers
   off / Felzenszwalb / SLIC-500 / SLIC-2000 / Patch-7 / Patch-15.
