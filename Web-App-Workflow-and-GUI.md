@@ -603,7 +603,7 @@ contained React section component.
   <line class="arr" x1="580" y1="276" x2="600" y2="276"/>
 
   <text class="sub" x="410" y="328" text-anchor="middle">offline build → committed JSON → FastAPI → React Query → SVG card</text>
-  <text class="sub" x="410" y="346" text-anchor="middle">smoke harness exercises every endpoint on every deploy (87/87)</text>
+  <text class="sub" x="410" y="346" text-anchor="middle">smoke harness exercises every endpoint on every deploy (109/109)</text>
 </svg>
 ```
 

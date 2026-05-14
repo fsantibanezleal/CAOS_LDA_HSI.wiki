@@ -50,7 +50,7 @@ re-run, validated, or replaced without touching the others.
     <text class="sub" x="20"  y="128">load_scene(scene_id) → (cube, gt, wavelengths) — band rejection, valid-spectrum mask</text>
 
     <rect class="ly ly3" x="0"   y="160" width="640" height="60"/>
-    <text class="lbl" x="20"  y="186">L3 — Pipeline / Builders (data-pipeline/build_*.py, ~52 builders)</text>
+    <text class="lbl" x="20"  y="186">L3 — Pipeline / Builders (data-pipeline/build_*.py, 67 builders)</text>
     <text class="sub" x="20"  y="208">topic models, deep encoders, validation panels, statistics, anomaly</text>
 
     <rect class="ly ly4" x="0"   y="240" width="640" height="60"/>
@@ -59,7 +59,7 @@ re-run, validated, or replaced without touching the others.
 
     <rect class="ly ly5" x="0"   y="320" width="640" height="60"/>
     <text class="lbl" x="20"  y="346">L5 — App Layer (FastAPI + Vite/React SPA)</text>
-    <text class="sub" x="20"  y="368">~98 typed endpoints, lazy-loaded routes, smoke harness covers 84 endpoints</text>
+    <text class="sub" x="20"  y="368">~86 typed endpoints, lazy-loaded routes, smoke harness covers 109 paths + SPA shell</text>
 
     <line class="arr" x1="320" y1="60"  x2="320" y2="80"/>
     <line class="arr" x1="320" y1="140" x2="320" y2="160"/>
@@ -213,14 +213,15 @@ outputs documented in Layer 3):
 
 `curate_for_web.py` registers all of these in the `claims_allowed`
 list so the auditor accepts them. Manifest count went from 1592
-(pre-c100) to 1705 (post-c127).
+(pre-c100) to 1705 (post-c127) to 1726 (post-c138 HIDSAG band-mask
+sweep).
 
 ### 1.5 Layer 5 — App
 
 The FastAPI backend (`app/main.py` + `app/routers/content.py`)
 mounts `data/derived/` as `/generated/*` static files for direct
 binary access (spectra `.bin`, density `.bin`, preview `.png`) and
-exposes ~98 typed endpoints on `/api/*` that load specific JSON
+exposes ~86 typed endpoints on `/api/*` that load specific JSON
 artifacts via the typed service layer (`app/services/content.py`).
 
 The Vite + React SPA (`frontend/`) is the same-origin client. In
@@ -331,7 +332,7 @@ labelled scene like Indian Pines from raw to backend payload:
     <rect class="der" x="420" y="300" width="280" height="60"/>
     <text class="lbl" x="560" y="324" text-anchor="middle">FastAPI /api/*</text>
     <text class="sub" x="560" y="342" text-anchor="middle">Vite SPA /workspace/&lt;scene&gt;</text>
-    <text class="sub" x="560" y="356" text-anchor="middle">smoke 84/84 green</text>
+    <text class="sub" x="560" y="356" text-anchor="middle">smoke 109/109 green</text>
 
     <line class="arr" x1="240" y1="260" x2="240" y2="300"/>
     <line class="arr" x1="380" y1="330" x2="420" y2="330"/>
@@ -445,7 +446,7 @@ task/<id>/<desc> branch
   → PR develop → main (only when something deploy-worthy is ready)
   → merge into main
   → ssh + bash deploy/update.sh on hetzner-fasl-prod
-  → smoke harness 84/84 green on 127.0.0.1:8105
+  → smoke harness 109/109 green on 127.0.0.1:8105
 ```
 
 The smoke harness (`scripts/smoke.sh` / `scripts/smoke.ps1`)

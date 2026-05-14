@@ -90,7 +90,7 @@ CAOS_LDA_HSI/
 ├── research_core/        Reusable local validation utilities (Python)
 ├── data/
 │   ├── manifests/        dataset cards, families, recipes, subsets
-│   ├── derived/          1705 compact reproducible JSON + binaries
+│   ├── derived/          1726 compact reproducible JSON + binaries
 │   │   ├── topic_to_data/         canonical LDA per-pixel θ + dominant maps
 │   │   ├── band_masks/             24 mask-fits + canonical_comparison (c126/127)
 │   │   ├── groupings/              SLIC / Felzenszwalb / patch assignment.bin (c123)
@@ -99,7 +99,7 @@ CAOS_LDA_HSI/
 │   │   └── (~50 other per-builder directories)
 │   ├── raw/              ignored, holds third-party scenes locally
 │   └── samples/          example pointers
-├── data-pipeline/        59 acquisition + derivation builders
+├── data-pipeline/        67 build_*.py builders (79 .py modules total)
 ├── docs/                 repo-local technical documents
 ├── deploy/               systemd + nginx + certbot templates
 ├── scripts/              local dev, build, smoke, fetch, run commands
