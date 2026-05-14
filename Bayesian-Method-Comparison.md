@@ -533,3 +533,52 @@ produce slightly wider HDIs because they let more variance live in
 the residual rather than in the method effect. The `0.5` value was
 chosen to roughly match the empirical residual standard deviation
 of macro-F1 within scene × method.
+
+## 10. Robustness Under Band-Restriction (cycle 127)
+
+The cycle 126 + 127 band-mask sweep gives a complementary robustness
+diagnostic that is *not* Bayesian but is the closest analogue we ship
+for spectral-window ablation. For every labelled scene the canonical
+LDA fit is rerun under four band-mask policies (`vnir` 400-1100 nm,
+`swir` 1100-2500 nm, `no_water` drop water absorption,
+`top_50_fisher` top-50 Fisher-ratio bands) and the post-processor
+`build_band_mask_canonical_comparison.py` reports the paired ARI of
+the masked-vs-canonical dominant-topic maps plus the swap rate under
+Hungarian topic-id alignment.
+
+**Headline result across 23 successful (scene, mask) tuples** (Pavia
+U `swir` skipped — VNIR-only scene has no SWIR bands):
+
+| Scene | median paired ARI across masks | best single mask |
+|---|---|---|
+| Indian Pines | 0.46 | swir (0.53) |
+| Salinas | 0.50 | vnir (0.54) |
+| Salinas-A | 0.52 | **swir (0.77)** |
+| Pavia U | 0.41 | (3 masks valid) |
+| KSC | **0.010** | top_50_fisher (0.013) |
+| Botswana | **0.11** | no_water (0.13) |
+
+**Interpretation**:
+
+- **KSC + Botswana** sit at paired ARI ≈ 0.01 under every mask. The
+  canonical-fit topic identities on those scenes are *not* recoverable
+  from any restricted band subset. Either the canonical fit is
+  exploiting tail-band redundancy, or the topics are weakly identified
+  to begin with. A Bayesian per-method posterior on KSC + Botswana
+  classification metrics is correspondingly less informative than on
+  Indian Pines / Salinas.
+- **Salinas-A under SWIR-only** at paired ARI = 0.77 is the opposite
+  pole: the topic structure is recoverable from only the SWIR half of
+  the spectrum, suggesting Salinas-A's discriminative signal is almost
+  entirely SWIR-driven. Consistent with the scene being a single
+  agricultural region with strong cellulose / lignin absorption.
+
+**How to read this alongside the Bayesian forest**: a high posterior
+mean on `theta_logistic` for Salinas-A is *more* trustworthy because
+the topic basis itself is band-robust. A high posterior mean on KSC
+is *less* trustworthy because the basis flips under any reasonable
+band-restriction.
+
+Endpoint: `/api/band-masks/canonical-comparison`. UI: Workspace
+`bandmask` tab. Formal definitions: see
+[Mathematical Background §27](Mathematical-Background).

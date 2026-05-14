@@ -283,6 +283,59 @@ Especially for HIDSAG and absorption-feature-driven workflows, sweep:
 `data/derived/core/hidsag_preprocessing_sensitivity.json` already runs
 six policies on every HIDSAG subset.
 
+#### 3.8.1 Band-mask sweep (cycle 126 + 127) — labelled-scene implementation
+
+Cycle 126 is the labelled-scene complement to the HIDSAG
+preprocessing-sensitivity block above. `build_band_masked_topic_models.py`
+refits the canonical-K LDA on band-restricted corpora under four
+policies:
+
+| Policy | Selection rule |
+|---|---|
+| `vnir` | wavelength ∈ [400, 1100] nm |
+| `swir` | wavelength ∈ [1100, 2500] nm (Pavia U auto-skipped) |
+| `no_water` | drop atmospheric water absorption bands (1350-1430 + 1800-1950 + 2480-2500 nm) |
+| `top_50_fisher` | top-50 bands by Fisher discriminant ratio from `interpretability/band_cards.json` |
+
+For each (scene, mask) tuple the builder writes a full `summary.json`
++ `dominant_topic_map.bin` (uint8 H×W) + `theta_grid.bin` (float32
+H×W×K) under `data/derived/band_masks/<scene>/<mask>/`. Master index
+at `data/derived/band_masks/index.json` with 24 entries (23 OK + 1
+skipped). Endpoints:
+
+```
+GET /api/band-masks
+GET /api/band-masks/{scene}/{mask}
+GET /api/band-masks/canonical-comparison
+```
+
+Cycle 127's post-processor `build_band_mask_canonical_comparison.py`
+computes the masked-vs-canonical paired ARI, swap rate under
+Hungarian topic-id alignment, and Hungarian-aligned KL on `P(L|t)`.
+
+**Empirical results across 23 successful tuples**:
+
+| Scene | median paired ARI | sensitivity verdict |
+|---|---|---|
+| Indian Pines | 0.46 | partial — best mask `swir` 0.53 |
+| Salinas | 0.50 | partial — best mask `vnir` 0.54 |
+| Salinas-A | 0.52 | **band-robust** — `swir` alone reaches 0.77 |
+| Pavia U | 0.41 | partial (3 masks tested) |
+| KSC | **0.010** | **band-fragile** — every mask flips identities |
+| Botswana | **0.11** | **band-fragile** |
+
+Visualisation: Workspace `bandmask` tab. Formal metric definitions:
+[Mathematical Background §27](Mathematical-Background).
+
+**Publication gate impact**: a scene that fails the band-mask
+robustness check (paired ARI < 0.1 across all four masks) cannot
+safely advance from `prototype` → `ready` for any claim that requires
+*topic identity stability* (interpretability, cross-scene transfer
+arguments based on labelled topic semantics). KSC and Botswana are
+currently `ready` for classification-quality claims but should not
+publish material-identification claims that lean on the canonical
+topic basis.
+
 ### 3.9 Block 9 — Cross-Scene Transfer
 
 Required before any generalisation claim. Fit on scene `s_1`, evaluate
@@ -541,12 +594,22 @@ first on Cu, S, Al simultaneously).
 
 ## 9. Open Tasks
 
-- replace heuristic HIDSAG bad-band masks with source-aware masks
+- extend the cycle 126 band-mask sweep (`build_band_masked_topic_models.py`)
+  from labelled scenes to Family D HIDSAG subsets. Currently HIDSAG
+  preprocessing-sensitivity is covered by §3.8's six-policy sweep but
+  the band-restriction axis is not — adding it would unify the two
+  blocks under a single "spectral-window robustness" diagnostic
+  ([Mathematical Background §27](Mathematical-Background) covers the
+  formal metrics).
 - run `build_b12_llm_tea_leaves.py` against `claude-haiku-4-5` once
   `ANTHROPIC_API_KEY` is set in the deploy environment
 - extend cross-scene transfer to include deep encoders (a wavelength-
   alignment refactor)
 - add B-3 topic-routed with CAE-1D as the gate (not just θ)
+- wire the cycle 126 (scene, mask) `theta_grid.bin` into the
+  Workspace raster `PixelDetailCard` so a click can optionally show
+  the masked-fit per-pixel θ next to the canonical one (today the
+  pixel-detail card always reads the canonical theta_grid)
 
 These are tracked in `_CAOS_MANAGE/wip/caos-lda-hsi/pending.md` and
 in the [Multi-Axis Addendum B](Multi-Axis-Addendum-B) coverage table.

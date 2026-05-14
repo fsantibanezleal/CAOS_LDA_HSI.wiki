@@ -221,13 +221,25 @@ traceability but not actively used in benchmarks. Reasons:
 These exclusions are made explicit so contributors can decide whether
 to invest time in unblocking a specific source.
 
-## 9. Inventory Status — 2026-05-07
+## 9. Inventory Status — 2026-05-13 (post-c127)
 
 The current `data/manifests/raw_sources.json` and
 `research_core/inventory.py` track **21 catalogued datasets**
 across the four families. Of these, **11 have local raw evidence**
 and are usable for the canonical multi-axis battery; the rest
 require a manual fetch step or remain access-gated.
+
+**Cycle 121-127 derived-sidecar update** (applies to all 6 labelled
+scenes — Indian Pines, Salinas, Salinas-A, Pavia U, KSC, Botswana):
+each scene now also ships per-pixel `theta_grid.bin` (float32 H×W×K,
+~1-18 MB) and `dominant_topic_map.bin` (uint8 H×W) under
+`data/derived/topic_to_data/`, plus a `band_masks/<scene>/<mask>/`
+directory per (scene, mask) tuple (4 masks × 6 scenes = 23 OK
+directories, Pavia U `swir` auto-skipped because the scene is
+VNIR-only at 430-860 nm). These are mechanical derivatives of the
+canonical LDA fit; they are listed in the project manifest as
+artifacts but do not undergo a separate publication gate. Total
+derived footprint grew from ~250 MB to ~421 MB across cycles 121-127.
 
 The six **labelled scenes** that drive every B-axis result are:
 

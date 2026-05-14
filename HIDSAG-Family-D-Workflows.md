@@ -236,6 +236,13 @@ group-aware split discipline.
 
 - replace heuristic bad-band masks with source-aware masks per
   acquisition mode
+- **port the cycle 126 band-mask sweep to HIDSAG**
+  (`build_band_masked_topic_models.py` is currently scoped to the 6
+  labelled VNIR+SWIR scenes; HIDSAG subsets each have their own
+  canonical-K-selection question and would need a per-subset extension
+  of the sweep grid). The cycle 127 paired-ARI / Hungarian / KL
+  comparison machinery transfers as-is; only the builder needs to
+  iterate over HIDSAG subset codes rather than labelled scene ids.
 - strengthen group-aware splits across all five subsets
 - add absorption-feature (V5) and slope (V6) tokenisation pipelines
   for the SWIR cubes

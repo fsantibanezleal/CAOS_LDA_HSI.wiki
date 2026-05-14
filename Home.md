@@ -90,10 +90,16 @@ CAOS_LDA_HSI/
 ├── research_core/        Reusable local validation utilities (Python)
 ├── data/
 │   ├── manifests/        dataset cards, families, recipes, subsets
-│   ├── derived/          compact reproducible JSON + previews
+│   ├── derived/          1705 compact reproducible JSON + binaries
+│   │   ├── topic_to_data/         canonical LDA per-pixel θ + dominant maps
+│   │   ├── band_masks/             24 mask-fits + canonical_comparison (c126/127)
+│   │   ├── groupings/              SLIC / Felzenszwalb / patch assignment.bin (c123)
+│   │   ├── lda_sweep/              K-sweep observatory (c107)
+│   │   ├── wordifications/         108-config corpus index (c102)
+│   │   └── (~50 other per-builder directories)
 │   ├── raw/              ignored, holds third-party scenes locally
 │   └── samples/          example pointers
-├── data-pipeline/        acquisition + derivation scripts
+├── data-pipeline/        59 acquisition + derivation builders
 ├── docs/                 repo-local technical documents
 ├── deploy/               systemd + nginx + certbot templates
 ├── scripts/              local dev, build, smoke, fetch, run commands
@@ -159,6 +165,16 @@ self-contained and answers a different question.
 |---|---|
 | [Multi-Axis Addendum B](Multi-Axis-Addendum-B) | The B-1..B-12 framework, all 12 axes documented with builders + endpoints + headlines |
 | [Offline Validation and Benchmarks](Offline-Validation-and-Benchmarks) | The validation blocks, what each one tests, and how the local benchmarks instantiate them |
+| [Seed Stability and Reproducibility](Seed-Stability-and-Reproducibility) | Multi-seed, multi-K, and (cycle 126/127) **band-mask sensitivity** as three reproducibility axes |
+| [Bayesian Method Comparison](Bayesian-Method-Comparison) | Hierarchical posterior over per-method macro-F1 + the cycle-127 **robustness-under-band-restriction** read |
+
+The cycle 126 band-mask sweep (4 masks × 6 labelled scenes = 24 LDA
+refits) + cycle 127 canonical-vs-masked comparison are the project's
+first quantitative answer to *"do the recovered topics depend on the
+choice of spectral window?"*. Headline: **KSC + Botswana topics are
+not band-robust** (paired ARI ≈ 0.01 under every mask); **Salinas-A
+under SWIR-only reaches paired ARI = 0.77** (band-robust). See the
+linked pages for the full reading.
 
 ### Web App — *the public-facing interface*
 

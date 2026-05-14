@@ -381,6 +381,31 @@ distance.
 [Seed Stability](Seed-Stability-and-Reproducibility) for the full
 discussion.
 
+### 6.5 B-6 follow-up — K-sweep model-selection observatory (cycle 107)
+
+The single-K seed stability above answers "given K, is the fit
+reproducible?". The K-sweep observatory shipped in cycle 107 answers
+the harder companion question: "what K should we have picked?".
+
+The builder `build_lda_sweep.py` evaluates K ∈ {4, 6, 8, 10, 12, 16}
+× 5 seeds against the canonical V1 band-frequency / Q=8 corpus on the
+6 labelled scenes. Per-K aggregates: `perplexity_test_mean ± std`,
+`npmi_mean`, `topic_diversity_mean`, `matched_cosine_mean` (Hungarian-
+aligned across seeds, identical metric to B-6), `matched_cosine_min`.
+A composite recommendation `recommended_K` picks the K that maximises
+`(-perplexity_test_norm) + npmi_mean + matched_cosine_mean`, with
+`perplexity_test_norm` rescaled to [0, 1] over the K grid before
+negation. Exposed at `/api/lda-sweep/{scene}` (see
+[Backend Architecture and Payloads §13.14b](Backend-Architecture-and-Payloads))
+and visualised in the Workspace `qkexplore` tab.
+
+**Honest framing**: the canonical fit retains K=12 for inter-scene
+comparability even on scenes where `recommended_K < 12` (Indian Pines
+yields `recommended_K=4`). The composite is an observation, not a
+mandate. See [Web App Workflow and GUI §13.2](Web-App-Workflow-and-GUI)
+for the c107 paragraph and [Mathematical Background §22](Mathematical-Background)
+for the formal multi-seed estimators.
+
 ## 7. B-7 — USGS Spectral Library Alignment
 
 **Question**: do the topic basis vectors `phi_k` align with known

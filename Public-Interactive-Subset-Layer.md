@@ -85,9 +85,19 @@ validation block statuses.
 
 ## 4. Current Public Subsets
 
-As of 2026-05-02, the public registry exposes four first-pass subset
+As of 2026-05-13, the public registry exposes four first-pass subset
 descriptors. The full descriptors live in
 `data/manifests/interactive_subsets.json`.
+
+**Important caveat (post-c102)**: the per-subset *Recipes* list below
+records which recipes the **subset publication gate** has blessed.
+Independently of that gate, the Workspace `recipes` tab (cycle 102)
+exposes **all 108** combinations of V1..V12 × {uniform, quantile,
+lloyd_max} × Q ∈ {8, 16, 32} via the public `/api/wordifications`
+endpoint for **corpus-level inspection only** (D / V / entropy /
+top tokens / doc-length distribution). The non-canonical combinations
+do not have fitted topic models behind them — that constraint is the
+honest disclaimer rendered on the recipes tab.
 
 ### USGS Material-Reference Slice (Family A — `ready`)
 
@@ -169,6 +179,31 @@ By shipping this list explicitly, the frontend can:
 - expose direct download links to those JSON files
 - display per-artifact provenance and regeneration commands
 - compute a checksum-based status indicator if desired
+
+### 6.1 Cycle-100+ per-pixel and per-method sidecars (Family B / C / D)
+
+After cycles 121-127 the labelled-scene subsets (Family B and Family
+C with labels) also ship the following sidecars in
+`data/derived/topic_to_data/<scene>_*.bin` and
+`data/derived/band_masks/<scene>/<mask>/*.bin`. They are pointed at
+implicitly by the Workspace tabs but do not appear in the manifest
+descriptors above — the manifest registry treats them as derivatives
+of `topic_to_data` / `band_masks` rather than per-subset claims.
+
+| Sidecar | Per-pixel grid | Producer | Used by |
+|---|---|---|---|
+| `<scene>_dominant_topic_map.bin` | uint8 H×W | `build_topic_to_data` | RasterTab dominant-topic visualiser (c14, c103) |
+| `<scene>_theta_grid.bin` | float32 H×W×K | `build_topic_to_data` (c121) | RasterTab pixel-click handler (c122) |
+| `groupings/<method>/<scene>/assignment.bin` | uint16 H×W (or uint32) | `build_groupings` (mirror c123) | Raw tab segmentation overlay |
+| `band_masks/<scene>/<mask>/dominant_topic_map.bin` | uint8 H×W | `build_band_masked_topic_models` (c126) | (reserved for future bandmask raster wiring) |
+| `band_masks/<scene>/<mask>/theta_grid.bin` | float32 H×W×K | `build_band_masked_topic_models` (c126) | (reserved for future bandmask raster wiring) |
+
+The subset-level publication gate does **not** apply to these
+sidecars — they are produced by the canonical-fit pipeline as
+mechanical derivatives, so they inherit whatever validation status
+the canonical topic_views fit has. Future subset descriptors may
+explicitly list the sidecars when the bandmask raster wiring lands
+(per the cycle 127 wiki note in `Backend-Architecture-and-Payloads`).
 
 ## 7. Why The App Cannot Bypass This Layer
 

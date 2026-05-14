@@ -47,6 +47,20 @@ The deep encoders close three specific gaps in that battery:
 
 ## 2. Common Pre-Processing
 
+> **Scope note** (added 2026-05-13). The cycle 126 band-mask refit
+> sweep documented in
+> [Multi-Axis Addendum B §6.5](Multi-Axis-Addendum-B) and
+> [Seed Stability §7.5](Seed-Stability-and-Reproducibility) applies
+> **only to the canonical LDA family**. Deep encoders (CAE-1D /
+> CAE-2D / CAE-3D / β-VAE) always consume the full B-band cube as
+> input — re-training them per (vnir / swir / no_water /
+> top_50_fisher) band-mask was deemed out of scope because the
+> deep encoders' inductive bias is convolutional over the full
+> spectral axis, and band selection would require redesigning the
+> kernel widths. The band-mask sensitivity finding (KSC + Botswana
+> paired ARI ≈ 0.01) is therefore an LDA-specific result and does
+> not transfer to the deep family.
+
 Every deep encoder consumes the same input pipeline used by the LDA
 canonical fit:
 

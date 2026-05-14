@@ -422,6 +422,17 @@ Empirically, on the six labelled scenes:
 - **Salinas posterior collapse on β-VAE at β ≥ 8** is the textbook
   failure mode in action (ARI = 0.000 on Salinas — KL overpowers
   reconstruction).
+- **Topic identity is not robust to band-restriction on KSC +
+  Botswana** (cycle 127 paired ARI ≈ 0.01 across all four masks
+  tested — vnir, swir, no_water, top_50_fisher). The canonical-fit
+  topics on those two scenes flip under any sensible band-mask, so
+  any "interpretable spectral basis" claim must be **scene-scoped**
+  — strong on Salinas-A (paired ARI = 0.77 under SWIR-only) and
+  Indian Pines / Salinas / Pavia U (median paired ARI 0.41-0.50),
+  weak on KSC / Botswana. This is the c126 + c127 band-mask
+  observatory's signature finding; see
+  [Bayesian Method Comparison §10](Bayesian-Method-Comparison) for
+  how this should temper readings of the per-scene posteriors.
 
 These are not cherry-picked; every one is backed by a public
 endpoint and a JSON payload that any reader can re-fetch and

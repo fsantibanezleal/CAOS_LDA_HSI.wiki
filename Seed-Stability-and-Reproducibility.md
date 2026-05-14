@@ -532,6 +532,67 @@ the gap is operationally negligible.
 This justifies fixing the canonical K at the master-plan default and
 not running an exhaustive K-sweep for the stability axis specifically.
 
+## 7.5. Band-Mask Sensitivity — Is The Spectral Window Brittle?
+
+Beyond seeds (§5-§6) and K (§7), a third reproducibility axis is the
+**spectral window**: does the topic recovery survive band-restriction?
+Cycle 126 implements this as a 4-mask × 6-scene refit sweep, and
+cycle 127's `build_band_mask_canonical_comparison.py` reports the
+diff against canonical:
+
+```
+GET /api/band-masks                              # index
+GET /api/band-masks/{scene}/{mask}               # per-tuple summary
+GET /api/band-masks/canonical-comparison         # 24-entry diff
+```
+
+The four masks:
+
+| Mask | Band selection |
+|---|---|
+| `vnir`           | 400-1100 nm only |
+| `swir`           | 1100-2500 nm only (Pavia U auto-skipped) |
+| `no_water`       | drop atmospheric water 1350-1430 + 1800-1950 + 2480-2500 nm |
+| `top_50_fisher`  | top-50 bands by Fisher discriminant ratio (band_cards) |
+
+For every (scene, mask) tuple the comparison computes:
+
+- **paired ARI** of the masked-vs-canonical dominant-topic maps on
+  pixels labelled in both
+- **swap rate** of pixel assignments after a Hungarian topic-id
+  alignment via the K×K confusion matrix
+- **KL divergence** between canonical `P(L|t)` and masked `P(L|t)`
+  on Hungarian-aligned pairs (mean + max)
+- explicit canonical → masked **topic id assignment dict**
+
+### Headline result across 23 successful tuples
+
+| Scene | median paired ARI | best mask |
+|---|---|---|
+| Indian Pines | 0.46 | swir (0.53) |
+| Salinas | 0.50 | vnir (0.54) |
+| Salinas-A | 0.52 | **swir (0.77)** |
+| Pavia U | 0.41 | (3 masks valid) |
+| KSC | **0.010** | top_50_fisher (0.013) |
+| Botswana | **0.11** | no_water (0.13) |
+
+KSC + Botswana topic identities are **not** robust to band-restriction
+under *any* of the four masks tested (paired ARI ≈ 0.01 — essentially
+random alignment). Salinas-A under SWIR-only sits at 0.77 — the
+canonical topic structure is almost entirely SWIR-driven on that
+scene.
+
+This is a meaningfully different reproducibility axis from the seed
+stability of §5: a topic can be perfectly seed-stable (matched cosine
+> 0.99 across 7 seeds) and still flip identity under band-restriction.
+The two axes answer two questions ("is the optimisation reproducible?"
+vs "is the basis spectrally-robust?") and disagree in informative ways.
+
+Formal definitions: see
+[Mathematical Background §27](Mathematical-Background). Visualisation:
+the Workspace `bandmask` tab (cycle 126 picker + cycle 127 comparison
+panel).
+
 ## 8. Public Endpoints
 
 | Endpoint | Returns |

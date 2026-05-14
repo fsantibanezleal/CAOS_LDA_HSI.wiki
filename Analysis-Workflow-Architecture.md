@@ -137,8 +137,33 @@ data-pipeline/
 ├── build_b12_llm_tea_leaves.py      # B-12 LLM (gated)
 ├── build_hidsag_cross_preprocessing_stability.py  # B-6 follow-up HIDSAG
 ├── build_hierarchical_super_topics.py  # cross-scene super-topics
+├── build_lda_sweep.py                  # K-sweep K∈{4..16}, recommended_K (c107)
+├── build_band_masked_topic_models.py   # Step 8 — 4 masks × 6 scenes (c126)
+├── build_band_mask_canonical_comparison.py  # paired ARI / Hungarian / KL (c127)
 └── ...
 ```
+
+**Cycle-100+ builder additions**:
+
+- `build_lda_sweep.py` (cycle 107) computes K-sweep over K ∈ {4, 6,
+  8, 10, 12, 16} × 5 seeds with `perplexity_test_mean ± std`,
+  `npmi_mean`, `topic_diversity_mean`, `matched_cosine_{mean,min}`,
+  and a composite `recommended_K` per scene. Output:
+  `data/derived/lda_sweep/<scene>.json`.
+- `build_band_masked_topic_models.py` (cycle 126) refits canonical-K
+  LDA on band-restricted corpora for 4 masks (`vnir`, `swir`,
+  `no_water`, `top_50_fisher`) × 6 scenes. Outputs per (scene, mask):
+  `summary.json` + `dominant_topic_map.bin` (uint8 H×W) +
+  `theta_grid.bin` (float32 H×W×K). Plus master index. Pavia U
+  `swir` auto-skipped (no SWIR bands at 430-860 nm).
+- `build_band_mask_canonical_comparison.py` (cycle 127, read-only
+  post-processor) compares each (scene, mask) refit against the
+  canonical no-mask fit. Computes paired ARI, swap rate under
+  Hungarian topic-id alignment, n_topic_swaps, and Hungarian-aligned
+  KL on P(L|t). Output: `data/derived/band_masks/canonical_comparison.json`.
+
+`build_topic_to_data.py` also gained a per-pixel **theta_grid sidecar**
+in cycle 121 — see Layer 4 below.
 
 Builders are written so that:
 
@@ -171,6 +196,24 @@ Pines reaches matched-cosine ≥ 0.95 across 7 seeds"*).
 - Every claim resolves to ≥ 1 artifact
 
 A clean audit is a precondition for `deploy/update.sh`.
+
+**Cycle-100+ derived-layer additions** (beyond the per-builder JSON
+outputs documented in Layer 3):
+
+| Path | Producer | Shape / size | What |
+|---|---|---|---|
+| `data/derived/topic_to_data/<scene>_theta_grid.bin` | `build_topic_to_data.py` (c121) | float32 H×W×K | per-pixel θ sidecar; sentinel all-zero for non-sampled pixels |
+| `data/derived/topic_to_data/<scene>_dominant_topic_map.bin` | `build_topic_to_data.py` | uint8 H×W | per-pixel argmax θ; sentinel 255 |
+| `data/derived/groupings/<method>/<scene>/assignment.bin` | `build_groupings.py` (c123 mirror) | uint16 / uint32 H×W | segmentation-overlay per-pixel id |
+| `data/derived/band_masks/<scene>/<mask>/dominant_topic_map.bin` | `build_band_masked_topic_models.py` (c126) | uint8 H×W | masked-fit per-pixel argmax |
+| `data/derived/band_masks/<scene>/<mask>/theta_grid.bin` | `build_band_masked_topic_models.py` (c126) | float32 H×W×K | masked-fit per-pixel θ |
+| `data/derived/band_masks/<scene>/<mask>/summary.json` | `build_band_masked_topic_models.py` (c126) | ~10-25 KB | masked-fit per-tuple summary (top-words, P(L|t), perplexity, ARI, lda_config) |
+| `data/derived/band_masks/index.json` | `build_band_masked_topic_models.py` (c126) | ~10 KB | 24-entry master index of (scene, mask) tuples |
+| `data/derived/band_masks/canonical_comparison.json` | `build_band_mask_canonical_comparison.py` (c127) | 13.7 KB | 24-entry paired-ARI / swap-rate / KL diff vs canonical |
+
+`curate_for_web.py` registers all of these in the `claims_allowed`
+list so the auditor accepts them. Manifest count went from 1592
+(pre-c100) to 1705 (post-c127).
 
 ### 1.5 Layer 5 — App
 
