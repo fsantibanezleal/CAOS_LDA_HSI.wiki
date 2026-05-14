@@ -567,16 +567,25 @@ for the full posteriors and convergence diagnostics.
 
 ### 8.1 Classification (labelled scenes, 150 obs)
 
+Refreshed from
+`data/derived/method_statistics_labelled/cross_classification_bayesian.json`
+(NUTS, 2 chains × 1000 draws):
+
 | Method | μ posterior | HDI94 |
 |---|---|---|
-| `raw_logistic_regression` | **+0.585** | [+0.183, +1.000] |
-| `pca_logistic_regression` | +0.559 | [+0.170, +0.984] |
-| `topic_routed_hard` | +0.339 | [-0.078, +0.752] |
-| `topic_routed_soft` | +0.328 | [-0.080, +0.733] |
-| `topic_logistic_regression` | +0.316 | [-0.092, +0.720] |
+| `topic_routed_soft` | **+0.741** | [+0.418, +1.134] |
+| `raw_logistic` | +0.736 | [+0.409, +1.122] |
+| `topic_routed_hard` | +0.735 | [+0.370, +1.083] |
+| `pca_K_logistic` | +0.672 | [+0.321, +1.032] |
+| `theta_logistic` | +0.411 | [+0.063, +0.780] |
 
-`topic_logistic` HDI strictly includes 0; the naïve theta-flat
-readout is statistically indistinguishable from the model mean.
+`P[topic_routed_soft > raw_logistic] = 0.641` —
+topic-routed-soft is the leading method by a small margin and is
+statistically indistinguishable from `raw_logistic`. All five HDIs
+are strictly positive; `theta_logistic` lower-bound is +0.063, a
+weak-positive contributor (no longer zero-overlapping after the
+2026-05-14 cross-validation of the wiki against the canonical
+artefact).
 
 ### 8.2 Regression (HIDSAG, 168 obs)
 

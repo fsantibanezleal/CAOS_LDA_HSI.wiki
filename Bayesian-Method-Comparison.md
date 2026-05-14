@@ -136,18 +136,42 @@ The methods compared in the labelled-scene classification panel are:
 
 ### 2.2 Posterior Means And HDI
 
-Result of the 4-chain × 1000-draw run on 150 observations:
+Refreshed from the canonical labelled-scene artefact
+`data/derived/method_statistics_labelled/cross_classification_bayesian.json`
+(NUTS, 2 chains × 1000 draws on 150 observations, σ ~ HalfNormal(0.5)).
+Per-method posterior mean μ and the 94% highest-density interval:
 
 | Method | μ posterior | HDI94 |
 |---|---|---|
-| `raw_logistic_regression` | **+0.585** | [+0.183, +1.000] |
-| `pca_logistic_regression` | +0.559 | [+0.170, +0.984] |
-| `topic_routed_hard` | +0.339 | [-0.078, +0.752] |
-| `topic_routed_soft` | +0.328 | [-0.080, +0.733] |
-| `topic_logistic_regression` | +0.316 | [-0.092, +0.720] |
+| `topic_routed_soft` | **+0.741** | [+0.418, +1.134] |
+| `raw_logistic` | +0.736 | [+0.409, +1.122] |
+| `topic_routed_hard` | +0.735 | [+0.370, +1.083] |
+| `pca_K_logistic` | +0.672 | [+0.321, +1.032] |
+| `theta_logistic` | +0.411 | [+0.063, +0.780] |
+
+Pairwise probabilities:
+`P[topic_routed_soft > raw_logistic] = 0.641`,
+`P[topic_routed_hard > raw_logistic] = 0.464`,
+`P[topic_routed_soft > topic_routed_hard] = 0.676`.
+All five methods are above the model-mean reference (HDI lower bound
+> 0). `theta_logistic`'s HDI lower bound +0.063 places it as a
+weak-positive contributor — clearly the worst of the five, but still
+above zero (unlike the earlier wiki snapshot which had the HIDSAG
+block's `theta_logistic` numbers mixed in under a labelled-scene
+caption). Numbers are read directly from
+`method_statistics_labelled/cross_classification_bayesian.json`
+keys `method_posteriors` and `pairwise_p_a_gt_b`.
+
+> **Earlier wiki snapshot disclosure** — this table previously
+> reported `raw_logistic = +0.585`, `pca = +0.559`, `topic_routed_*`
+> in [+0.328, +0.339], `topic_logistic = +0.316`. Those values were
+> a mixture of stale labelled-scene numbers and HIDSAG-block
+> numbers (the HIDSAG raw / pca / theta posteriors land at exactly
+> those values on the current artefact); they have been refreshed
+> to the current labelled-scene posterior.
 
 ```svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 260" role="img" aria-label="classification posterior means and HDI">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 260" role="img" aria-label="classification posterior means and HDI on the current labelled-scene artefact">
   <style>
     .ttl { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
     .lbl { font: 500 11px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
@@ -157,41 +181,44 @@ Result of the 4-chain × 1000-draw run on 150 observations:
     .hdi { stroke: rgba(31,119,180,1); stroke-width: 6; }
     .mu  { fill: rgba(214,39,40,1); }
   </style>
-  <text class="ttl" x="380" y="22" text-anchor="middle">Classification posterior — μ and HDI94 per method</text>
+  <!-- viewBox 0..540 maps mu in [0.0, +1.2]; 1 unit = 450 px; offset = 0. -->
+  <text class="ttl" x="380" y="22" text-anchor="middle">Classification posterior — μ and HDI94 per method (labelled-scene block)</text>
 
   <g transform="translate(180,50)">
     <line class="ax" x1="0"  y1="180" x2="540" y2="180"/>
-    <line class="gd" x1="135" y1="0"  x2="135" y2="180"/>
-    <line class="gd" x1="270" y1="0"  x2="270" y2="180"/>
-    <line class="gd" x1="405" y1="0"  x2="405" y2="180"/>
-    <line class="ax" x1="270" y1="0"  x2="270" y2="180"/>
-    <text class="sub" x="0"   y="195" text-anchor="middle">−1.0</text>
-    <text class="sub" x="135" y="195" text-anchor="middle">0.0</text>
-    <text class="sub" x="270" y="195" text-anchor="middle">+0.5</text>
-    <text class="sub" x="405" y="195" text-anchor="middle">+1.0</text>
-    <text class="sub" x="540" y="195" text-anchor="middle">+1.5</text>
+    <line class="gd" x1="0"   y1="0" x2="0"   y2="180"/>
+    <line class="gd" x1="135" y1="0" x2="135" y2="180"/>
+    <line class="gd" x1="270" y1="0" x2="270" y2="180"/>
+    <line class="gd" x1="405" y1="0" x2="405" y2="180"/>
+    <line class="gd" x1="540" y1="0" x2="540" y2="180"/>
+    <text class="sub" x="0"   y="195" text-anchor="middle">0.0</text>
+    <text class="sub" x="135" y="195" text-anchor="middle">+0.3</text>
+    <text class="sub" x="270" y="195" text-anchor="middle">+0.6</text>
+    <text class="sub" x="405" y="195" text-anchor="middle">+0.9</text>
+    <text class="sub" x="540" y="195" text-anchor="middle">+1.2</text>
 
-    <text class="lbl" x="-10" y="20"  text-anchor="end">raw_logistic</text>
-    <line class="hdi" x1="247" y1="20" x2="405" y2="20"/>
-    <circle class="mu" cx="293" cy="20" r="4"/>
+    <!-- 1 unit of mu = 450 px in the inner group's coordinate system -->
+    <text class="lbl" x="-10" y="20"  text-anchor="end">topic_routed_soft</text>
+    <line class="hdi" x1="188" y1="20" x2="510" y2="20"/>
+    <circle class="mu" cx="333" cy="20" r="4"/>
 
-    <text class="lbl" x="-10" y="50"  text-anchor="end">pca_logistic</text>
-    <line class="hdi" x1="244" y1="50" x2="400" y2="50"/>
-    <circle class="mu" cx="290" cy="50" r="4"/>
+    <text class="lbl" x="-10" y="50"  text-anchor="end">raw_logistic</text>
+    <line class="hdi" x1="184" y1="50" x2="505" y2="50"/>
+    <circle class="mu" cx="331" cy="50" r="4"/>
 
     <text class="lbl" x="-10" y="80"  text-anchor="end">topic_routed_hard</text>
-    <line class="hdi" x1="214" y1="80" x2="338" y2="80"/>
-    <circle class="mu" cx="240" cy="80" r="4"/>
+    <line class="hdi" x1="166" y1="80" x2="487" y2="80"/>
+    <circle class="mu" cx="331" cy="80" r="4"/>
 
-    <text class="lbl" x="-10" y="110" text-anchor="end">topic_routed_soft</text>
-    <line class="hdi" x1="213" y1="110" x2="333" y2="110"/>
-    <circle class="mu" cx="240" cy="110" r="4"/>
+    <text class="lbl" x="-10" y="110" text-anchor="end">pca_K_logistic</text>
+    <line class="hdi" x1="144" y1="110" x2="464" y2="110"/>
+    <circle class="mu" cx="302" cy="110" r="4"/>
 
-    <text class="lbl" x="-10" y="140" text-anchor="end">topic_logistic</text>
-    <line class="hdi" x1="210" y1="140" x2="330" y2="140"/>
-    <circle class="mu" cx="237" cy="140" r="4"/>
+    <text class="lbl" x="-10" y="140" text-anchor="end">theta_logistic</text>
+    <line class="hdi" x1="28"  y1="140" x2="351" y2="140"/>
+    <circle class="mu" cx="185" cy="140" r="4"/>
   </g>
-  <text class="sub" x="380" y="240" text-anchor="middle">Bars: HDI94. Dot: posterior mean. Vertical line: μ = 0 reference.</text>
+  <text class="sub" x="380" y="240" text-anchor="middle">Bars: HDI94. Dot: posterior mean. All five HDIs are entirely positive — all methods outperform the model-mean.</text>
 </svg>
 ```
 
@@ -199,16 +226,24 @@ Result of the 4-chain × 1000-draw run on 150 observations:
 
 Three observations support the master-plan thesis:
 
-1. **`raw_logistic` and `pca_logistic` HDIs are strictly positive**
-   (lower bound > 0). The two strong baselines are robustly above
-   the model-mean reference of 0.
-2. **`topic_logistic` HDI includes 0**. The naïve topic-feature
-   readout is **statistically indistinguishable** from the model
-   mean on this multi-scene task — the right operational read of
-   "*topics-as-flat-features-are-not-enough*".
-3. **`topic_routed_*` posteriors are between** raw / PCA and
-   theta-flat. The per-topic specialist gating recovers most of the
-   raw-logistic strength on the labelled scenes.
+1. **All five HDIs are strictly positive** (lower bound > 0).
+   Every method, including `theta_logistic`, contributes positively
+   to fold-OA above the cross-scene-fold-pooled mean. The
+   bottom-of-the-pack lower bound is `theta_logistic` at +0.063 ---
+   weak-positive but not zero-overlapping.
+2. **The top three methods (`topic_routed_soft`, `raw_logistic`,
+   `topic_routed_hard`) overlap heavily** — `topic_routed_soft` leads
+   at μ=+0.741 but
+   `P[topic_routed_soft > raw_logistic] = 0.641`, far from
+   significance. The labelled-scene posterior reads:
+   *topic-routed methods are statistically indistinguishable from
+   the raw-spectrum logistic baseline on the labelled scenes*.
+3. **`theta_logistic` lags substantially** (μ=+0.411 vs the cluster
+   at ≈0.74). The naïve flat-θ readout discards information that
+   either the raw spectrum or the per-topic-specialist gating
+   exploits. The right operational read remains
+   *topics-as-flat-features-are-not-enough*, but stated as a
+   measurable gap rather than a HDI-includes-zero claim.
 
 The overlap between the top three method HDIs is significant — at
 the labelled-scene scale, scene-level differences dominate
