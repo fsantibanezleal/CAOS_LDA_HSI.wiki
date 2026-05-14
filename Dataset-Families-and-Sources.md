@@ -59,15 +59,22 @@ publicly redistributable datasets actively used by the project.
 
 The classic UPV/EHU benchmark scenes:
 
-| Scene | Sensor | Bands | Spatial | Classes | License | Status |
-|---|---|---|---|---|---|---|
-| Indian Pines (corrected) | AVIRIS | 200 | 145 × 145 | 16 | research-public | **ready** |
-| Salinas (corrected) | AVIRIS | 204 | 512 × 217 | 16 | research-public | **ready** |
-| Salinas-A (subscene) | AVIRIS | 204 | 86 × 83 | 6 | research-public | **ready** |
-| Pavia University | ROSIS | 103 | 610 × 340 | 9 | research-public | **ready** |
-| Pavia Centre | ROSIS | 102 | 1096 × 1096 | 9 | research-public | catalogued |
-| Kennedy Space Center | AVIRIS | 176 | 512 × 614 | 13 | research-public | **ready** |
-| Botswana | Hyperion | 145 | 1476 × 256 | 14 | research-public | **ready** |
+| Scene | Sensor | Bands B | Spatial | Classes | D (canonical) | K (canonical) | License | Status |
+|---|---|---|---|---|---|---|---|---|
+| Indian Pines (corrected) | AVIRIS | 200 | 145 × 145 | 16 | 2812 | 12 | research-public | **ready** |
+| Salinas (corrected) | AVIRIS | 204 | 512 × 217 | 16 | 3520 | 12 | research-public | **ready** |
+| Salinas-A (subscene) | AVIRIS | 204 | 86 × 83 | 6 | 1320 | 6 | research-public | **ready** |
+| Pavia University | ROSIS | 103 | 610 × 340 | 9 | 1980 | 9 | research-public | **ready** |
+| Pavia Centre | ROSIS | 102 | 1096 × 1096 | 9 | — | — | research-public | catalogued |
+| Kennedy Space Center | AVIRIS | 176 | 512 × 614 | 13 | 2686 | 12 | research-public | **ready** |
+| Botswana | Hyperion | 145 | 1476 × 256 | 14 | 2775 | 12 | research-public | **ready** |
+
+**D / K columns** added 2026-05-14 — see paper Suppl C (conference)
+and Suppl E (journal) for the per-scene sampling protocol. D = number
+of documents entering the canonical fit (stratified 220-per-class
+without replacement; classes with < 100 labelled pixels rejected).
+K = canonical topic count under the rule
+`K = max(4, min(12, n_classes))`.
 
 Source: GIC research group, Universidad del País Vasco / Euskal Herriko
 Unibertsitatea —
@@ -243,14 +250,14 @@ derived footprint grew from ~250 MB to ~421 MB across cycles 121-127.
 
 The six **labelled scenes** that drive every B-axis result are:
 
-| Scene | Sensor | Bands | Spatial | Classes | Source |
-|---|---|---|---|---|---|
-| Indian Pines (corrected) | AVIRIS | 200 | 145 × 145 | 16 | UPV/EHU public mirror |
-| Salinas (corrected) | AVIRIS | 204 | 512 × 217 | 16 | UPV/EHU public mirror |
-| Salinas-A (corrected) | AVIRIS | 204 | 86 × 83 | 6 | UPV/EHU public mirror |
-| Pavia University | ROSIS | 103 | 610 × 340 | 9 | UPV/EHU public mirror |
-| Kennedy Space Center | AVIRIS | 176 | 512 × 614 | 13 | UPV/EHU public mirror |
-| Botswana | Hyperion | 145 | 1476 × 256 | 14 | UPV/EHU public mirror |
+| Scene | Sensor | Bands B | Spatial | Classes | D (canonical) | K (canonical) | Source |
+|---|---|---|---|---|---|---|---|
+| Indian Pines (corrected) | AVIRIS | 200 | 145 × 145 | 16 | 2812 | 12 | UPV/EHU public mirror |
+| Salinas (corrected) | AVIRIS | 204 | 512 × 217 | 16 | 3520 | 12 | UPV/EHU public mirror |
+| Salinas-A (corrected) | AVIRIS | 204 | 86 × 83 | 6 | 1320 | 6 | UPV/EHU public mirror |
+| Pavia University | ROSIS | 103 | 610 × 340 | 9 | 1980 | 9 | UPV/EHU public mirror |
+| Kennedy Space Center | AVIRIS | 176 | 512 × 614 | 13 | 2686 | 12 | UPV/EHU public mirror |
+| Botswana | Hyperion | 145 | 1476 × 256 | 14 | 2775 | 12 | UPV/EHU public mirror |
 
 The **HIDSAG subsets** (Family D) cover five mineral subsets:
 GEOMET, MINERAL1, MINERAL2, GEOCHEM, PORPHYRY. Each subset has
