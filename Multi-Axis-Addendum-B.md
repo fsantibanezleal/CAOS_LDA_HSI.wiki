@@ -399,10 +399,15 @@ negation. Exposed at `/api/lda-sweep/{scene}` (see
 [Backend Architecture and Payloads §13.14b](Backend-Architecture-and-Payloads))
 and visualised in the Workspace `qkexplore` tab.
 
-**Honest framing**: the canonical fit retains K=12 for inter-scene
-comparability even on scenes where `recommended_K < 12` (Indian Pines
-yields `recommended_K=4`). The composite is an observation, not a
-mandate. See [Web App Workflow and GUI §13.2](Web-App-Workflow-and-GUI)
+**Honest framing**: the canonical fit uses
+`K = max(4, min(12, n_classes))` per scene, so it caps to K=12 on
+scenes with ≥12 classes (Indian Pines, Salinas, KSC, Botswana) and
+drops to K=6 on Salinas-A (6 classes) and K=9 on Pavia U (9 classes).
+The cap is for inter-scene comparability on the rich-class scenes,
+not a mandate of K=12 everywhere. Many scenes have
+`recommended_K < canonical_K` (Indian Pines yields
+`recommended_K=4`); the composite is an observation, not a mandate.
+See [Web App Workflow and GUI §13.2](Web-App-Workflow-and-GUI)
 for the c107 paragraph and [Mathematical Background §22](Mathematical-Background)
 for the formal multi-seed estimators.
 

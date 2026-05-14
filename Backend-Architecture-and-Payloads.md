@@ -757,16 +757,23 @@ GET /generated/topic_to_data/<scene>_theta_grid.bin
   sample (illegal LDA simplex value, so the frontend can detect it
   by `theta.sum() < 1e-6`)
 
-Sizes per scene (canonical V1 / Q=8 / K=12 fit):
+Sizes per scene (canonical V1 / Q=12 fit, per-scene
+`K = max(4, min(12, n_classes))` — `Shape` column carries the actual
+per-scene K):
 
-| Scene | Shape | Size |
-|---|---|---|
-| Indian Pines | 145×145×12 | 986 KB |
-| Salinas-A | 83×86×6 | 168 KB |
-| Salinas | 512×217×12 | 5.1 MB |
-| Pavia U | 610×340×9 | 7.2 MB |
-| KSC | 614×512×12 | 15 MB |
-| Botswana | 1476×256×12 | 18 MB |
+| Scene | Shape | K | Size |
+|---|---|---|---|
+| Indian Pines | 145×145×12 | 12 | 986 KB |
+| Salinas-A | 83×86×6 | 6 | 168 KB |
+| Salinas | 512×217×12 | 12 | 5.1 MB |
+| Pavia U | 610×340×9 | 9 | 7.2 MB |
+| KSC | 614×512×12 | 12 | 15 MB |
+| Botswana | 1476×256×12 | 12 | 18 MB |
+
+The earlier wiki header "K=12 fit" was an over-generalisation that
+mis-stated the per-scene K rule. Salinas-A (6 classes) ships at K=6;
+Pavia U (9 classes) ships at K=9. The canonical formula is
+`K = max(4, min(12, n_classes))` applied per scene.
 
 Used by the Workspace `raster` tab pixel-click handler (cycle 122):
 given any (row, col), the frontend reads `K` floats at the offset
