@@ -412,9 +412,13 @@ Empirically, on the six labelled scenes:
   raw_logistic on every scene** (B-3 topic_routed_soft). This is
   the master-plan thesis: *theta as a gate, never as a feature*.
 - **LDA topic stability is among the best** (off-diag matched
-  cosine ≥ 0.96 across N=15 seeds; CAE-1D drops to 0.74-0.97;
-  β-VAE collapses to 0.18-0.89). Stability is a real advantage
-  of the topic basis.
+  cosine ≥ 0.958 across N=15 seeds; CAE-1D drops to 0.71-0.97 at
+  N=15; β-VAE collapses to 0.27-0.90 at N=15 on the labelled
+  scenes — Botswana β-VAE lower bound is 0.27 at N=15 and 0.18 at
+  N=7). All three method bounds quoted at N=15 for direct
+  comparison; see Seed-Stability-and-Reproducibility §N=7-vs-N=15
+  for the full per-scene table. Stability is a real advantage of
+  the topic basis.
 - **Reconstruction-loss anomaly indicators do not transfer to deep
   encoders** (B-9 negative ρ on most scenes). Deep encoders
   concentrate capacity on rare informative spectra, breaking the
@@ -428,8 +432,9 @@ Empirically, on the six labelled scenes:
   topics on those two scenes flip under any sensible band-mask, so
   any "interpretable spectral basis" claim must be **scene-scoped**
   — strong on Salinas-A (paired ARI = 0.77 under SWIR-only) and
-  Indian Pines / Salinas / Pavia U (median paired ARI 0.41-0.50),
-  weak on KSC / Botswana. This is the c126 + c127 band-mask
+  Indian Pines / Salinas / Pavia U (median paired ARI 0.41-0.51,
+  with Salinas SWIR + no-water both near 0.50 and Indian Pines
+  SWIR at 0.53), weak on KSC / Botswana. This is the c126 + c127 band-mask
   observatory's signature finding; see
   [Bayesian Method Comparison §10](Bayesian-Method-Comparison) for
   how this should temper readings of the per-scene posteriors.
