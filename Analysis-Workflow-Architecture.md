@@ -283,8 +283,8 @@ labelled scene like Indian Pines from raw to backend payload:
 
     <rect class="pip" x="200" y="100" width="160" height="60"/>
     <text class="lbl" x="280" y="122" text-anchor="middle">LDA canonical fit</text>
-    <text class="sub" x="280" y="138" text-anchor="middle">K=12, α=0.082</text>
-    <text class="sub" x="280" y="152" text-anchor="middle">η=0.340 (Optuna)</text>
+    <text class="sub" x="280" y="138" text-anchor="middle">K=max(4,min(12,classes))</text>
+    <text class="sub" x="280" y="152" text-anchor="middle">α=0.45, η=0.20 (sklearn)</text>
 
     <rect class="pip" x="400" y="100" width="160" height="60"/>
     <text class="lbl" x="480" y="122" text-anchor="middle">Deep encoders</text>
