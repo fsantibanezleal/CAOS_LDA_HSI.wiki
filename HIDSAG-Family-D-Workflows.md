@@ -236,13 +236,17 @@ group-aware split discipline.
 
 - replace heuristic bad-band masks with source-aware masks per
   acquisition mode
-- **port the cycle 126 band-mask sweep to HIDSAG**
-  (`build_band_masked_topic_models.py` is currently scoped to the 6
-  labelled VNIR+SWIR scenes; HIDSAG subsets each have their own
-  canonical-K-selection question and would need a per-subset extension
-  of the sweep grid). The cycle 127 paired-ARI / Hungarian / KL
-  comparison machinery transfers as-is; only the builder needs to
-  iterate over HIDSAG subset codes rather than labelled scene ids.
+- ~~port the cycle 126 band-mask sweep to HIDSAG~~ — **shipped in
+  cycle 138**: `build_band_masked_topic_models_hidsag.py` is the
+  HIDSAG companion builder. 5 subsets × 4 masks = 20 LDA refits,
+  served at `/api/band-masks-hidsag` and
+  `/api/band-masks-hidsag/{subset_code}/{mask_id}`. Adapted to the
+  HIDSAG schema: no spatial grid (D × K theta matrix per subset
+  instead of H × W × K sidecar), no per-pixel label
+  (`top_50_fisher` mask replaced with `top_50_between_cov_variance`
+  using sample-level covariate tags). UI surface lives in the
+  `bandmask` Workspace tab — the same tab id automatically resolves
+  to `HidsagBandMaskTab.tsx` when the current subset is HIDSAG.
 - strengthen group-aware splits across all five subsets
 - add absorption-feature (V5) and slope (V6) tokenisation pipelines
   for the SWIR cubes
@@ -250,6 +254,58 @@ group-aware split discipline.
   in the public app
 - explore PM-LDA (Zou & Zare 2017) on HIDSAG VNIR_high cubes as a
   representation-learning baseline
+
+## 10.5 Band-Mask Sweep Surface (cycle 138)
+
+The cycle 138 builder
+[`build_band_masked_topic_models_hidsag.py`](https://github.com/fsantibanezleal/caos_lda_hsi/blob/main/data-pipeline/build_band_masked_topic_models_hidsag.py)
+sweeps four band-restriction policies across all five HIDSAG
+subsets:
+
+| Subset | K | n_docs | swir/no_water bands | top-50 between-cov bands |
+|---|---|---|---|---|
+| GEOMET | 6 | 146 | 250 / 222 | 268 (single covariate, fallback) |
+| MINERAL1 | 6 | 99 | 250 / 222 | 50 |
+| MINERAL2 | 4 | 20 | 250 / 222 | 268 (single covariate, fallback) |
+| GEOCHEM | 5 | 106 | 250 / 222 | 50 |
+| PORPHYRY | 6 | 56 | 250 / 222 | 50 |
+
+The `top_50_fisher` mask in the labelled-scene sweep is replaced
+here by `top_50_between_cov_variance` — HIDSAG has no per-pixel
+ground-truth label, so we rank bands by the fraction of total
+variance attributable to differences between covariate groups:
+
+```
+ratio[b] = between_cov_variance[b] / total_variance[b]
+keep[b]  = b ∈ argtop_50(ratio)
+```
+
+When a subset has only one unique covariate (GEOMET, MINERAL2 in the
+current curation), the mask falls back to "keep all bands" because
+between-covariate variance is undefined; this is documented in the
+generated summary as a `mask_description` caveat.
+
+Endpoints:
+
+```
+GET /api/band-masks-hidsag                              # 20-entry index
+GET /api/band-masks-hidsag/{subset_code}/{mask_id}      # per-tuple
+```
+
+Per-tuple summary payload differs from the labelled-scene contract:
+
+- `theta_per_doc` (D × K, embedded in JSON) replaces the
+  `theta_grid.bin` sidecar (no spatial grid on HIDSAG).
+- `p_covariate_given_topic_dominant` (per-topic list of
+  `{covariate, count, p}`) replaces `p_label_given_topic_dominant`.
+- Doc-level metadata: `doc_names`, `sample_names`, `covariates`
+  arrays parallel to the rows of `theta_per_doc`.
+
+Frontend surface: Workspace `bandmask` tab. When the user is on a
+HIDSAG subset, the tab automatically renders
+`HidsagBandMaskTab.tsx` instead of the labelled-scene
+`BandMaskTab.tsx`, with an additional per-doc θ stack visualisation
+(D vertical stripes ordered by argmax θ).
 
 ## 11. Why HIDSAG Is Central To The Project
 
