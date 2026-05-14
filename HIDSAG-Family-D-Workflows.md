@@ -262,13 +262,30 @@ The cycle 138 builder
 sweeps four band-restriction policies across all five HIDSAG
 subsets:
 
-| Subset | K | n_docs | swir/no_water bands | top-50 between-cov bands |
+| Subset | K | n_docs (band-mask) | swir/no_water bands | top-50 between-cov bands |
 |---|---|---|---|---|
 | GEOMET | 6 | 146 | 250 / 222 | 268 (single covariate, fallback) |
 | MINERAL1 | 6 | 99 | 250 / 222 | 50 |
 | MINERAL2 | 4 | 20 | 250 / 222 | 268 (single covariate, fallback) |
 | GEOCHEM | 5 | 106 | 250 / 222 | 50 |
 | PORPHYRY | 6 | 56 | 250 / 222 | 50 |
+
+> **Document-granularity note.** The `n_docs` column above is the
+> **band-mask** builder's document count — one document per
+> (sample, crop ROI) tuple, matching the `sample_count` and
+> `crop_count` fields of `hidsag_subset_inventory.json`. The
+> **canonical** (non-masked) HIDSAG fit in `topic_variants/` uses a
+> finer granularity — one document per (sample, crop, cube) tuple,
+> which on the same five subsets yields 318 / 297 / 60 / 318 / 168
+> documents respectively (GEOCHEM / MINERAL1 / MINERAL2 / GEOMET-then-
+> 168-PORPHYRY ordering from the inventory's `cube_file_count`).
+> The band-mask builder works at the coarser (sample, crop) level
+> because the per-mask LDA refit shares the same masked
+> document-term matrix across all cubes of a single ROI; the
+> canonical fit can afford the finer per-cube granularity because
+> there is only one canonical refit per subset. The journal paper
+> Suppl E reports the canonical (cube-count) granularity; the wiki
+> band-mask sweep above reports the band-mask (sample/crop) one.
 
 The `top_50_fisher` mask in the labelled-scene sweep is replaced
 here by `top_50_between_cov_variance` — HIDSAG has no per-pixel
