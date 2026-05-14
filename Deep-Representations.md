@@ -323,11 +323,12 @@ per-pixel encoder cannot access.
 ```
 
 `B` is the per-channel input depth (e.g. 200 for Indian Pines), so
-the first Conv2d layer projects from `B` channels to a fixed 64
-feature channels regardless of scene. After global average pooling
-to `1 × 1`, the linear head produces the K-dim latent. Patches are
-extracted with reflection-free zero padding at the edges of the
-labelled mask.
+the first Conv2d layer projects from `B` channels to 64 feature
+channels regardless of scene; the second Conv2d takes 64 → 128
+channels (visible in the diagram above). After global average
+pooling to `1 × 1`, the linear head 128 → K produces the latent.
+Patches are extracted with reflection-free zero padding at the
+edges of the labelled mask.
 
 The decoder reshapes a `B × 5 × 5 = 25B` linear lift back to the
 patch and computes MSE against the input. Borders pad with zeros

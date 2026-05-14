@@ -394,7 +394,7 @@ The rebuilt app is acceptable only if:
 7. dark / light and EN / ES survive the rebuild
 8. the smoke tests pass on every endpoint that the visible UI consumes
 
-## 13. Production Status — 2026-05-08
+## 13. Production Status — 2026-05-14
 
 The web app is deployed at https://lda-hsi.fasl-work.com on the
 Hetzner VPS via `deploy/update.sh`. Current state:

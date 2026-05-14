@@ -194,7 +194,7 @@ of `topic_to_data` / `band_masks` rather than per-subset claims.
 |---|---|---|---|
 | `<scene>_dominant_topic_map.bin` | uint8 H×W | `build_topic_to_data` | RasterTab dominant-topic visualiser (c14, c103) |
 | `<scene>_theta_grid.bin` | float32 H×W×K | `build_topic_to_data` (c121) | RasterTab pixel-click handler (c122) |
-| `groupings/<method>/<scene>/assignment.bin` | uint16 H×W (or uint32) | `build_groupings` (mirror c123) | Raw tab segmentation overlay |
+| `groupings/<method>/<scene>/assignment.bin` | uint16 H×W (see `build_groupings.py` header) | `build_groupings` (mirror c123) | Raw tab segmentation overlay |
 | `band_masks/<scene>/<mask>/dominant_topic_map.bin` | uint8 H×W | `build_band_masked_topic_models` (c126) | (reserved for future bandmask raster wiring) |
 | `band_masks/<scene>/<mask>/theta_grid.bin` | float32 H×W×K | `build_band_masked_topic_models` (c126) | (reserved for future bandmask raster wiring) |
 
