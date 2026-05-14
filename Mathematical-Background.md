@@ -623,7 +623,8 @@ parameter in `\mathbb{R}^V`. This is a low-rank factorisation:
 ```
 
 with `E = 64` in this project (env `embed_dim`). For the typical
-HSI vocabulary `V = 103` (Pavia U) to `V = 220` (Indian Pines),
+HSI vocabulary `V = 103` (Pavia U) to `V = 204` (Salinas / Salinas-A,
+the largest among the labelled set after the canonical correction),
 `E = 64` is a meaningful regulariser: the topic-word matrix is
 constrained to live on a `64`-dimensional subspace of
 `\mathbb{R}^{V \times K}`, **smoothing topics in embedding
