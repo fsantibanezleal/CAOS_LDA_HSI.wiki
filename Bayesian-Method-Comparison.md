@@ -29,6 +29,18 @@ established at **4 chains × 1000 tune + 1000 draws = 8000 effective
 draws** per posterior; the original 2-chain run produced an r-hat
 warning that the 4-chain run resolves.
 
+> **Relational visualisations (2026-05-15).** The companion paper
+> repo at `github.com/fsantibanezleal/CAOS_LDA_HSI_Paper` ships
+> Supplementary I (`supplementary/journal/suppl_I_topic_label_relations.tex`)
+> with 6 figures that complement the Bayesian scalar comparison
+> shown below with the **relational** axis: topic × class heatmap,
+> per-topic class bars, topic → class Sankey, θ-PCA scatter
+> coloured by topic / by label, per-topic confidence ridge, and
+> HIDSAG topic × covariate-tag heatmap. The wiki page below
+> remains the canonical home for the Bayesian comparison
+> machinery; Suppl I is the canonical home for the relational
+> visual layer.
+
 ## 1. The Statistical Question
 
 The frequentist version of the question is: *given 5 paired folds

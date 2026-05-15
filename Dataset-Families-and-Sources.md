@@ -263,7 +263,14 @@ The **HIDSAG subsets** (Family D) cover five mineral subsets:
 GEOMET, MINERAL1, MINERAL2, GEOCHEM, PORPHYRY. Each subset has
 geochemistry covariates (Cu, Mb, Au, S, Al wt%; Bt, Qz, Mb percent
 mineral fractions) that drive the HIDSAG regression panel and the
-Bayesian regression posterior.
+Bayesian regression posterior. The canonical HIDSAG references are
+Ehrenfeld et al. (2023), *Scientific Data* 10:164,
+doi:[10.1038/s41597-023-02061-x](https://doi.org/10.1038/s41597-023-02061-x)
+for the descriptor paper; Ehrenfeld (2023), figshare collection
+doi:[10.6084/m9.figshare.c.5983921.v1](https://doi.org/10.6084/m9.figshare.c.5983921.v1)
+for the data release; and the reference implementation
+[github.com/alges/hidsag](https://github.com/alges/hidsag). Felipe
+Santibáñez-Leal is a co-author of the descriptor paper.
 
 The **Cuprite reflectance scene** (UPV/EHU mirror of the AVIRIS
 Cuprite f970619 file) is registered as `cuprite-upv-reflectance`
