@@ -985,6 +985,32 @@ explorer into a 27-tab analytical lab and closed every step of the
   n_groups, size quartiles, between/within variance ratio, ARI
   vs ground-truth, NMI vs ground-truth.
 
+- **c148** (PR #431, deploy 2026-05-14) — header link to the
+  `CAOS_LDA_HSI_Paper` manuscript repository added to the right of
+  the existing GitHub (code) icon (`lucide-react` `FileText`).
+  EN/ES i18n labels disambiguate "GitHub (code)" / "GitHub (código)"
+  vs "Paper (manuscript)" / "Paper (manuscrito)". External-link
+  cluster: ORCID + GitHub + Paper + fasl-work.com.
+
+- **c177 + c178** (PRs #432 + #434, deploy 2026-05-14) —
+  `TopicSpectrumComparison.tsx` component (380 LOC) added to the
+  Workspace > Topics tab below the existing single-curve
+  `TopicSpectrum`. Multi-select up to 4 topics via chip toggles;
+  selected `phi_k(λ)` curves overlaid on a single SVG axis with
+  11 annotated physical absorption / reflectance features (Fe-oxide
+  480, chlorophyll 530/680, veg red-edge 720, leaf-water 970/1200,
+  atm water 1400/1900, cellulose 2100, Al-OH/kaolinite 2200,
+  calcite/Mg-OH 2340 nm); pairwise cosine-distance mini-table
+  reading from the existing `topic_distance_cosine` field of
+  `TopicViews` (no new endpoint, no new builder). Toggle to
+  hide/show the physical-feature overlay; initial selection
+  auto-populates from `selectedTopic` when set. The c178 hotfix
+  resolves an `exactOptionalPropertyTypes:true` prod-build break
+  by switching to conditional render when `selectedTopic === null`.
+  Mirrors the paper's Suppl H `topic-spectra-contrast.pdf` and
+  `topic-pairwise-distance.pdf` figures inside the interactive
+  web surface.
+
 ## 14. The Rebuild Lineage
 
 The current frontend is a complete rewrite (cycle 11+) of the

@@ -22,6 +22,22 @@ The Addendum B framework defines twelve axes, labelled **B-1**
 through **B-12**. The project ships at least one builder per axis
 and pools the results in the offline-validation surface.
 
+> **B vs F axis disambiguation (added 2026-05-14).** This wiki page
+> defines a **wiki-side B-1..B-12** taxonomy that originated in the
+> cycle-100s evaluation battery (linear probe, rate-distortion,
+> topic-routed classifier, mutual information, embedded baseline,
+> seed stability, USGS alignment, cross-scene transfer, anomaly,
+> spatial coherence, endmember, LLM tea-leaves). The companion
+> manuscript at `github.com/fsantibanezleal/CAOS_LDA_HSI_Paper`
+> defines a **paper-side F-1..F-12 Framework axes** taxonomy
+> (classification, coherence, seed stability, capacity, band-mask,
+> cross-method, topic-label, Hungarian, HIDSAG preproc, cross-scene
+> transfer, rate-distortion, external baseline). The two frameworks
+> are **distinct**; they share three concepts (seed stability,
+> rate-distortion, cross-scene transfer) but assign them different
+> ordinals. Wiki readers should use the B-N taxonomy below; paper
+> readers should use F-N from the manuscript Section III.
+
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" role="img" aria-label="multi-axis Addendum B framework">
   <style>
