@@ -10,10 +10,12 @@ top-level surface and every Workspace tab. The current state is
 documented end-to-end in §13. The original "accepted design" was a
 six-step linear flow; the shipped implementation collapses Data and
 Corpus into a 4-step picker (Family → Subset → Representation →
-Explore) and then offers **27 tabs grouped into 4 categories**
-(Raw data · Topic model · Spatial geometry · Diagnostics) inside the
-Explore step. Topic exploration, comparison, inference, and
-validation all live as tabs under Explore.
+Explore) and then offers **28 tabs grouped into 6 phases** (Data ·
+Topics · Geometry · Drilldown · Manipulate · Stability — the c132
+redesign that replaced the cycle-14 4-row 28-button wall with a
+two-tier nav) inside the Explore step. Topic exploration,
+comparison, inference, and validation all live as tabs under
+Explore.
 
 ## 1. What The App Is Not
 
@@ -24,7 +26,8 @@ because they encouraged the wrong reading: visitors saw colourful
 charts before they understood what the charts meant.
 
 The accepted design is a **navigable scientific workspace** organised
-around six top-level tabs.
+around five top-level pages (Overview · Methodology · Databases ·
+Workspace · Benchmarks).
 
 ## 2. Top-Level Information Architecture
 
