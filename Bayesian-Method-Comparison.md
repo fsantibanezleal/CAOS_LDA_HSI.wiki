@@ -626,6 +626,45 @@ the topic basis itself is band-robust. A high posterior mean on KSC
 is *less* trustworthy because the basis flips under any reasonable
 band-restriction.
 
+**Uncertainty quantification on paired ARI (c247)**: paper repo cycle
+247 added a permutation null + bootstrap 95% CI on every (scene, mask)
+tuple via `figures/source/build_paired_ari_uncertainty.py` (1000
+permutations + 1000 bootstraps, capped at 10,000 paired pixels per
+tuple under fixed RNG seed 42). Headline numbers with error bars:
+
+| Tuple | Observed | 95% CI | Perm. p |
+|---|---|---|---|
+| Salinas-A / SWIR | 0.766 | [0.735, 0.800] | < 0.001 |
+| Indian Pines / SWIR | 0.527 | [0.503, 0.552] | < 0.001 |
+| KSC / SWIR | 0.011 | [0.005, 0.018] | < 0.001 |
+| Botswana / SWIR | 0.013 | [0.003, 0.025] | 0.003 |
+
+All 24 tuples carry p < 0.05; 23 of 24 at p < 0.001. KSC is
+significantly non-zero (its CI doesn't cross zero) but still
+genuinely band-fragile vs every other scene's tighter alignment. See
+also `CAOS_LDA_HSI_Paper/supplementary/journal/paired_ari_uncertainty.{tex,json}`.
+
+**Posterior predictive check on F-1 residuals (c251)**: a related
+paper-side cycle ran a PPC on the hierarchical Bayesian classification
+model's residuals (140 observations × fixed-effects OLS). Findings:
+Shapiro-Wilk p = 0.0014, KS p = 0.043, excess kurtosis +1.39. The
+residuals are not exactly Gaussian — the body of the distribution
+is well-aligned with N(0, σ̂²) but the tails carry excess mass. A
+Student-t with ~7 df would absorb the kurtosis without changing
+the headline P[A > B] rankings (which are dominated by mean
+shifts, not tail behaviour). See
+`CAOS_LDA_HSI_Paper/figures/posterior-predictive-check.{svg,pdf}`.
+
+**Canonical-K rule (c252)**: the F-4 capacity-sweep recommendation
+(K = 4 uniformly across all scenes) and the canonical K rule
+(K = max(4, min(12, n_classes))) optimise different objectives:
+F-4 maximises model parsimony (perplexity + coherence + stability
+on the corpus alone), the canonical rule maximises downstream
+interpretability (K < n_classes would foreclose on topic-routed-hard
+alignment). Not a contradiction — competing notions of "best K".
+See `CAOS_LDA_HSI_Paper/supplementary/journal/suppl_D_mathematical_derivations.tex`
+§F-4.
+
 Endpoint: `/api/band-masks/canonical-comparison`. UI: Workspace
 `bandmask` tab. Formal definitions: see
 [Mathematical Background §27](Mathematical-Background).
