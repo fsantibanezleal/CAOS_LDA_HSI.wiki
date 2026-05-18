@@ -31,47 +31,56 @@ Workspace · Benchmarks).
 
 ## 2. Top-Level Information Architecture
 
+The app ships **five** top-level pages, mounted at:
+
+| # | Page | Route | Source of truth |
+|---|---|---|---|
+| 1 | Overview | `/` | `frontend/src/pages/Overview.tsx` |
+| 2 | Methodology | `/methodology` (with 4 sub-pages) | `frontend/src/pages/Methodology.tsx` |
+| 3 | Databases | `/databases` | `frontend/src/pages/Databases.tsx` |
+| 4 | Workspace | `/workspace` (with 28 tabs in 6 phases) | `frontend/src/pages/Workspace.tsx` |
+| 5 | Benchmarks | `/benchmarks` | `frontend/src/pages/Benchmarks.tsx` |
+
+(The earlier SVG in this section listed six tabs including a stand-alone
+"Landing" and a stand-alone "Usage" — neither exists as a page in the
+deployed app. Landing-style content lives at the top of Overview;
+Usage instructions live in the README only.)
+
 ```svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" role="img" aria-label="Top-level tabs of the web app">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" role="img" aria-label="Top-level pages of the web app">
   <style>
     .tab { fill: rgba(180,196,224,0.18); stroke: currentColor; stroke-width: 1.3; }
     .ttl { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12.5px; font-weight: 600; fill: currentColor; }
     .txt { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 11px; fill: currentColor; }
   </style>
-  <rect class="tab" x="10"  y="20" width="115" height="180" rx="8"/>
-  <text class="ttl" x="20" y="44">1. Landing</text>
-  <text class="txt" x="20" y="64">hero, hypothesis,</text>
-  <text class="txt" x="20" y="80">KPIs, CTA to Workspace</text>
-  <text class="txt" x="20" y="100">paper / repo / ORCID links</text>
-  <rect class="tab" x="135" y="20" width="115" height="180" rx="8"/>
-  <text class="ttl" x="145" y="44">2. Overview</text>
-  <text class="txt" x="145" y="64">concept, theory,</text>
-  <text class="txt" x="145" y="80">recipes, methodology</text>
-  <text class="txt" x="145" y="100">references inside</text>
-  <text class="txt" x="145" y="116">subtabs</text>
-  <rect class="tab" x="260" y="20" width="115" height="180" rx="8"/>
-  <text class="ttl" x="270" y="44">3. Datasets</text>
-  <text class="txt" x="270" y="64">family selector,</text>
-  <text class="txt" x="270" y="80">dataset cards,</text>
-  <text class="txt" x="270" y="100">provenance details</text>
-  <rect class="tab" x="385" y="20" width="115" height="180" rx="8"/>
-  <text class="ttl" x="395" y="44">4. Workspace</text>
-  <text class="txt" x="395" y="64">Data → Corpus →</text>
-  <text class="txt" x="395" y="80">Topics → Comparison</text>
-  <text class="txt" x="395" y="100">→ Inference</text>
-  <text class="txt" x="395" y="116">guided flow per subset</text>
-  <rect class="tab" x="510" y="20" width="115" height="180" rx="8"/>
-  <text class="ttl" x="520" y="44">5. Benchmarks</text>
-  <text class="txt" x="520" y="64">cross-method,</text>
-  <text class="txt" x="520" y="80">cross-recipe,</text>
-  <text class="txt" x="520" y="100">cross-dataset tables</text>
-  <text class="txt" x="520" y="116">with filters</text>
-  <rect class="tab" x="635" y="20" width="115" height="180" rx="8"/>
-  <text class="ttl" x="645" y="44">6. Usage</text>
-  <text class="txt" x="645" y="64">how to clone, fetch,</text>
-  <text class="txt" x="645" y="80">build, run, smoke</text>
-  <text class="txt" x="645" y="100">links to scripts</text>
-  <text class="txt" x="645" y="116">and reproduction guide</text>
+  <rect class="tab" x="10"  y="20" width="140" height="180" rx="8"/>
+  <text class="ttl" x="22" y="44">1. Overview /</text>
+  <text class="txt" x="22" y="64">hero, hypothesis, KPIs,</text>
+  <text class="txt" x="22" y="80">CTA to Workspace,</text>
+  <text class="txt" x="22" y="100">paper / repo / ORCID</text>
+  <text class="txt" x="22" y="116">links</text>
+  <rect class="tab" x="160" y="20" width="140" height="180" rx="8"/>
+  <text class="ttl" x="172" y="44">2. Methodology /m..</text>
+  <text class="txt" x="172" y="64">theory, representations,</text>
+  <text class="txt" x="172" y="80">pipeline, application</text>
+  <text class="txt" x="172" y="100">— 4 sub-pages</text>
+  <rect class="tab" x="310" y="20" width="140" height="180" rx="8"/>
+  <text class="ttl" x="322" y="44">3. Databases /d..</text>
+  <text class="txt" x="322" y="64">family selector,</text>
+  <text class="txt" x="322" y="80">subset cards,</text>
+  <text class="txt" x="322" y="100">provenance details</text>
+  <rect class="tab" x="460" y="20" width="140" height="180" rx="8"/>
+  <text class="ttl" x="472" y="44">4. Workspace /w..</text>
+  <text class="txt" x="472" y="64">Data → Topics →</text>
+  <text class="txt" x="472" y="80">Geometry → Drilldown</text>
+  <text class="txt" x="472" y="100">→ Manipulate → Stability</text>
+  <text class="txt" x="472" y="116">28 tabs in 6 phases</text>
+  <rect class="tab" x="610" y="20" width="140" height="180" rx="8"/>
+  <text class="ttl" x="622" y="44">5. Benchmarks /b..</text>
+  <text class="txt" x="622" y="64">cross-method,</text>
+  <text class="txt" x="622" y="80">cross-recipe,</text>
+  <text class="txt" x="622" y="100">cross-dataset tables</text>
+  <text class="txt" x="622" y="116">+ Bayesian forest</text>
 </svg>
 ```
 
@@ -84,7 +93,12 @@ The header is persistent across all tabs and carries:
 - an outbound link to the canonical paper (A39 / HIDSAG)
 - an outbound link to the author's ORCID
 
-## 3. Tab 1 — Landing
+## 3. Page 1 — Overview (formerly "Landing")
+
+> The deployed app consolidated the original "Landing" + "Overview"
+> tabs into a single Overview page mounted at `/`. The text below
+> describes the content originally split across both; today this all
+> lives in `frontend/src/pages/Overview.tsx`.
 
 A short page, not a blog. Its job is to:
 
@@ -98,7 +112,12 @@ A short page, not a blog. Its job is to:
 The Landing tab does **not** display any topic chart or evidence panel.
 That is the job of subsequent tabs.
 
-## 4. Tab 2 — Overview
+## 4. Page 2 — Methodology
+
+> The deployed app moved the methodological content from the old
+> "Overview" tab into a dedicated `/methodology` page with 4 sub-pages
+> (Theory · Representations · Pipeline · Application). Source:
+> `frontend/src/pages/Methodology.tsx` + `pages/methodology/*.tsx`.
 
 The Overview tab is the only place where **static illustrative
 images** are allowed in the app. Every other tab shows interactive,
@@ -121,7 +140,7 @@ Subtabs:
 Each subtab is dense but navigable: section anchors, table of contents
 on the right, deep links shareable by URL.
 
-## 5. Tab 3 — Datasets
+## 5. Page 3 — Databases (formerly "Datasets")
 
 Family-first navigation:
 
@@ -140,7 +159,7 @@ The Datasets tab is intentionally a **catalogue with depth**, not a
 flat dump. The frontend reads `/api/data-families` and `/api/datasets`
 and filters dynamically by family.
 
-## 6. Tab 4 — Workspace
+## 6. Page 4 — Workspace
 
 The Workspace tab is the central interactive surface. It always
 operates on a selected **interactive subset** from the
@@ -282,7 +301,7 @@ Compact summary of which validation blocks have been run on the current
 subset, with current values and the comparison thresholds. Failed
 blocks are visible and explicit; pending blocks are explicit too.
 
-## 7. Tab 5 — Benchmarks
+## 7. Page 5 — Benchmarks
 
 Cross-cutting comparison surface that aggregates results across the
 selected interactive subsets:
@@ -296,7 +315,13 @@ selected interactive subsets:
 This tab is consumed by readers who want to see the *evidence
 landscape* before drilling into a specific subset.
 
-## 8. Tab 6 — Usage
+## 8. (Removed) Usage tab — README-only
+
+> The deployed app does not have a "Usage" tab. Setup / reproduction
+> instructions live in [README.md](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/README.md)
+> and in `runbooks/`. The text below describes the content that was
+> originally proposed for a sixth tab; it is preserved here for
+> historical reference.
 
 A reproduction-oriented page mirroring the
 [Local Reproduction Guide](Local-Reproduction-Guide):
