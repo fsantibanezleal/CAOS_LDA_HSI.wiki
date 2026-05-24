@@ -41,8 +41,11 @@ match(a, b) = argmax_{π ∈ S_K} (1/K) Σ_k cos(φ_k^a, φ_{π(k)}^b)
 
 The matched cosine is the average of those K cosines. For a stable
 fit, every seed pair should produce a matched cosine close to 1.0.
-This is the [Greene-O'Callaghan-Cunningham 2014](References)
-protocol used in the project.
+This is the
+[Greene-O'Callaghan-Cunningham 2014](References#3-lda--topic-modelling-foundations)
+protocol used in the project (*How Many Topics? Stability Analysis
+for Topic Models*, ECML-PKDD 2014, LNCS 8724, 498–513,
+[doi:10.1007/978-3-662-44848-9_32](https://doi.org/10.1007/978-3-662-44848-9_32)).
 
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 240" role="img" aria-label="Hungarian topic matching">

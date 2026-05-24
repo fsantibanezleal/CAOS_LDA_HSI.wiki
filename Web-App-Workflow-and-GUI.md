@@ -362,48 +362,75 @@ The frontend Zustand store holds **only**:
 Heavy data lives in typed payload loaders under `frontend/src/api/client.ts`,
 fetched on tab transitions and cached for the session.
 
-## 11. Component Split (Targeted Rebuild)
+## 11. Component Split (Shipped)
 
-The current `frontend/src/App.tsx` is a 2000+ line monolith. The
-target shape after the rebuild:
+The 2000+ line `frontend/src/App.tsx` monolith was decomposed during
+cycles 70–322. As of cycle 322 the file is **56 lines** (router +
+suspense shell). The shipped shape:
 
 ```
 frontend/src/
 ├── main.tsx                       # bootstrap
-├── App.tsx                        # router + frame
-├── routes/
-│   ├── Landing.tsx
-│   ├── Overview/                  # subtab pages
-│   ├── Datasets.tsx
-│   ├── Workspace/
-│   │   ├── index.tsx              # subset selector
-│   │   ├── DataStep.tsx
-│   │   ├── CorpusStep.tsx
-│   │   ├── TopicsStep.tsx
-│   │   ├── ComparisonStep.tsx
-│   │   ├── InferenceStep.tsx
-│   │   └── ValidationStep.tsx
-│   ├── Benchmarks.tsx
-│   └── Usage.tsx
+├── App.tsx                        # 56-line router + Suspense shell
+├── pages/
+│   ├── overview/                  # 6 lazy subtab pages
+│   │   ├── HeadlineNumbers.tsx
+│   │   ├── FindingsCarousel.tsx
+│   │   ├── HighlightStrip.tsx
+│   │   └── …
+│   ├── methodology/               # Pipeline, Theory, Representations,
+│   │   │                          #   Application, Crosswalk, Papers
+│   ├── workspace/                 # subset selector + lazy step tabs
+│   │   ├── tabs/                  # 28 React.lazy + Suspense tabs
+│   │   │   ├── RawTab.tsx
+│   │   │   ├── BandMaskTab.tsx
+│   │   │   ├── TopicsTab.tsx
+│   │   │   ├── NeuralTopicComparisonTab.tsx
+│   │   │   ├── StabilityTab.tsx
+│   │   │   ├── RoutedTab.tsx
+│   │   │   ├── UnmixingTab.tsx
+│   │   │   ├── UsgsTab.tsx
+│   │   │   └── …                  # 28 in total
+│   │   ├── components/            # shared workspace UI
+│   │   ├── state/                 # XState v5 workspace machine
+│   │   └── helpers/
+│   └── benchmarks/                # 6 lazy benchmark tab clusters
 ├── components/
-│   ├── chrome/                    # Header, ThemeToggle, LanguageToggle
-│   ├── plots/                     # InteractiveLinePlot, Heatmap, etc.
-│   ├── cards/                     # SectionCard, MethodTag, StatusBadge
-│   └── primitives/                # buttons, inputs, tabs
-├── lib/
-│   ├── api.ts                     # typed payload loaders
+│   ├── plots/                     # InteractiveLinePlot, Heatmap, deck.gl
+│   ├── methodology/               # MethodologyCard, Crosswalk row
+│   └── …
+├── api/
+│   └── client.ts                  # typed payload loaders, per-family
+│                                  #   modules (bandmask, eda, hidsag,
+│                                  #   routed, rate-distortion,
+│                                  #   lda-sweep)
+├── i18n/
 │   ├── i18n.ts
-│   └── format.ts
-├── store/
-│   └── useStore.ts
-└── styles/
-    ├── theme.css
-    └── workspace.css
+│   └── locales/{en,es}/*.json
+├── stores/                        # Zustand
+└── styles/                        # Tailwind v4 + theme tokens
 ```
 
-The split is enforced one route at a time as the rebuild progresses,
-with each route landing in a separate pull request behind the existing
-checkpoint deployment.
+Key shipped properties:
+
+- **28 workspace tabs** are loaded via `React.lazy` + `<Suspense>`
+  fallback, so the initial workspace bundle stays under the
+  per-bundle code-splitting target.
+- **Benchmarks** is split into 6 lazy tab clusters.
+- **Typed payload loaders** sit in `api/client.ts` and per-family
+  modules; tabs do not perform raw `fetch` calls.
+- **State machine**: the workspace step controller is an XState v5
+  machine in `pages/workspace/state/`. The Zustand store holds
+  cross-tab selections (language, theme, subset, workflow step,
+  dataset / sample / topic IDs, transient UI state).
+- **Internationalisation** is implemented via `react-i18next` with
+  EN / ES locale JSON in `i18n/locales/`.
+- **Theme** (dark / light) is controlled by Tailwind v4 token files
+  in `styles/`.
+
+The component split is no longer in flight — subsequent cycles refine
+content density and add evidence anchors rather than further
+decomposing the routing layer.
 
 ## 12. Acceptance Criteria For The Rebuilt App
 

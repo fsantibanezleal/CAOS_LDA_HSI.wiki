@@ -318,8 +318,11 @@ The repo handles this by:
 Quantising a continuous spectrum with `Q` levels destroys information.
 For uniform quantisation of a signal `s ∈ [0, 1]` into `Q` levels, the
 quantisation error variance is bounded by `1 / (12 Q²)` (the standard
-result for uniform quantisation, see Gersho & Gray 1992). For `Q = 64`
-the rms error is `~0.0036`; for `Q = 256` it drops to `~0.0009`.
+high-rate result for uniform quantisation; see
+[Gersho & Gray 1992](References#5-hyperspectralmultispectral-foundations),
+§5.4–5.5 of *Vector Quantisation and Signal Compression*). For
+`Q = 64` the rms error is `~0.0036`; for `Q = 256` it drops to
+`~0.0009`.
 
 For absorption-feature analysis, this matters: a clay absorption depth
 of 0.02 around 2200 nm is comparable to the quantisation noise at

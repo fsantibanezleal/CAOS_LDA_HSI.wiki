@@ -26,11 +26,14 @@ These are the three peer-reviewed papers the project is built on.
   International Conference on Mineral Processing and Geometallurgy
   (Procemin Geomet).
   [ResearchGate publication 369708272](https://www.researchgate.net/publication/369708272)
-- **Santibáñez-Leal, F. A.**, Ehrenfeld, A., Garrido, F., Navarro, F.,
-  Egaña, Á. (2023). *HIDSAG: Hyperspectral Image Database for
-  Supervised Analysis in Geometallurgy*. **Scientific Data** 10, 154.
+- Ehrenfeld, A., Egaña, Á. F., **Santibáñez-Leal, F.**, Garrido, F.,
+  Ojeda, M., Townley, B., Navarro, F. (2023). *HIDSAG: Hyperspectral
+  Image Database for Supervised Analysis in Geometallurgy*.
+  **Scientific Data** 10, 164.
   [doi](https://doi.org/10.1038/s41597-023-02061-x) ·
-  [open access](https://www.nature.com/articles/s41597-023-02061-x)
+  [open access](https://www.nature.com/articles/s41597-023-02061-x).
+  Author order and article number reconciled against the published
+  record on 2026-05-24.
 
 ORCID: [0000-0002-0150-3246](https://orcid.org/0000-0002-0150-3246).
 Personal publications page:
@@ -84,6 +87,13 @@ being topic-modelling work themselves.
   Learning**.
 - Röder, M., Both, A., Hinneburg, A. (2015). *Exploring the Space of
   Topic Coherence Measures*. **WSDM 2015**.
+- Greene, D., O'Callaghan, D., Cunningham, P. (2014). *How Many
+  Topics? Stability Analysis for Topic Models*. **ECML-PKDD 2014**,
+  LNCS 8724, 498–513.
+  [doi](https://doi.org/10.1007/978-3-662-44848-9_32) ·
+  [arXiv 1404.4606](https://arxiv.org/abs/1404.4606). Multi-seed
+  Hungarian-matching topic-stability protocol used in the
+  seed-stability validation step.
 - Teh, Y. W., Jordan, M. I., Beal, M. J., Blei, D. M. (2006).
   *Hierarchical Dirichlet Processes*. **JASA** 101.
 - Zhai, K., Boyd-Graber, J. (2013). *Online Latent Dirichlet
@@ -134,6 +144,12 @@ DOI or arXiv ID is omitted below it should be filled in via the
 - Theiler, J. P., Gisler, G. (1997). *Contiguity-enhanced k-means
   clustering algorithm for unsupervised multispectral image
   segmentation*. **SPIE**.
+- Gersho, A., Gray, R. M. (1992). *Vector Quantization and Signal
+  Compression*. **Kluwer Academic Publishers**, Springer International
+  Series in Engineering and Computer Science 159.
+  [doi](https://doi.org/10.1007/978-1-4615-3626-0). Source of the
+  uniform-quantisation distortion bound `D ≤ 1/(12 Q²)` that bounds
+  the wordification noise of the `Q`-level band-frequency tokens.
 - Villa, A., Chanussot, J., Benediktsson, J. A. (2013). *Unsupervised
   methods for the classification of hyperspectral images with low
   spatial resolution*. **Pattern Recognition** 46(6), 1556–1568.
@@ -158,6 +174,25 @@ DOI or arXiv ID is omitted below it should be filled in via the
 - Houston 2013 / 2018 / 2020 — IEEE GRSS Data Fusion Contest. Tracked.
 - EuroSAT (Sentinel-2) — Helber, P. et al. (2019). **JSTARS**.
 - HIDSAG (this project) — see section 1.
+
+## 6b. Bayesian Inference / Convergence Diagnostics
+
+- Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., Bürkner, P.-C.
+  (2021). *Rank-Normalization, Folding, and Localization: An Improved
+  R̂ for Assessing Convergence of MCMC (with Discussion)*. **Bayesian
+  Analysis** 16(2), 667–718.
+  [doi](https://doi.org/10.1214/20-BA1221). Basis for the 4-chain
+  default in the Bayesian-method-comparison runs of this project.
+- Gelman, A., Carlin, J. B., Stern, H. S., Dunson, D. B., Vehtari, A.,
+  Rubin, D. B. (2013). *Bayesian Data Analysis* (3rd ed.). Chapman &
+  Hall / CRC. ISBN 978-1-4398-4095-5.
+- Hoffman, M. D., Gelman, A. (2014). *The No-U-Turn Sampler:
+  Adaptively Setting Path Lengths in Hamiltonian Monte Carlo*.
+  **JMLR** 15, 1593–1623.
+  [url](https://jmlr.org/papers/v15/hoffman14a.html)
+- Salvatier, J., Wiecki, T. V., Fonnesbeck, C. (2016). *Probabilistic
+  programming in Python using PyMC3*. **PeerJ Computer Science** 2,
+  e55. [doi](https://doi.org/10.7717/peerj-cs.55)
 
 ## 7. Software Stack
 

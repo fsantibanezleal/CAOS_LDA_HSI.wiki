@@ -31,10 +31,11 @@ AMTC, Universidad de Chile:
    mineral samples from hyperspectral images and statistical topic
    modelling*. Procemin Geomet 2022 (the **A39 paper** internally). The
    original LDA-HSI corpus recipes V1, V2, V3 used by this repo.
-3. **Santibáñez-Leal et al. 2023** — *HIDSAG: Hyperspectral Image
-   Database for Supervised Analysis in Geometallurgy*, **Scientific
-   Data** 10, 154. [doi](https://doi.org/10.1038/s41597-023-02061-x).
-   The public hyperspectral image database used as Family D.
+3. **Ehrenfeld, Egaña, Santibáñez-Leal et al. 2023** — *HIDSAG:
+   Hyperspectral Image Database for Supervised Analysis in
+   Geometallurgy*, **Scientific Data** 10, 164.
+   [doi](https://doi.org/10.1038/s41597-023-02061-x). The public
+   hyperspectral image database used as Family D.
 
 A complete bibliographic trail, including earlier geostatistical and
 cell-imaging work that explains the design discipline of the project,

@@ -511,12 +511,14 @@ all R̂ values are now ≤ 1.01 and the smallest ESS is ≥ 1200.
 ## 5. Why 4 Chains, Not More?
 
 The choice of 4 is conventional. The
-[Vehtari et al. 2021](References) recommendation is that 4 chains
-is the minimum number of chains that gives a reliable r-hat
-estimate. More chains improve the variance of r-hat but typically
-do not change the verdict. On this problem the 4-chain r-hat
-estimate is stable enough that 8-chain or 16-chain runs would not
-shift any HDI by more than the second decimal.
+[Vehtari et al. 2021](References#6b-bayesian-inference--convergence-diagnostics)
+recommendation is that 4 chains is the minimum number of chains that
+gives a reliable rank-normalised R̂ estimate (the improved diagnostic
+defined in *Bayesian Analysis* 16(2), 667–718). More chains improve
+the variance of R̂ but typically do not change the verdict. On this
+problem the 4-chain R̂ estimate is stable enough that 8-chain or
+16-chain runs would not shift any HDI by more than the second
+decimal.
 
 The per-posterior compute on the reference workstation is **302 s
 for regression** and **757 s for classification** with 4 chains in
