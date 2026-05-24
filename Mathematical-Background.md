@@ -402,8 +402,10 @@ match(a, b) = argmax_{π ∈ S_K} (1/K) Σ_k cos(φ_k^a, φ_{π(k)}^b)
 ```
 
 where `S_K` is the symmetric group of permutations of `K` items.
-The Hungarian algorithm (Kuhn 1955, Munkres 1957) solves this in
-**O(K³)** time. The project uses the SciPy implementation:
+The Hungarian algorithm — introduced by Kuhn (1955) and refined to
+**O(K³)** complexity by Munkres (1957) — solves this in cubic time;
+both are listed under [References §6 (Topic-model evaluation)](References#6-bayesian-inference--convergence-diagnostics).
+The project uses the SciPy implementation:
 
 ```python
 from scipy.optimize import linear_sum_assignment
@@ -425,14 +427,15 @@ Two important properties for stability analysis:
 
 Two centred latent matrices `Z_a, Z_b ∈ R^{N × K}` from two seeds
 of a deep encoder may be related by a rotation rather than a
-permutation. The Procrustes problem is:
+permutation. The (orthogonal) Procrustes problem is:
 
 ```
 R* = argmin_{R ∈ O(K)}  ‖ Z_a R − Z_b ‖_F²
 ```
 
 where `O(K)` is the orthogonal group of `K × K` matrices. The
-closed-form solution uses the SVD of the cross-product:
+closed-form solution due to Schönemann (1966) uses the SVD of the
+cross-product:
 
 ```
 Z_a^T Z_b = U Σ V^T
@@ -458,6 +461,8 @@ for the full nine-method stability ladder.
 
 ## 15. The Adjusted Rand Index
 
+The chance-corrected partition-agreement statistic of Hubert and
+Arabie ([1985](References#3-lda--topic-modelling-foundations)).
 The Rand index between two clusterings `(c_1, c_2)` of `n` items is
 
 ```

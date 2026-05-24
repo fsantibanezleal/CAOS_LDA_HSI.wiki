@@ -710,10 +710,13 @@ heuristic that holds for LDA does **not** transfer to deep
 non-linear encoders.
 
 This is the practical consequence of a known property of
-non-degenerate autoencoders: under a sufficiently expressive
-encoder, reconstruction loss correlates with the local Gaussian
-volume of the data manifold rather than with discriminability.
-Anomaly detection on deep latents needs different signals — local
+non-degenerate autoencoders established by Alain &
+Bengio ([2014](References#5-hyperspectralmultispectral-foundations),
+*JMLR* 15:3563–3593): under a sufficiently expressive encoder,
+the gradient of the reconstruction loss locally encodes the score
+of the data-generating distribution, so reconstruction loss tracks
+data-manifold volume rather than class discriminability. Anomaly
+detection on deep latents therefore needs different signals — local
 density estimates, classifier-margin proxies, or the encoder
 log-Jacobian — not the recon loss.
 

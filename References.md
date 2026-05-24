@@ -110,7 +110,11 @@ DOI or arXiv ID is omitted below it should be filled in via the
 - Wahabzada, M., Mahlein, A.-K., Bauckhage, C., Steiner, U.,
   Oerke, E.-C., Kersting, K. (2015). *Plant Phenotyping Using
   Probabilistic Topic Models: Uncovering the Hyperspectral Language of
-  Plants*. **Scientific Reports / PLOS ONE** lineage.
+  Plants*. **Scientific Reports** 5, 22482.
+  [doi](https://doi.org/10.1038/srep22482). The earliest LDA-style
+  probabilistic topic model on hyperspectral plant-phenotyping data;
+  superseded the earlier ``Scientific Reports / PLOS ONE lineage''
+  framing in this list (disambiguated 2026-05-24).
 - Zou, S., Zare, A. (2017). *Partial-Membership Latent Dirichlet
   Allocation* (PM-LDA) for hyperspectral unmixing.
 - Zare, A. and follow-on works on semi-supervised PM-LDA.
@@ -118,7 +122,10 @@ DOI or arXiv ID is omitted below it should be filled in via the
   Chanussot, J., Drumetz, L., Tourneret, J.-Y., Zare, A.,
   Jutten, C. (2021). *Spectral Variability in Hyperspectral Data
   Unmixing: A Comprehensive Review*. **IEEE Geoscience and Remote
-  Sensing Magazine**.
+  Sensing Magazine** 9(4), 223–270.
+  [doi](https://doi.org/10.1109/MGRS.2021.3071158). Consolidates the
+  Samson / Jasper-Ridge / Urban unmixing benchmarks and the modern
+  spectral-variability variants tracked by this project.
 - Mantripragada, K. et al. (2024). *LDVAE / SpACNN-LDVAE: Latent
   Dirichlet Variational Autoencoders for hyperspectral imagery*.
   **IEEE TGRS** 2024 and arXiv 2311.10701, 2511.17757 (extension).
@@ -131,6 +138,28 @@ DOI or arXiv ID is omitted below it should be filled in via the
 - Clark, R. N., Roush, T. L. (1984). *Reflectance Spectroscopy:
   Quantitative Analysis Techniques for Remote Sensing Applications*.
   **JGR** 89(B7), 6329–6340.
+- Clark, R. N. (1999). *Spectroscopy of Rocks and Minerals, and
+  Principles of Spectroscopy*. **USGS Open-File Report 03-395**.
+  [pubs.usgs.gov](https://pubs.usgs.gov/of/2003/ofr-03-395/ofr-03-395.html).
+  Canonical USGS reference for AVIRIS-Classic Cuprite (NV) f970619
+  mineralogy and the absorption-feature catalogue used by the
+  topic--USGS matching layer.
+- Alain, G., Bengio, Y. (2014). *What Regularized Auto-Encoders
+  Learn from the Data-Generating Distribution*. **JMLR** 15(1),
+  3563–3593.
+  [jmlr.org](https://jmlr.org/papers/v15/alain14a.html). Basis for
+  the Deep-Representations argument that CAE / β-VAE reconstruction
+  loss tracks data-manifold volume, not class discriminability.
+- Schönemann, P. H. (1966). *A Generalized Solution of the
+  Orthogonal Procrustes Problem*. **Psychometrika** 31(1), 1–10.
+  [doi](https://doi.org/10.1007/BF02289451). Closed-form SVD
+  solution for the orthogonal alignment of deep-latent matrices in
+  Mathematical-Background §14.
+- Munkres, J. (1957). *Algorithms for the Assignment and
+  Transportation Problems*. **J. SIAM** 5(1), 32–38.
+  [doi](https://doi.org/10.1137/0105003). $O(K^3)$ refinement of
+  Kuhn's Hungarian method; the algorithm
+  `scipy.optimize.linear_sum_assignment` implements.
 - Kruse, F. A. (2012). *Spectral-feature-based analysis of reflectance
   and emission spectral libraries and imaging spectrometer data*.
   **SPIE** XVIII. [doi](https://doi.org/10.1117/12.918233)
@@ -162,8 +191,16 @@ DOI or arXiv ID is omitted below it should be filled in via the
 
 - Kokaly, R. F. et al. (2017). *USGS Spectral Library Version 7*. USGS
   Data Series 1035. [doi](https://doi.org/10.3133/ds1035)
-- ECOSTRESS Spectral Library (Caltech / NASA).
-  <https://speclib.jpl.nasa.gov>
+- ECOSTRESS Spectral Library (NASA/JPL, 2018; supersedes the
+  ASTER + JHU spectral library lineage).
+  <https://speclib.jpl.nasa.gov/>. Used as a cross-check companion
+  to USGS splib07 v7 in the topic--library matching layer.
+- Indian Pines — Baumgardner, M. F., Biehl, L. L., Landgrebe, D. A.
+  (2015). *220 Band AVIRIS Hyperspectral Image Data Set: June 12,
+  1992 Indian Pine Test Site 3*. Purdue University Research
+  Repository. [doi](https://doi.org/10.4231/R7RX991C). Authoritative
+  archive (the UPV/EHU GIC mirror linked below is the practical
+  download point).
 - Hyperspectral Remote Sensing Scenes — UPV/EHU GIC research group.
   <https://www.ehu.eus/ccwintco/index.php/Hyperspectral_Remote_Sensing_Scenes>
 - Borsoi, R. et al. — public unmixing benchmarks

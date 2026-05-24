@@ -654,8 +654,11 @@ residuals are not exactly Gaussian — the body of the distribution
 is well-aligned with N(0, σ̂²) but the tails carry excess mass. A
 Student-t with ~7 df would absorb the kurtosis without changing
 the headline P[A > B] rankings (which are dominated by mean
-shifts, not tail behaviour). See
-`CAOS_LDA_HSI_Paper/figures/posterior-predictive-check.{svg,pdf}`.
+shifts, not tail behaviour). Reproducibility artefacts:
+[`CAOS_LDA_HSI_Paper/figures/posterior-predictive-check.svg`](https://github.com/fsantibanezleal/CAOS_LDA_HSI_Paper/blob/main/figures/posterior-predictive-check.svg)
++ companion PDF; computed by
+[`scripts/build_posterior_predictive_check.py`](https://github.com/fsantibanezleal/CAOS_LDA_HSI_Paper/blob/main/scripts/build_posterior_predictive_check.py)
+in the paper repo.
 
 **Canonical-K rule (c252)**: the F-4 capacity-sweep recommendation
 (K = 4 uniformly across all scenes) and the canonical K rule
