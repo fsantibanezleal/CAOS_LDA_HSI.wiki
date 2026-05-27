@@ -650,6 +650,24 @@ automatically.
 ## 10. Status Summary
 
 All twelve recipes are shipped and exposed through the public API.
+**2026-05-26 update**: V1..V12 evaluated systematically through F-1, F-2
+and F-7 of the framework in the V-sweep (issue #606). Headline result:
+V1 (current canonical) is *not* the best wordification on any F-7 axis
+across the six labelled scenes; V12 wins F-2 most often and V3 wins F-7
+most often. Full per-recipe per-scene per-axis tables live in the
+internal technical report at
+[`internal_tech_report/03_v_sweep_results.md`](https://github.com/fsantibanezleal/CAOS_LDA_HSI_Paper/blob/develop/internal_tech_report/03_v_sweep_results.md)
+of the paper repo. The V-sweep paper draft (P3) is at
+[`journal_v_sweep/tex/main.tex`](https://github.com/fsantibanezleal/CAOS_LDA_HSI_Paper/blob/develop/journal_v_sweep/tex/main.tex).
+
+**Two documentation discrepancies fixed during the sweep**: V3 was
+historically described as "concat trigram" (3-band context) but the code
+implements joint `(band, bin)` Cartesian product without context; V9
+was described as "SLIC-500 superpixel" but the code uses Felzenszwalb
+region segmentation + spectral-angle to region mean. The implementation
+is the source of truth; the schematics in
+[Representations.tsx](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/frontend/src/pages/methodology/Representations.tsx)
+and the corresponding methodology page have been corrected.
 
 | Recipe | Token | Implemented in | Public endpoint |
 |---|---|---|---|
