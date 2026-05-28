@@ -535,6 +535,30 @@ References:
   Coherence Measures*, WSDM. (c_v sliding-window NPMI used
   throughout.)
 
+#### Backbone × wordification factorial (2026-05-28 update)
+
+The Benchmarks card surfaces only LDA × {V1, V12} as the
+backbone-vs-wordification comparison; the full factorial table is
+maintained in
+[`internal_tech_report/03_v_sweep_results.md`](https://github.com/fsantibanezleal/CAOS_LDA_HSI_Paper/blob/develop/internal_tech_report/03_v_sweep_results.md).
+The current backbone × wordification F-2 c_v mean across 6 scenes:
+
+| V    | LDA  | HDP   | ProdLDA | ETM   |
+|------|------|-------|---------|-------|
+| V1   | 0.81 | 0.540 | 0.752   | 0.664 |
+| V3   | 0.88 | 0.311 | 0.863   | 0.793 |
+| V7   | 0.32 | 0.615 | 0.509   | 0.255 |
+| V12  | 0.85 | 0.337 | 0.825   | 0.816 |
+| V14  | 0.63 | 0.312 | 0.469   | 0.616 |
+| V18  | 0.57 | 0.421 | 0.480   | 0.579 |
+| V20  | 0.85 | 0.383 | 0.744   | 0.770 |
+
+Reading: no recipe dominates every backbone. LDA + ETM agree on
+V12 / V3 / V20. HDP picks V7 (sparse absorption tokens). ProdLDA
+picks V3 with V20 close behind. The V13..V20 backbone extension
+(c397 + c400) confirms V20 as the most versatile new recipe across
+non-HDP backbones.
+
 ### 13.5 B-4 Mutual Information
 
 ```
