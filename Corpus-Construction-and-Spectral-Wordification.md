@@ -584,7 +584,133 @@ preferable to a uniform / quantile / Lloyd-Max scheme.
 
 **Builder:** `data-pipeline/build_wordifications_v6plus.py`.
 
-### 6.10 Document Granularity Recipes (Region / Patch / Hierarchical)
+### 6.10 Recipe V13 — VQ-VAE Codebook
+
+A PyTorch VQ-VAE with `M = 4` sub-vectors and `K = 32` codewords each
+is trained on the per-scene labelled-pixel spectra with the
+straight-through estimator. Each pixel emits one `(sub-vector_m,
+codeword_c)` token per sub-vector. Vocabulary is `M × K = 128`.
+
+**When to use:** when a learnt-codebook alternative to the
+fixed-quantile binning of V1/V11 is required and the recipe should
+be reconstruction-optimal.
+
+**Caveat:** V13 has the lowest F-2 c_v mean (0.25) of any recipe in the
+sweep — straight-through codes are reconstruction-optimal but not
+LDA-friendly.
+
+**Builder:** `data-pipeline/build_wordifications_v13.py`.
+
+### 6.11 Recipe V14 — CWT-Morlet Token
+
+A continuous wavelet transform with the Morlet mother wavelet at 16
+log-scales × 8 position buckets is applied to each pixel spectrum.
+The top-16 magnitude cells per pixel are kept. Vocabulary is
+`16 × 8 = 128`.
+
+**When to use:** as a multi-scale spectral alphabet that resolves
+absorption-feature locations more finely than the Db4 wavelet of V6.
+
+**Builder:** `data-pipeline/build_wordifications_v14.py`. Tracks
+#672.
+
+### 6.12 Recipe V15 — Spectral Indices
+
+NDVI, MNDWI, NBR, NDSI, EVI and SAVI are computed per pixel from the
+nearest VNIR/SWIR band approximations. Each index value is q-binned.
+Vocabulary is `N_idx × Q`, ≤ 48.
+
+**When to use:** when the topics need to map directly onto
+remote-sensing semantic categories (vegetation, water, burn-scar,
+snow).
+
+**Caveat:** F-2 c_v is the lowest among the new recipes (0.36 mean);
+V15 is a *semantic* baseline rather than a performance recipe.
+
+**Builder:** `data-pipeline/build_wordifications_v15.py`.
+
+### 6.13 Recipe V16 — Foundation-Model Embedding Tokens (#674, scaffold)
+
+A frozen pretrained hyperspectral foundation model (HyperSIGMA,
+arXiv:2406.11519, billion-parameter ViT pre-trained on 450K HSI scenes)
+embeds each labelled pixel spectrum into a learnt latent space. The
+embedding is then quantised into LDA-compatible tokens via product
+quantisation, a small VQ-VAE codebook, or k-means.
+
+**When to use:** when the basis must carry inter-scene priors learnt
+from a large hyperspectral pre-training corpus. Highest novelty bet
+in the V-extension space.
+
+**Status (2026-05-28):** scaffolded in
+`data-pipeline/build_wordifications_v16.py`; weights not vendored;
+scoping doc at `wip/v16-scoping/`. GPU-only in practice.
+
+**Builder:** `data-pipeline/build_wordifications_v16.py`.
+
+### 6.14 Recipe V17 — Sparse-Coding Dictionary Atom
+
+A `MiniBatchDictionaryLearning` over-complete dictionary
+(`K_atoms = 64`, `lasso_lars`, `n_nonzero_coefs = 8`) is fit on the
+per-scene labelled pixels. Each non-zero atom-abundance is q-binned.
+Vocabulary is `K_atoms × Q = 512`.
+
+**Caveat:** the 512-atom vocab combined with 8 non-zero coefficients
+per pixel produces extreme sparsity that LDA struggles to fit topics
+over (F-2 c_v mean 0.42, F-7 NMI mean 0.22).
+
+**Builder:** `data-pipeline/build_wordifications_v17.py`. Tracks
+#675.
+
+### 6.15 Recipe V18 — Graph-Laplacian Eigenvector Tokens
+
+A `K = 10` nearest-neighbour cosine-affinity graph is built over the
+sampled pixels. The first 16 eigenvectors of the symmetric-normalised
+Laplacian are extracted via `scipy.sparse.linalg.eigsh` and binned
+per-axis. Each pixel emits one `(eigenvector_id, bin)` token per axis.
+Vocabulary is `16 × Q = 128`.
+
+**When to use:** on scenes where labelled classes correspond to
+connected regions in the pixel-similarity graph (urban land-cover,
+agricultural fields). V18 produces the highest c_v among V13..V20 on
+Pavia U (0.66) and places third on F-7 mean (0.43).
+
+**Builder:** `data-pipeline/build_wordifications_v18.py`. Tracks
+#676.
+
+### 6.16 Recipe V19 — UMAP Coordinate Tokens
+
+3D UMAP embedding (`n_neighbors = 15, min_dist = 0.1, random_state = 42`)
+of the labelled pixels; each axis is q-binned. Vocabulary is
+`3 × Q = 24`.
+
+**Caveat:** the 24-word vocabulary is too small to support 12 topics
+on the labelled scenes; token names are abstract and carry no
+semantic bridge.
+
+**Builder:** `data-pipeline/build_wordifications_v19.py`. Tracks
+#677.
+
+### 6.17 Recipe V20 — Mutual-Information-Weighted Band Tokens
+
+V20 is V1 (band-frequency) re-emitted with per-band weights derived
+from the mutual information between band intensity and labels:
+
+```
+w_b = round((MI(x_b; y) / max_b MI) × MAX_COPIES)
+```
+
+with `MAX_COPIES = 8`. Bands with near-zero MI emit zero copies; high-MI
+bands amplify. Vocabulary matches V3's `B × Q`.
+
+**When to use:** as the simplest label-aware default. Wins F-2 (0.88)
+and F-7 NMI (0.44) on Indian Pines outright; mean F-7 NMI 0.52 (top 3
+overall) and matches V12 within 0.02 NMI mean across the labelled
+scenes. The only label-aware wordification in the sweep.
+
+**Builder:** `data-pipeline/build_wordifications_v20.py`. Tracks
+#678.
+
+### 6.18 Document Granularity Recipes (Region / Patch / Hierarchical)
 
 The recipes in §6.1 – §6.9 control the *alphabet*. A separate
 dimension of choice — *what counts as one document* — is handled by
@@ -649,13 +775,20 @@ automatically.
 
 ## 10. Status Summary
 
-All twelve recipes are shipped and exposed through the public API.
-**2026-05-26 update**: V1..V12 evaluated systematically through F-1, F-2
-and F-7 of the framework in the V-sweep (issue #606). Headline result:
-V1 (current canonical) is *not* the best wordification on any F-7 axis
-across the six labelled scenes; V12 wins F-2 most often and V3 wins F-7
-most often. Full per-recipe per-scene per-axis tables live in the
-internal technical report at
+All nineteen built recipes (V1..V15, V17..V20) are shipped and exposed
+through the public API; V16 is scaffolded but its foundation-model
+weights are not vendored. **2026-05-28 update**: V1..V15, V17..V20
+evaluated systematically through F-1, F-2 and F-7 of the framework in
+the V-sweep (issues #606, #672, #675, #676, #677, #678). Headline
+result: V1 (current canonical) is *not* the best wordification on any
+F-7 axis across the six labelled scenes. The top three on F-7 mean
+NMI are V12 (0.534), V3 (0.524) and V20 (0.520) — within 0.014 of each
+other. V20 (new, MI-weighted bands) wins both F-2 and F-7 on Indian
+Pines. V18 (graph-Laplacian eigenvectors) places third on F-7 mean and
+wins F-2 c_v on Pavia U within the V13..V20 subset. The backbone
+factorial extension (HDP/ProdLDA/ETM × V14/V18/V20 × 6 scenes) is also
+complete; V20 places top-3 on ProdLDA and ETM. Full per-recipe
+per-scene per-axis tables live in the internal technical report at
 [`internal_tech_report/03_v_sweep_results.md`](https://github.com/fsantibanezleal/CAOS_LDA_HSI_Paper/blob/develop/internal_tech_report/03_v_sweep_results.md)
 of the paper repo. The V-sweep paper draft (P3) is at
 [`journal_v_sweep/tex/main.tex`](https://github.com/fsantibanezleal/CAOS_LDA_HSI_Paper/blob/develop/journal_v_sweep/tex/main.tex).
@@ -683,6 +816,14 @@ and the corresponding methodology page have been corrected.
 | V10 band-group | `(group_id, mean_bin)` | `build_wordifications_v4plus.py` | `/api/wordifications/{scene}/V10/{scheme}/{q}` |
 | V11 codebook-VQ | `(subvector_j, code)` | `build_wordifications_v7v11.py` | `/api/wordifications/{scene}/V11/{scheme}/{q}` |
 | V12 GMM token | `(band, gmm_component)` | `build_wordifications_v6plus.py` | `/api/wordifications/{scene}/V12/{scheme}/{q}` |
+| V13 VQ-VAE codebook | `(m, code)` (M=4, K=32) | `build_wordifications_v13.py` | derived only |
+| V14 CWT-Morlet | `(scale, position)` top-16 magnitudes | `build_wordifications_v14.py` | derived only |
+| V15 spectral indices | `(index, q_bin)` | `build_wordifications_v15.py` | derived only |
+| V16 foundation-model embedding | quantised HyperSIGMA latent — scaffolded only | `build_wordifications_v16.py` | _not yet built_ |
+| V17 sparse-coding atom | `(atom, abundance_bin)` (K=64) | `build_wordifications_v17.py` | derived only |
+| V18 graph-Laplacian eigvec | `(eigvec, bin)` (K_eigen=16) | `build_wordifications_v18.py` | derived only |
+| V19 UMAP coord | `(axis, q_bin)` (3 axes) | `build_wordifications_v19.py` | derived only |
+| V20 MI-weighted band | `(band, q_bin)` × MI-weighted copies | `build_wordifications_v20.py` | derived only |
 
 The corresponding pipeline scripts are documented in
 [Backend Architecture and Payloads](Backend-Architecture-and-Payloads)
