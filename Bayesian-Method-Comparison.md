@@ -296,7 +296,7 @@ score_i = μ_method[m_i] + α_scene[s_i] + γ_fold[f_i] + N(0, σ)
 μ_method ~ N(0, 1)            [m ∈ {raw_logistic, theta_routed,
                                 pca_8_routed, cae_1d_8_routed,
                                 beta_vae_8_routed}]
-α_scene  ~ N(0, 0.5)
+α_scene  ~ N(0, 0.5)           (matches build_bayesian_classification_labelled.py:116)
 γ_fold   ~ N(0, 0.2)
 σ        ~ HalfNormal(0.5)
 ```

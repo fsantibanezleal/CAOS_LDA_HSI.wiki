@@ -516,11 +516,18 @@ model is:
 
 ```
 μ_method[m]  ~  Normal(0, 1)            for m = 1 .. 5
-α_scene[s]   ~  Normal(0, 1)            for s = 1 .. 6
-γ_fold[f]    ~  Normal(0, 0.5)          for f = 1 .. 5
+α_scene[s]   ~  Normal(0, 0.5)          for s = 1 .. 6      (was Normal(0, 1) in older drafts)
+γ_fold[f]    ~  Normal(0, 0.2)          for f = 1 .. 5      (was Normal(0, 0.5) in older drafts)
 σ            ~  HalfNormal(0.5)
 y_i          ~  Normal(μ_method[m_i] + α_scene[s_i] + γ_fold[f_i], σ)
 ```
+
+The α_scene and γ_fold priors above match the production builder at
+`build_bayesian_classification_labelled.py:116-117`
+(`pm.Normal("offset_scene", mu=0.0, sigma=0.5)` and
+`pm.Normal("fold_re", mu=0.0, sigma=0.2)`). Earlier wiki drafts had
+the wider Normal(0, 1) / Normal(0, 0.5) values, which would imply
+priors looser than what the production builder actually uses.
 
 The hierarchical structure exploits two empirical facts: (i) the
 fold-level variance is a nuisance, and (ii) the scene-level
