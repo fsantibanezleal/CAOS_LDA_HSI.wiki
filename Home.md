@@ -237,9 +237,9 @@ Recommended primary citation:
 
 For the public dataset:
 
-> Santibáñez-Leal, F. A., Ehrenfeld, A., Garrido, F., Navarro, F.,
-> Egaña, Á. (2023). *HIDSAG: Hyperspectral Image Database for
-> Supervised Analysis in Geometallurgy*. **Scientific Data** 10, 154.
+> Ehrenfeld, A., Egaña, Á., Santibáñez-Leal, F. A., Garrido, F.,
+> Navarro, F. (2023). *HIDSAG: Hyperspectral Image Database for
+> Supervised Analysis in Geometallurgy*. **Scientific Data** 10, 164.
 > [doi:10.1038/s41597-023-02061-x](https://doi.org/10.1038/s41597-023-02061-x).
 
 For the open-source release:

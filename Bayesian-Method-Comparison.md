@@ -24,10 +24,12 @@ The project ships two such posteriors:
    from `build_method_statistics_hidsag.py`.
 
 Both are sampled with **NUTS** (No-U-Turn Sampler), the default
-Hamiltonian Monte Carlo variant in PyMC. Convergence is now
-established at **4 chains × 1000 tune + 1000 draws = 8000 effective
-draws** per posterior; the original 2-chain run produced an r-hat
-warning that the 4-chain run resolves.
+Hamiltonian Monte Carlo variant in PyMC. The production builder uses
+**2 chains × 1000 tune + 1000 draws = 2000 effective draws** per
+posterior (`CAOS_NUTS_CHAINS=2`, `CAOS_NUTS_DRAWS=1000`,
+`CAOS_NUTS_TUNE=1000`). Earlier wiki drafts claimed 4 chains, which
+was aspirational; the rhat warning on small panels is documented as
+a known limitation rather than fixed by running more chains.
 
 > **Relational visualisations (2026-05-15).** The companion paper
 > repo at `github.com/fsantibanezleal/CAOS_LDA_HSI_Paper` ships
@@ -299,8 +301,11 @@ score_i = μ_method[m_i] + α_scene[s_i] + γ_fold[f_i] + N(0, σ)
 σ        ~ HalfNormal(0.5)
 ```
 
-Sample budget: 4 chains × 1000 tune + 1000 draws = 8000 effective
-draws across 150 observations (5 methods × 6 scenes × 5 folds).
+Sample budget: 2 chains × 1000 tune + 1000 draws = 2000 effective
+draws across 150 observations (5 methods × 6 scenes × 5 folds). The
+builder defaults to 2 chains (`CAOS_NUTS_CHAINS=2` in
+`build_bayesian_classification_labelled.py:61`); the "4 chains" framing
+in earlier wiki drafts was aspirational and is corrected here.
 
 ### 2.5.2 Posterior Means And HDI94
 

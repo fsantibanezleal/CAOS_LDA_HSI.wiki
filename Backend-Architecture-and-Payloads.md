@@ -117,11 +117,11 @@ deployable Python service.
 
 > The table above lists the **bootstrap** endpoints used by the
 > Overview / Databases / Methodology / Landing pages. The
-> Workspace and Benchmarks pages consume ~70 additional
-> per-scene endpoints registered in `app/routers/content.py`,
-> documented in §13 below. The full live surface after cycles
-> 14-108 is **~110 endpoints**, of which the smoke harness
-> exercises 109.
+> Workspace and Benchmarks pages consume per-scene endpoints
+> registered in `app/routers/content.py`, documented in §13 below.
+> The full live surface as of c384 (2026-05-27) is **62 endpoints**
+> after the c351 dead-route cleanup and the c606 V-sweep additions.
+> The earlier wiki claim of "~110 endpoints" predates the cleanup.
 
 ## 5b. Workspace-Tab Endpoint Mapping
 
@@ -993,8 +993,10 @@ model-selection reasoning.
 
 ## 14. Total Endpoint Surface
 
-After cycles 14-108 the public API exposes **~110 endpoints**
-across:
+As of c384 (2026-05-27) the public API exposes **62 endpoints**
+after the c351 dead-route cleanup and the c606 V-sweep additions.
+(Earlier drafts of this page claimed ~110, which was the pre-cleanup
+count.) The breakdown below is approximate post-c606:
 
 - 6 labelled scenes × ~17 per-scene endpoints ≈ 102 cells (adds
   cycle 51 `/api/topic-routed-deep-gate/{scene}`, cycle 61

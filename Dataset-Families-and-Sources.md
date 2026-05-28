@@ -154,10 +154,10 @@ Borsoi et al. (2020 / 2021):
 
 ### HIDSAG (This Project)
 
-- Source: Santibáñez-Leal, F. A., Ehrenfeld, A., Garrido, F.,
-  Navarro, F., Egaña, Á. (2023). *HIDSAG: Hyperspectral Image Database
-  for Supervised Analysis in Geometallurgy*. **Scientific Data** 10,
-  154. [doi:10.1038/s41597-023-02061-x](https://doi.org/10.1038/s41597-023-02061-x).
+- Source: Ehrenfeld, A., Egaña, Á., Santibáñez-Leal, F. A., Garrido,
+  F., Navarro, F. (2023). *HIDSAG: Hyperspectral Image Database for
+  Supervised Analysis in Geometallurgy*. **Scientific Data** 10,
+  164. [doi:10.1038/s41597-023-02061-x](https://doi.org/10.1038/s41597-023-02061-x).
 - License: CC-BY 4.0.
 - Subsets currently used locally:
   - `GEOMET` — geometallurgical samples

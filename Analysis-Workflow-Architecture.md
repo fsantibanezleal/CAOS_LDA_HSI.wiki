@@ -59,7 +59,7 @@ re-run, validated, or replaced without touching the others.
 
     <rect class="ly ly5" x="0"   y="320" width="640" height="60"/>
     <text class="lbl" x="20"  y="346">L5 — App Layer (FastAPI + Vite/React SPA)</text>
-    <text class="sub" x="20"  y="368">~86 typed endpoints, lazy-loaded routes, smoke harness covers 109 paths + SPA shell</text>
+    <text class="sub" x="20"  y="368">~62 typed endpoints (post-c351 cleanup), smoke harness covers ~75 paths + SPA shell</text>
 
     <line class="arr" x1="320" y1="60"  x2="320" y2="80"/>
     <line class="arr" x1="320" y1="140" x2="320" y2="160"/>
@@ -221,7 +221,7 @@ sweep).
 The FastAPI backend (`app/main.py` + `app/routers/content.py`)
 mounts `data/derived/` as `/generated/*` static files for direct
 binary access (spectra `.bin`, density `.bin`, preview `.png`) and
-exposes ~86 typed endpoints on `/api/*` that load specific JSON
+exposes ~62 typed endpoints (as of c384) on `/api/*` that load specific JSON
 artifacts via the typed service layer (`app/services/content.py`).
 
 The Vite + React SPA (`frontend/`) is the same-origin client. In
@@ -332,7 +332,7 @@ labelled scene like Indian Pines from raw to backend payload:
     <rect class="der" x="420" y="300" width="280" height="60"/>
     <text class="lbl" x="560" y="324" text-anchor="middle">FastAPI /api/*</text>
     <text class="sub" x="560" y="342" text-anchor="middle">Vite SPA /workspace/&lt;scene&gt;</text>
-    <text class="sub" x="560" y="356" text-anchor="middle">smoke 109/109 green</text>
+    <text class="sub" x="560" y="356" text-anchor="middle">smoke ~75/75 green (post-c351)</text>
 
     <line class="arr" x1="240" y1="260" x2="240" y2="300"/>
     <line class="arr" x1="380" y1="330" x2="420" y2="330"/>
@@ -446,7 +446,7 @@ task/<id>/<desc> branch
   → PR develop → main (only when something deploy-worthy is ready)
   → merge into main
   → ssh + bash deploy/update.sh on hetzner-fasl-prod
-  → smoke harness 109/109 green on 127.0.0.1:8105
+  → smoke harness ~75/75 green (post-c351) on 127.0.0.1:8105
 ```
 
 The smoke harness (`scripts/smoke.sh` / `scripts/smoke.ps1`)
