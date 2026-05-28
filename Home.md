@@ -56,6 +56,29 @@ explicit validation, and what is **hypothesised** and being tested. No
 visible chart in the public app should claim a regime is a mineral or a
 class without external evidence.
 
+## 2026-05-27 V-sweep program update
+
+Since 2026-05-26 the project has extended P1's twelve-axis evaluation
+framework into a multi-recipe, multi-backbone factorial study. Four
+new findings hold across the V1..V13 wordification design space:
+
+1. **V12 (Gaussian-mixture-component tokens) dominates LDA backbone**
+   on F-1 macro-F1, F-2 coherence, F-7 topic-label NMI, F-14 diversity,
+   F-22 counterfactual robustness, and HIDSAG sample-owner NMI.
+2. **V12 loses on F-18 reliability** (Maier 2024 top-N cosine
+   threshold). V1 retains canonical status as the most reliable
+   wordification with informative vocabulary.
+3. **The wordification winner inverts across backbones**. Under HDP
+   the winner is V7 (absorption triplet); under ProdLDA the winner
+   is V3 (joint band-bin); under LDA and ETM the winner is V12.
+4. **F-15 LLM-judge alignment is vocabulary-size-confounded**: small-
+   vocab recipes (V2/V8/V10) score 1.0 trivially; large-vocab recipes
+   (V3/V12) score < 0.2 because top-10 overlap is rare on
+   1600-word vocabularies.
+
+The 4-backbone factorial and post-hoc interpretability findings are
+the subject of two new manuscripts (P4, P5) in the paper repo.
+
 ## Reading Tracks
 
 ### If you want the science first
