@@ -1059,7 +1059,213 @@ nearly the same topic structure as the full-spectrum canonical fit.
 This kind of robustness diagnostic is what the band-mask sweep was
 designed to surface; cycle 127 reports it numerically.
 
-## 28. References For This Page
+## 28. Wordification Extension V13..V20 — Formal Definitions
+
+The original twelve recipes (V1..V12) are documented in section 6 of
+[Corpus Construction and Spectral Wordification](Corpus-Construction-and-Spectral-Wordification).
+The 2026-05-28 extension adds seven new wordifications. We give the
+formal mathematical construction for each below.
+
+### 28.1 V14 — Continuous-Wavelet (Morlet) Tokens
+
+The continuous wavelet transform (CWT) of a normalised spectrum
+`x : [1, B] → ℝ` at scale `s` and band-position `τ` is
+
+```
+W_x(s, τ) = ∫ x(b) · (1 / √s) · ψ*((b - τ) / s) db
+```
+
+with `ψ` the complex Morlet mother wavelet
+`ψ(t) = π^(-1/4) · exp(i·ω₀·t) · exp(-t²/2)` (`ω₀ = 6` in the
+implementation). The build discretises 16 log-spaced scales
+`{s_i}_{i=1..16}` and partitions the band axis into 8 equal-width
+position buckets `{P_j}_{j=1..8}`; the per-cell magnitude is
+
+```
+C_{i,j} = max_{τ ∈ P_j} |W_x(s_i, τ)|
+```
+
+The 16 cells with the largest magnitude per pixel become tokens
+`(i, j)`. Vocabulary `|V_{V14}| = 16 · 8 = 128`; document length is
+exactly 16.
+
+### 28.2 V17 — Sparse-Coding Dictionary Atoms
+
+An over-complete dictionary `D ∈ ℝ^{B × K}` with `K = 64` atoms is
+trained on the per-scene labelled-pixel matrix `X ∈ ℝ^{D × B}` via
+`MiniBatchDictionaryLearning` minimising
+
+```
+L(D, A) = (1/(2D)) · ||X - A·Dᵀ||²_F + α · ||A||_1
+```
+
+with the LASSO-LARS solver constrained to `n_nonzero = 8` non-zero
+coefficients per pixel (`α = 1.0`, `max_iter = 100`,
+`random_state = 42`). The decoded sparse coefficients `α_{d,k}` are
+absolute-valued and per-atom percentile-binned into `Q = 8` cells.
+Each non-zero coefficient emits one token `(atom k, abundance bin)`,
+yielding `|V_{V17}| = K · Q = 512` and document length up to 8.
+
+### 28.3 V18 — Graph-Laplacian Eigenvector Tokens
+
+Given the normalised pixel matrix `X ∈ ℝ^{D × B}`, build the k-NN
+cosine-affinity graph (`K_NN = 10`):
+
+```
+A_{ij} = exp(-‖x_i - x_j‖² / σ²) · 1[j ∈ kNN(i) ∪ i ∈ kNN(j)]
+```
+
+with `σ = median(d_ij)` over the k-NN edges. The symmetric-normalised
+Laplacian is
+
+```
+L_sym = I - D^(-1/2) · A · D^(-1/2)
+```
+
+with `D = diag(∑_j A_{ij})`. The first `K_e = 16` eigenvectors
+corresponding to the smallest eigenvalues capture the manifold
+structure (Belkin–Niyogi 2003):
+
+```
+L_sym · φ_k = λ_k · φ_k,   λ_1 ≤ λ_2 ≤ … ≤ λ_{K_e}
+```
+
+For each pixel `d` and each eigenvector `k`, the projection
+`φ_k(d) = φ_k[d]` is percentile-binned into `Q = 8` buckets. One
+token is emitted per axis:
+
+```
+wordify_{V18}(x_d) = { (k, bin_Q(φ_k(d))) : k = 1..K_e }
+```
+
+Vocabulary `|V_{V18}| = K_e · Q = 128`; document length exactly 16.
+
+### 28.4 V19 — UMAP Coordinate Tokens
+
+A 3-D UMAP embedding `U(X) ∈ ℝ^{D × 3}` is computed with
+`n_neighbors = 15`, `min_dist = 0.1`, `random_state = 42`. Each
+coordinate axis is percentile-binned into `Q = 8` cells. One token
+per axis per pixel: `(axis a, bin_Q(U_d^a))`. Vocabulary
+`|V_{V19}| = 3 · Q = 24`; document length exactly 3.
+
+UMAP itself optimises a fuzzy-simplicial-set cross-entropy
+(McInnes–Healy 2018):
+
+```
+C(U) = ∑_{ij} [μ_{ij} log(μ_{ij}/ν_{ij}) + (1 − μ_{ij}) log((1 − μ_{ij})/(1 − ν_{ij}))]
+```
+
+with high-dimensional simplicial weights `μ_{ij}` and the embedding
+weights `ν_{ij}(d) = (1 + a · d^{2b})^(-1)` at output distance `d`.
+
+### 28.5 V20 — Mutual-Information-Weighted Bands
+
+The only label-aware recipe in the sweep. **Step 1**: per-band mutual
+information with labels via the Kraskov estimator (Kraskov–Stögbauer–
+Grassberger 2004):
+
+```
+Î(x_b; y) = ψ(k) − ⟨ψ(n_x + 1) + ψ(n_y + 1)⟩ + ψ(N)
+```
+
+implemented in `sklearn.feature_selection.mutual_info_classif` with
+`random_state = 42`. **Step 2**: normalise into integer copy counts
+
+```
+w_b = round((Î(x_b; y) / max_{b'} Î(x_{b'}; y)) · w_max),
+w_max = 8
+```
+
+**Step 3**: emit weighted V1 tokens
+
+```
+wordify_{V20}(x_d) = ⨄_{b=1..B} w_b · {(b, bin_Q(x_{d,b}))}
+```
+
+Vocabulary matches V3: `|V_{V20}| = B · Q`. Document length is
+`∑_b w_b`, typically a few × B. Bands with zero MI emit zero copies
+and collapse out of the document, sharpening the LDA likelihood on
+the discriminative subspectrum.
+
+### 28.6 V13 — Vector-Quantised VAE Codebook
+
+Briefly (full derivation in van den Oord–Vinyals–Kavukcuoglu 2017):
+the encoder `f_φ : ℝ^B → ℝ^{M · D_z}` produces M sub-vectors per
+pixel (`M = 4`, `D_z = 32`). A learnt codebook
+`E ∈ ℝ^{K_c × D_z}` (`K_c = 32`) snaps each sub-vector to its
+nearest codeword:
+
+```
+z_q^m(x_d) = argmin_{e ∈ E} ‖f_φ(x_d)^m − e‖²
+```
+
+Training minimises reconstruction + commitment loss with the
+straight-through gradient estimator:
+
+```
+L = ‖x_d − g_θ(z_q(x_d))‖²
+  + ‖sg[f_φ(x_d)] − z_q‖²
+  + β · ‖f_φ(x_d) − sg[z_q]‖²,   β = 0.25
+```
+
+After training, each pixel emits M = 4 tokens `(m, codeword index)`,
+yielding `|V_{V13}| = M · K_c = 128` and document length 4.
+
+### 28.7 V15 — Spectral Indices
+
+For a set of common remote-sensing indices `{NDVI, MNDWI, NBR, NDSI,
+EVI, SAVI}`, each is computed from approximate VNIR/SWIR band
+indices and percentile-binned into `Q = 8` cells. Example: NDVI =
+`(NIR − RED) / (NIR + RED + ε)`; SAVI =
+`((NIR − RED) / (NIR + RED + L)) · (1 + L)` with `L = 0.5`.
+Vocabulary `|V_{V15}| ≤ N_idx · Q ≤ 48`; document length equals the
+number of indices computable from the scene's wavelength range.
+
+### 28.8 V16 — Foundation-Model Embedding Tokens (Scaffolded)
+
+V16 is reserved for tokens derived from a frozen pre-trained
+hyperspectral foundation model. The reference implementation targets
+HyperSIGMA (Wang et al. 2024, TPAMI 2025; arXiv:2406.11519), a
+billion-parameter ViT pre-trained on the HyperGlobal-450K dataset.
+The pipeline is
+
+```
+z_d = HyperSIGMA(x_d) ∈ ℝ^{D_z}
+```
+
+with `D_z` model-dependent (typically 768 or 1024). The embedding is
+then quantised into LDA-compatible tokens by one of three codebooks:
+
+* Product quantisation (`M = 4`, `K_c = 64`): vocabulary 256
+* Mini VQ-VAE codebook (`K_c = 128`): vocabulary 128
+* k-means clusters (`k = 200`): vocabulary 200
+
+V16 is implemented in `data-pipeline/build_wordifications_v16.py`
+with the embedding call raising `NotImplementedError` until the
+foundation-model weights are vendored.
+
+### 28.9 Cross-Recipe Summary Table
+
+| Recipe | Vocabulary size | Doc length | Learnt? | Label-aware? |
+|---|---|---|---|---|
+| V1 | B | B | no | no |
+| V3 | B·Q | B | no | no |
+| V12 | B·Q | B | unsupervised | no |
+| V13 | M·K_c = 128 | M = 4 | unsupervised | no |
+| V14 | 128 | 16 | no | no |
+| V15 | ≤ 48 | ≤ 6 | no | no |
+| V16 | 128–256 | 4–M | unsupervised (foundation) | no |
+| V17 | K·Q = 512 | ≤ 8 | unsupervised | no |
+| V18 | K_e·Q = 128 | 16 | unsupervised | no |
+| V19 | 24 | 3 | unsupervised | no |
+| V20 | B·Q | ∑_b w_b | no | **yes** |
+
+V20 is the only label-aware recipe and the only recipe to win F-1,
+F-2 and F-7 simultaneously on a single labelled scene (Indian Pines;
+see [Backend Architecture and Payloads](Backend-Architecture-and-Payloads)
+§13.4 and the internal tech report 03 for the per-cell numbers).
+
+## 29. References For This Page
 
 The original LDA paper, the variational Bayes online algorithm, the
 coherence proxies, and the PM-LDA reference are listed on the
