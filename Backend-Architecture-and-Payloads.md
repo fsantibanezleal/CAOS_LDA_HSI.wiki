@@ -709,6 +709,44 @@ Salinas 0.17, Salinas-A / KSC 0.00 — a *coherence* diagnostic that
 matches F-2 c_v and F-7 NMI patterns. See the internal tech report
 `03_v_sweep_results.md` §B-12 for the per-topic breakdown.
 
+### 13.13a V-sweep endpoints (workspace `/workspace/methods/...`)
+
+```
+GET /api/v-sweep/status
+GET /api/v-sweep/methods/{recipe}?scheme=uniform&q=8
+GET /api/v-sweep/f1-win-matrix
+```
+
+The `methods/{recipe}` route returns a per-scene record with all
+available F-axis cells (F-1, F-2, F-7, F-13, F-14, F-18, F-22) plus
+the three backbone (HDP / ProdLDA / ETM) F-2 c_v values. Whitelist
+covers V1..V15, V17..V20 (19 recipes); V16 reserved as scaffold.
+
+Coverage matrix (as of 2026-05-30 / c423):
+
+| Axis | Cells | % |
+|---|---|---|
+| F-2 c_v | 114 / 114 | 100% |
+| F-7 NMI | 114 / 114 | 100% |
+| F-13 SHAP | 114 / 114 | 100% |
+| F-14 jaccard | 114 / 114 | 100% |
+| F-15 LLM-judge | 114 / 114 | 100% |
+| F-17 portable transfer | 120 / 120 (V2/V10/V11/V14) | 100% |
+| F-22 counterfactual | 114 / 114 | 100% |
+| HDP backbone | 114 / 114 | 100% |
+| ProdLDA backbone | 114 / 114 | 100% |
+| ETM backbone | 114 / 114 | 100% |
+| B-12 LLM tea-leaves | 6 scenes | 100% |
+| F-1 macro-F1 | 96 / 114 | 84% (V15/V17/V19 pending) |
+| F-18 reliability | 73 / 114 | 64% (V13..V20 pending) |
+
+**Headline finding** from F-22 sentinel patch (c423): V20
+(MI-weighted bands) has the highest mean median L1 counterfactual
+perturbation (26.3), exceeding the previous champion V12 (24.5) and
+V3 (23.5). V20's topics under LDA are the most adversarially robust
+in the sweep — small bag-of-token perturbations away from the
+high-MI bands do not flip the argmax topic.
+
 ### 13.14 Cross-Method / Statistics
 
 ```
