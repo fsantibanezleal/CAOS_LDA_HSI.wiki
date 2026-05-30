@@ -722,30 +722,42 @@ available F-axis cells (F-1, F-2, F-7, F-13, F-14, F-18, F-22) plus
 the three backbone (HDP / ProdLDA / ETM) F-2 c_v values. Whitelist
 covers V1..V15, V17..V20 (19 recipes); V16 reserved as scaffold.
 
-Coverage matrix (as of 2026-05-30 / c423):
+Coverage matrix (as of 2026-05-30 / c426 — **100%**):
 
 | Axis | Cells | % |
 |---|---|---|
-| F-2 c_v | 114 / 114 | 100% |
-| F-7 NMI | 114 / 114 | 100% |
-| F-13 SHAP | 114 / 114 | 100% |
-| F-14 jaccard | 114 / 114 | 100% |
-| F-15 LLM-judge | 114 / 114 | 100% |
-| F-17 portable transfer | 120 / 120 (V2/V10/V11/V14) | 100% |
-| F-22 counterfactual | 114 / 114 | 100% |
-| HDP backbone | 114 / 114 | 100% |
-| ProdLDA backbone | 114 / 114 | 100% |
-| ETM backbone | 114 / 114 | 100% |
-| B-12 LLM tea-leaves | 6 scenes | 100% |
-| F-1 macro-F1 | 96 / 114 | 84% (V15/V17/V19 pending) |
-| F-18 reliability | 73 / 114 | 64% (V13..V20 pending) |
+| F-1 macro-F1 | 114 / 114 | **100%** |
+| F-2 c_v | 114 / 114 | **100%** |
+| F-7 NMI | 114 / 114 | **100%** |
+| F-13 SHAP | 114 / 114 | **100%** |
+| F-14 jaccard | 114 / 114 | **100%** |
+| F-15 LLM-judge | 114 / 114 | **100%** |
+| F-17 portable transfer | 120 / 120 (V2/V10/V11/V14) | **100%** |
+| F-18 reliability | 114 / 114 | **100%** |
+| F-22 counterfactual | 114 / 114 | **100%** |
+| HDP backbone | 114 / 114 | **100%** |
+| ProdLDA backbone | 114 / 114 | **100%** |
+| ETM backbone | 114 / 114 | **100%** |
+| B-12 LLM tea-leaves | 6 scenes | **100%** |
 
-**Headline finding** from F-22 sentinel patch (c423): V20
-(MI-weighted bands) has the highest mean median L1 counterfactual
-perturbation (26.3), exceeding the previous champion V12 (24.5) and
-V3 (23.5). V20's topics under LDA are the most adversarially robust
-in the sweep — small bag-of-token perturbations away from the
-high-MI bands do not flip the argmax topic.
+**Total: 1140 / 1140 numeric cells = 100%**, plus 120 cross-scene
+transfer pairs and 6 per-scene B-12 / 6 per-scene F-15 LLM-judge
+records.
+
+**Headline findings**:
+
+- **V20 (MI-weighted bands)** — triple-axis win on Indian Pines
+  (F-1 0.858, F-2 0.88, F-7 0.44) and the most counterfactually robust
+  topic basis in the sweep (F-22 mean median L1 = 26.3, > V12 24.5 and
+  V3 23.5). Top-3 c_v under LDA / ProdLDA / ETM.
+- **V18 (graph-Laplacian eigenvectors)** — most reseed-reliable
+  recipe among those with non-trivial vocabulary (F-18 = 0.722
+  fraction of seed-pair topics with cosine >= 0.7, well above V1's
+  0.255).
+- **V1 (canonical band-frequency)** — never wins F-7 on any scene,
+  ranks mid-pack on F-22 (6.08), and is bypassed by both V20 (label-
+  aware) and V18 (structure-aware) on the headline coherence /
+  robustness / reliability axes simultaneously.
 
 ### 13.14 Cross-Method / Statistics
 
