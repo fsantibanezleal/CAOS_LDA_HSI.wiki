@@ -744,25 +744,37 @@ Coverage matrix (as of 2026-05-30 / c426 — **100%**):
 transfer pairs and 6 per-scene B-12 / 6 per-scene F-15 LLM-judge
 records.
 
-**Headline findings**:
+**Headline findings (c437 — full 4-backbone × 19-recipe F-7 NMI sweep)**:
 
-- **V20 (MI-weighted bands)** — triple-axis win on Indian Pines
-  (F-1 0.858, F-2 0.88, F-7 0.44), most counterfactually robust topic
-  basis in the sweep (F-22 mean median L1 = 26.3, > V12 24.5 and V3
-  23.5), and the **only recipe to land top-3 on F-7 NMI under all four
-  topic-model backbones** (c434):
+- **V8 (NFINDR endmember-fraction) is the cross-backbone F-7 champion**
+  (mean 0.431 across LDA/HDP/ProdLDA/ETM, σ = 0.06). V8 never wins
+  outright under any backbone but lands top-5 under all four. Most
+  cross-prior-portable label-aligned recipe in the sweep.
 
-  | Backbone | V20 F-7 NMI | Rank | Gap to leader |
-  |---|---|---|---|
-  | LDA | 0.520 | 3rd | -0.014 vs V12 |
-  | HDP | **0.356** | **1st** | **+0.136 (1.6×)** |
-  | ProdLDA | 0.221 | 2nd | -0.017 vs V12 |
-  | ETM | **0.490** | **1st** | **+0.002 (tied V12)** |
-  | **Mean** | **0.397** | — | **+0.027 vs V12 (0.370)** |
+- **V20 (MI-weighted bands) is the second-most cross-backbone-consistent
+  recipe** (mean 0.397) and the **only label-aware recipe in the
+  cross-backbone top-3**. Wins under no backbone outright, but lands
+  top-3 in LDA and ETM, and top-6 in HDP+ProdLDA. Additionally:
 
-  V20's cross-backbone F-7 leadership corroborates the LDA finding
-  from three different prior classes (stick-breaking HDP, logistic-
-  normal ProdLDA, low-rank embedded ETM).
+  - **Triple-axis Indian Pines win** under LDA: F-1 0.858 + F-2 0.88 +
+    F-7 0.44 — the only recipe with three wins on a single scene.
+  - **Most counterfactually robust topic basis** in the sweep:
+    F-22 mean median L1 = 26.3 (V12 24.5, V3 23.5).
+  - Top-3 c_v under LDA / ProdLDA / ETM.
+
+- **V11 (product quantisation, vocab M·K = 32) is the surprise**: wins
+  HDP and ETM outright (0.571 / 0.530) but bombs LDA (0.292) and
+  ProdLDA (0.088). Backbone-specialist profile.
+
+- **Per-backbone F-7 winners**:
+
+  | Backbone | Winner | F-7 NMI |
+  |---|---|---|
+  | LDA | V12 (GMM-token) | 0.534 |
+  | HDP | V11 (product quantisation) | 0.571 |
+  | ProdLDA | V8 (NFINDR endmember) | 0.328 |
+  | ETM | V11 (product quantisation) | 0.530 |
+
 - **V18 (graph-Laplacian eigenvectors)** — most reseed-reliable
   recipe among those with non-trivial vocabulary (F-18 = 0.722
   fraction of seed-pair topics with cosine >= 0.7, well above V1's
