@@ -747,17 +747,30 @@ records.
 **Headline findings**:
 
 - **V20 (MI-weighted bands)** — triple-axis win on Indian Pines
-  (F-1 0.858, F-2 0.88, F-7 0.44) and the most counterfactually robust
-  topic basis in the sweep (F-22 mean median L1 = 26.3, > V12 24.5 and
-  V3 23.5). Top-3 c_v under LDA / ProdLDA / ETM.
+  (F-1 0.858, F-2 0.88, F-7 0.44), most counterfactually robust topic
+  basis in the sweep (F-22 mean median L1 = 26.3, > V12 24.5 and V3
+  23.5), and the **only recipe to land top-3 on F-7 NMI under all four
+  topic-model backbones** (c434):
+
+  | Backbone | V20 F-7 NMI | Rank | Gap to leader |
+  |---|---|---|---|
+  | LDA | 0.520 | 3rd | -0.014 vs V12 |
+  | HDP | **0.356** | **1st** | **+0.136 (1.6×)** |
+  | ProdLDA | 0.221 | 2nd | -0.017 vs V12 |
+  | ETM | **0.490** | **1st** | **+0.002 (tied V12)** |
+  | **Mean** | **0.397** | — | **+0.027 vs V12 (0.370)** |
+
+  V20's cross-backbone F-7 leadership corroborates the LDA finding
+  from three different prior classes (stick-breaking HDP, logistic-
+  normal ProdLDA, low-rank embedded ETM).
 - **V18 (graph-Laplacian eigenvectors)** — most reseed-reliable
   recipe among those with non-trivial vocabulary (F-18 = 0.722
   fraction of seed-pair topics with cosine >= 0.7, well above V1's
   0.255).
-- **V1 (canonical band-frequency)** — never wins F-7 on any scene,
-  ranks mid-pack on F-22 (6.08), and is bypassed by both V20 (label-
-  aware) and V18 (structure-aware) on the headline coherence /
-  robustness / reliability axes simultaneously.
+- **V1 (canonical band-frequency)** — never wins F-7 on any scene
+  under any backbone, ranks mid-pack on F-22 (6.08), and is bypassed
+  by both V20 (label-aware) and V18 (structure-aware) on the headline
+  coherence / robustness / reliability axes simultaneously.
 
 ### 13.14 Cross-Method / Statistics
 
