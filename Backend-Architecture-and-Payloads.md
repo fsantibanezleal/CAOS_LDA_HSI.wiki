@@ -681,9 +681,33 @@ Per-endmember best-matched LDA topic + reconstruction RMSE.
 GET /api/llm-tea-leaves/{scene_id}
 ```
 
-Per-topic word-intrusion outcome and LLM-generated label (Anthropic
-`claude-haiku-4-5`). Returns 404 with hint when no
-`ANTHROPIC_API_KEY` is set.
+Per-topic word-intrusion outcome and LLM-generated label. Two
+builders are available:
+
+* `data-pipeline/build_b12_llm_tea_leaves.py` — API-driven, calls
+  Anthropic Claude via the official SDK. Gated by
+  `ANTHROPIC_API_KEY`.
+* `data-pipeline/build_b12_self_judge.py` — bypasses the API and
+  performs both probes via deterministic spectral-region rules.
+  Word-intrusion = wavelength-outlier rule (the candidate whose
+  wavelength deviates farthest from the median of the candidate
+  set is identified as the intruder). Label = weighted-centroid
+  wavelength → 14-region spectral atlas
+  (VNIR-visible / NIR water / SWIR-1 short / SWIR atmospheric /
+  SWIR Al-OH / SWIR-2 carbonate / SWIR-2 long / etc.). Encoded by
+  Claude Opus 4.7 (1M context) as a stand-in. **This is the
+  builder currently shipped in production**, so the deployed B-12
+  panel does not require an API key.
+
+Both builders write to the same path
+`data/derived/llm_tea_leaves/<scene>.json` and the route returns
+the same envelope shape.
+
+Headline intrusion accuracies under V1 (canonical topics, 6
+labelled scenes): Botswana 0.75, Pavia U 0.56, Indian Pines 0.25,
+Salinas 0.17, Salinas-A / KSC 0.00 — a *coherence* diagnostic that
+matches F-2 c_v and F-7 NMI patterns. See the internal tech report
+`03_v_sweep_results.md` §B-12 for the per-topic breakdown.
 
 ### 13.14 Cross-Method / Statistics
 
