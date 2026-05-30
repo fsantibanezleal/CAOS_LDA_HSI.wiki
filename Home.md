@@ -56,25 +56,37 @@ explicit validation, and what is **hypothesised** and being tested. No
 visible chart in the public app should claim a regime is a mineral or a
 class without external evidence.
 
-## 2026-05-27 V-sweep program update
+## 2026-05-30 V-sweep program update (V1..V20 + Q-extension)
 
 Since 2026-05-26 the project has extended P1's twelve-axis evaluation
-framework into a multi-recipe, multi-backbone factorial study. Four
-new findings hold across the V1..V13 wordification design space:
+framework into a multi-recipe (now V1..V20), multi-backbone factorial
+study with a Q-sensitivity extension across Q in {8, 16, 32}. The
+findings that survive the full nineteen-recipe sweep:
 
-1. **V12 (Gaussian-mixture-component tokens) dominates LDA backbone**
-   on F-1 macro-F1, F-2 coherence, F-7 topic-label NMI, F-14 diversity,
+1. **V12 (Gaussian-mixture-component tokens) leads LDA at Q=8** on
+   F-1 macro-F1, F-2 coherence, F-7 topic-label NMI, F-14 diversity,
    F-22 counterfactual robustness, and HIDSAG sample-owner NMI.
-2. **V12 loses on F-18 reliability** (Maier 2024 top-N cosine
-   threshold). V1 retains canonical status as the most reliable
-   wordification with informative vocabulary.
-3. **The wordification winner inverts across backbones**. Under HDP
-   the winner is V7 (absorption triplet); under ProdLDA the winner
-   is V3 (joint band-bin); under LDA and ETM the winner is V12.
-4. **F-15 LLM-judge alignment is vocabulary-size-confounded**: small-
-   vocab recipes (V2/V8/V10) score 1.0 trivially; large-vocab recipes
-   (V3/V12) score < 0.2 because top-10 overlap is rare on
-   1600-word vocabularies.
+2. **V20 (MI-weighted bands, label-aware) overtakes V12 at Q=16/32**
+   on F-2 and F-7 under LDA, with the steepest monotonic gain (F-2
+   +0.060, F-7 +0.043). V20, V2, V8 are the only three recipes that
+   improve monotonically on both axes as Q refines.
+3. **V20 has the most counterfactually robust topic basis at Q=8**
+   (mean median L1 = 26.3, ahead of V12 24.5 and V3 23.5), with a
+   non-monotonic peak at Q=16 (L1 41.8, +59%) before regressing.
+4. **V8 (NFINDR endmember-fraction) is the cross-axis composite
+   leader**: top-3 cross-backbone F-7 NMI (mean 0.431 across LDA, HDP,
+   ProdLDA, ETM) AND F-18 mean matched cosine 0.957 at Q=8 / 0.962
+   at Q=16. Unlike V2 / V6, V8's high reliability is geometric (convex
+   hull over the spectral simplex), not a vocabulary-size artefact.
+5. **V11 (product quantisation)** wins HDP and ETM outright but
+   collapses under LDA and ProdLDA — backbone-specialist.
+6. **V20 falls in the informative-but-seed-sensitive regime** on F-18
+   (mean cosine ~0.45 across Q), mirroring V12: the MI-reweighting
+   flattens the topic-word matrix in low-MI regions.
+
+The cross-axis recommendation:
+- V8 if the backbone is uncertain or reproducibility matters.
+- V20 if LDA is fixed and one can afford Q >= 16.
 
 The 4-backbone factorial and post-hoc interpretability findings are
 the subject of two new manuscripts (P4, P5) in the paper repo.
