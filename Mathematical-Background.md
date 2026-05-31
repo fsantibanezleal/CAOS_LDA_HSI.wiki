@@ -1260,10 +1260,11 @@ foundation-model weights are vendored.
 | V19 | 24 | 3 | unsupervised | no |
 | V20 | B·Q | ∑_b w_b | no | **yes** |
 
-V20 is the only label-aware recipe and the only recipe to win F-1,
-F-2 and F-7 simultaneously on a single labelled scene (Indian Pines;
-see [Backend Architecture and Payloads](Backend-Architecture-and-Payloads)
-§13.4 and the internal tech report 03 for the per-cell numbers).
+V20 is the only label-aware recipe; on Indian Pines it wins F-2
+coherence and F-7 NMI together (F-1 macro-F1 is a non-discriminating
+tie at ~0.86, won nominally by V2). See
+[Backend Architecture and Payloads](Backend-Architecture-and-Payloads)
+§13.4 and the internal tech report 03 for the per-cell numbers.
 
 ## 29. References For This Page
 
