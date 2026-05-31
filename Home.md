@@ -64,12 +64,16 @@ study with a Q-sensitivity extension across Q in {8, 16, 32}. The
 findings that survive the full nineteen-recipe sweep:
 
 1. **V12 (Gaussian-mixture-component tokens) leads LDA at Q=8** on
-   F-1 macro-F1, F-2 coherence, F-7 topic-label NMI, F-14 diversity,
-   F-22 counterfactual robustness, and HIDSAG sample-owner NMI.
-2. **V20 (MI-weighted bands, label-aware) overtakes V12 at Q=16/32**
-   on F-2 and F-7 under LDA, with the steepest monotonic gain (F-2
-   +0.060, F-7 +0.043). V20, V2, V8 are the only three recipes that
-   improve monotonically on both axes as Q refines.
+   F-2 coherence, F-7 topic-label NMI, F-14 diversity (Q=8), and
+   HIDSAG sample-owner NMI. F-1 macro-F1 is a flat tie across recipes
+   (~0.86, non-discriminating); V12 does **not** lead F-22 at Q=8
+   (that is V20, see item 3).
+2. **V20 (MI-weighted bands, label-aware) overtakes V12 on F-7 at
+   Q=32** (0.563 vs 0.533 — the ranking inverts from a 0.014 deficit
+   at Q=8) and **ties** V12 on F-2 (0.910 vs 0.909, 3-3 per scene),
+   with the steepest monotonic gain (F-2 +0.060, F-7 +0.043). V20,
+   V2, V8 are the only three recipes that improve monotonically on
+   both axes as Q refines.
 3. **V20 has the most counterfactually robust topic basis at Q=8**
    (mean median L1 = 26.3, ahead of V12 24.5 and V3 23.5), with a
    non-monotonic peak at Q=16 (L1 41.8, +59%) before regressing.

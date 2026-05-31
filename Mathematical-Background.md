@@ -661,7 +661,7 @@ loss_kl    = -0.5 * (1 + logvar - mu.pow(2) - logvar.exp()).sum(-1).mean()
 elbo       = -(loss_recon + loss_kl)
 ```
 
-(see [`build_neural_topic_models.fit_etm`](https://github.com/fsantibanezleal/seg/CAOS_LDA_HSI/blob/main/data-pipeline/build_neural_topic_models.py).)
+(see [`build_neural_topic_models.fit_etm`](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/data-pipeline/build_neural_topic_models.py).)
 
 **Why this matters for HSI**: on small spectral vocabularies
 (`V` ≈ 100–250 bands), ETM's low-rank decoder prevents the
