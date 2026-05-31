@@ -756,8 +756,9 @@ records.
   cross-backbone top-3**. Wins under no backbone outright, but lands
   top-3 in LDA and ETM, and top-6 in HDP+ProdLDA. Additionally:
 
-  - **Triple-axis Indian Pines win** under LDA: F-1 0.858 + F-2 0.88 +
-    F-7 0.44 — the only recipe with three wins on a single scene.
+  - **Indian Pines** under LDA: wins F-2 c_v (0.88) and F-7 NMI (0.44)
+    together; F-1 macro-F1 is a non-discriminating tie (~0.86, V2
+    nominally highest), so this is a two-axis win, not three.
   - **Most counterfactually robust topic basis** in the sweep:
     F-22 mean median L1 = 26.3 (V12 24.5, V3 23.5).
   - Top-3 c_v under LDA / ProdLDA / ETM.
