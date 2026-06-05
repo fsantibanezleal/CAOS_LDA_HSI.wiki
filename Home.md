@@ -78,8 +78,9 @@ findings that survive the full nineteen-recipe sweep:
    (mean median L1 = 26.3, ahead of V12 24.5 and V3 23.5), with a
    non-monotonic peak at Q=16 (L1 41.8, +59%) before regressing.
 4. **V8 (NFINDR endmember-fraction) is the cross-axis composite
-   leader**: top-3 cross-backbone F-7 NMI (mean 0.431 across LDA, HDP,
-   ProdLDA, ETM) AND F-18 mean matched cosine 0.957 at Q=8 / 0.962
+   leader**: the cross-backbone F-7 NMI leader (mean 0.431 across LDA,
+   HDP, ProdLDA, ETM, by a clear margin — V20 0.397 and V2 0.395 tie for
+   second) AND F-18 mean matched cosine 0.957 at Q=8 / 0.962
    at Q=16. Unlike V2 / V6, V8's high reliability is geometric (convex
    hull over the spectral simplex), not a vocabulary-size artefact.
 5. **V11 (product quantisation)** wins HDP and ETM outright but

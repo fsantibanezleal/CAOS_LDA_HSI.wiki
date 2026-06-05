@@ -267,14 +267,14 @@ documents. They are the historical baseline of the project.
   <!-- V3 -->
   <g transform="translate(510,10)">
     <rect class="head" x="0" y="0" width="240" height="22"/>
-    <text class="ttl" x="120" y="16" text-anchor="middle">Recipe V3 — concatenated spectra</text>
+    <text class="ttl" x="120" y="16" text-anchor="middle">Recipe V3 — joint (band, bin)</text>
     <rect class="box" x="0" y="22" width="240" height="280"/>
-    <text class="txt" x="10" y="42">word: w ∈ {1, …, L}</text>
-    <text class="txt" x="10" y="56">document size: P · L</text>
-    <text class="txt" x="10" y="70">order preserves spectrum identity</text>
-    <text class="txt" x="10" y="84">vocabulary: L</text>
-    <text class="txt" x="10" y="98">preserves wavelength: yes</text>
-    <text class="txt" x="10" y="112">preserves shape: per-spectrum</text>
+    <text class="txt" x="10" y="42">word: (band b, bin q)</text>
+    <text class="txt" x="10" y="56">document size: B (one token / band)</text>
+    <text class="txt" x="10" y="70">binds band identity to intensity</text>
+    <text class="txt" x="10" y="84">vocabulary: B · Q</text>
+    <text class="txt" x="10" y="98">preserves band: yes</text>
+    <text class="txt" x="10" y="112">preserves intensity: quantised</text>
     <g transform="translate(20,140)">
       <line class="grid" x1="0" y1="14" x2="200" y2="14"/>
       <line class="grid" x1="0" y1="34" x2="200" y2="34"/>
@@ -371,35 +371,38 @@ the group fall into each quantisation bin.
 above the naive baseline; useful as a *control* recipe for sensitivity
 analysis.
 
-### 5.3 Recipe V3 — Concatenated Spectra, Per-Spectrum Identity Preserved
+### 5.3 Recipe V3 — Joint (band, bin) Token, Band Identity Bound to Intensity
 
 ```
-word(w_l) = wavelength index l ∈ {1, …, L}
-document d = concat( I_1(w_1), …, I_1(w_L), I_2(w_1), …, I_P(w_L) )
-            (each integer emitted as a token; gensim repeats the
-             wavelength label by its quantised count)
+word(b, q) = (band index b, quantised intensity bin q),
+             b ∈ {0, …, B-1},  q ∈ {0, …, Q-1}
+document d = { (b, bin_d(b)) : b = 0 … B-1 }   — exactly one token per band
+            (vocab label "b{b:03d}_q{q:02d}"; doc_term[d, b·Q+q] = 1)
 ```
 
-Each spectrum contributes its own ordered evidence block. Two spectra
-inside the document remain individually visible to LDA's count
-mechanism even though LDA itself is order-insensitive.
+Implemented by `wordify_v3_band_bin` in `build_wordifications.py` (the
+"missing V3" from Procemin 2022). Each band emits a single joint token
+that binds *where* (the band) to *what level* (its quantised bin). Unlike
+V1 (band-as-word, intensity-as-count) and V2 (bin-as-word, count =
+number of bands at that bin), V3's vocabulary distinguishes which band
+carries a given intensity, so two documents that differ only in the
+*location* of an intensity are no longer collapsed to the same bag.
 
-**Vocabulary size:** `L`.
+**Vocabulary size:** `B · Q` (Cartesian product of bands and bins).
 
-**Document length:** `P · L · ⟨q⟩`.
+**Document length:** `B` (exactly one token per band → B non-zeros per row).
 
 **Strengths:**
 
-- preserves wavelength identity *and* per-spectrum variability
-- strongest theoretical fit to the project hypothesis
-- on DB1, ties V1 for best MAE on most response variables
+- the only V1–V3 recipe whose vocabulary separates "which band" from
+  "what level" — strongest theoretical fit to the project hypothesis
+- deterministic, fixed document length (`B`), no length variance across docs
 
 **Risks:**
 
-- much longer documents → slower LDA fit
-- concatenation order is irrelevant to LDA (bag of words), so the
-  per-spectrum identity is only preserved through *repeated counts*,
-  not order
+- vocabulary grows as `B · Q`, so per-token counts are sparser than V1/V2
+- order-insensitive under LDA: it is the (band, bin) *join*, not any
+  sequence, that carries the information
 
 **A39 paper result on DB1:** tied with V1 for best, with the lowest MAE
 on CONSCAL.
@@ -806,7 +809,7 @@ and the corresponding methodology page have been corrected.
 |---|---|---|---|
 | V1 wavelength-as-word | `band` (sum of quantised intensities) | `build_wordifications.py` | `/api/wordifications/{scene}/V1/{scheme}/{q}` |
 | V2 intensity-as-word | `intensity_bin` | `build_wordifications.py` | `/api/wordifications/{scene}/V2/{scheme}/{q}` |
-| V3 concatenated spectra | `(spectrum_id, band)` | `build_wordifications.py` | `/api/wordifications/{scene}/V3/{scheme}/{q}` |
+| V3 joint (band, bin) | `(band, bin)` | `build_wordifications.py` | `/api/wordifications/{scene}/V3/{scheme}/{q}` |
 | V4 derivative bin | `(band, d_bin)` | `build_wordifications_v4plus.py` | `/api/wordifications/{scene}/V4/{scheme}/{q}` |
 | V5 second-derivative bin | `(band, d2_bin)` | `build_wordifications_v4plus.py` | `/api/wordifications/{scene}/V5/{scheme}/{q}` |
 | V6 wavelet-coefficient bin | `(coef, mag_bin)` | `build_wordifications_v6plus.py` | `/api/wordifications/{scene}/V6/{scheme}/{q}` |

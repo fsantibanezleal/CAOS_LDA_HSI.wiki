@@ -39,7 +39,7 @@ Each subset is described by an `InteractiveSubset` record:
   "summary":          { "en": "...", "es": "..." },
   "family_id":        "D",
   "dataset_ids":      ["hidsag-geomet", "hidsag-mineral1"],
-  "recipe_ids":       ["v1-band-frequency", "v3-concatenated-spectra"],
+  "recipe_ids":       ["v1-band-frequency", "v3-band-bin"],
   "status":           "prototype",
   "last_validated":   "2026-05-01",
   "public_goal":      { "en": "...", "es": "..." },
