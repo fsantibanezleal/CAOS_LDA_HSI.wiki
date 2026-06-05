@@ -64,8 +64,9 @@ study with a Q-sensitivity extension across Q in {8, 16, 32}. The
 findings that survive the full nineteen-recipe sweep:
 
 1. **V12 (Gaussian-mixture-component tokens) leads LDA at Q=8** on
-   F-2 coherence, F-7 topic-label NMI, F-14 diversity (Q=8), and
-   HIDSAG sample-owner NMI. F-1 macro-F1 is a flat tie across recipes
+   F-2 coherence, F-7 topic-label NMI, and F-14 diversity (Q=8). On the
+   HIDSAG cross-domain corpus, **V18** leads sample-owner NMI (mean 0.204),
+   with V12 a close second (0.200). F-1 macro-F1 is a flat tie across recipes
    (~0.86, non-discriminating); V12 does **not** lead F-22 at Q=8
    (that is V20, see item 3).
 2. **V20 (MI-weighted bands, label-aware) overtakes V12 on F-7 at
@@ -180,7 +181,7 @@ self-contained and answers a different question.
 
 | Page | What you find there |
 |---|---|
-| [Corpus Construction and Spectral Wordification](Corpus-Construction-and-Spectral-Wordification) | Recipes V1-V12 — band-frequency, derivative bins, wavelet, endmember-fraction, region-token, codebook-VQ, GMM tokens |
+| [Corpus Construction and Spectral Wordification](Corpus-Construction-and-Spectral-Wordification) | Recipes V1-V20 — band-frequency, derivative/wavelet bins, endmember-fraction, region-token, codebook-VQ, GMM, VQ-VAE, graph-Laplacian, MI-weighted tokens |
 | [Deep Representations](Deep-Representations) | CAE-1D / CAE-2D / CAE-3D / β-VAE — architectures, training recipes, multi-K curves, β-collapse phenomenology, anomaly findings |
 | [Seed Stability and Reproducibility](Seed-Stability-and-Reproducibility) | Hungarian-matched cosine, pairwise cluster ARI, Procrustes distance, the nine-method stability ladder |
 | [Bayesian Method Comparison](Bayesian-Method-Comparison) | PyMC NUTS hierarchical model, 4-chain convergence, classification + regression posteriors |

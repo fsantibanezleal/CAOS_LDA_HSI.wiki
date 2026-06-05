@@ -175,7 +175,7 @@ The KSC breakdown is the most informative: 12 of 13 classes carry
 F1 < 0.05 — the canonical basis is genuinely unaligned to the KSC
 label set rather than weakly aligned on a few classes. This is
 consistent with the band-fragile result reported in
-[Bayesian-Method-Comparison §10](Bayesian-Method-Comparison.md#10-cross-mask-robustness-companion-to-the-bayesian-block).
+[Bayesian-Method-Comparison §10](Bayesian-Method-Comparison.md#10-robustness-under-band-restriction-cycle-127).
 
 ## 2. B-2 — Rate-Distortion Curve
 

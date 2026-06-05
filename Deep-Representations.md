@@ -711,7 +711,7 @@ non-linear encoders.
 
 This is the practical consequence of a known property of
 non-degenerate autoencoders established by Alain &
-Bengio ([2014](References#5-hyperspectralmultispectral-foundations),
+Bengio ([2014](References#5-hyperspectral--multispectral-foundations),
 *JMLR* 15:3563–3593): under a sufficiently expressive encoder,
 the gradient of the reconstruction loss locally encodes the score
 of the data-generating distribution, so reconstruction loss tracks

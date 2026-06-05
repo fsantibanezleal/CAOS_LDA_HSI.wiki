@@ -319,7 +319,7 @@ Quantising a continuous spectrum with `Q` levels destroys information.
 For uniform quantisation of a signal `s ∈ [0, 1]` into `Q` levels, the
 quantisation error variance is bounded by `1 / (12 Q²)` (the standard
 high-rate result for uniform quantisation; see
-[Gersho & Gray 1992](References#5-hyperspectralmultispectral-foundations),
+[Gersho & Gray 1992](References#5-hyperspectral--multispectral-foundations),
 §5.4–5.5 of *Vector Quantisation and Signal Compression*). For
 `Q = 64` the rms error is `~0.0036`; for `Q = 256` it drops to
 `~0.0009`.
@@ -404,7 +404,7 @@ match(a, b) = argmax_{π ∈ S_K} (1/K) Σ_k cos(φ_k^a, φ_{π(k)}^b)
 where `S_K` is the symmetric group of permutations of `K` items.
 The Hungarian algorithm — introduced by Kuhn (1955) and refined to
 **O(K³)** complexity by Munkres (1957) — solves this in cubic time;
-both are listed under [References §6 (Topic-model evaluation)](References#6-bayesian-inference--convergence-diagnostics).
+both are listed under [References §6 (Topic-model evaluation)](References#6b-bayesian-inference--convergence-diagnostics).
 The project uses the SciPy implementation:
 
 ```python

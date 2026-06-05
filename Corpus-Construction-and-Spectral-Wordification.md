@@ -276,19 +276,35 @@ documents. They are the historical baseline of the project.
     <text class="txt" x="10" y="98">preserves band: yes</text>
     <text class="txt" x="10" y="112">preserves intensity: quantised</text>
     <g transform="translate(20,140)">
-      <line class="grid" x1="0" y1="14" x2="200" y2="14"/>
-      <line class="grid" x1="0" y1="34" x2="200" y2="34"/>
-      <line class="grid" x1="0" y1="54" x2="200" y2="54"/>
-      <line class="grid" x1="0" y1="74" x2="200" y2="74"/>
-      <text class="sym" x="-4" y="18"  text-anchor="end">spec 1</text>
-      <text class="sym" x="-4" y="38"  text-anchor="end">spec 2</text>
-      <text class="sym" x="-4" y="58"  text-anchor="end">…</text>
-      <text class="sym" x="-4" y="78"  text-anchor="end">spec P</text>
-      <path d="M 0 12 L 12 6 L 24 8 L 36 14 L 48 4 L 60 10 L 72 8 L 84 12 L 96 6 L 108 8 L 120 14 L 132 10 L 144 12 L 156 14 L 168 8 L 180 6 L 192 4 L 200 8" fill="none" stroke="currentColor" stroke-width="1"/>
-      <path d="M 0 34 L 12 30 L 24 26 L 36 32 L 48 28 L 60 32 L 72 30 L 84 28 L 96 32 L 108 28 L 120 32 L 132 28 L 144 32 L 156 26 L 168 30 L 180 32 L 192 28 L 200 30" fill="none" stroke="currentColor" stroke-width="1"/>
-      <path d="M 0 54 L 12 50 L 24 52 L 36 48 L 48 50 L 60 52 L 72 50 L 84 48 L 96 52 L 108 50 L 120 48 L 132 52 L 144 50 L 156 52 L 168 48 L 180 50 L 192 52 L 200 50" fill="none" stroke="currentColor" stroke-width="1"/>
-      <path d="M 0 74 L 12 76 L 24 72 L 36 78 L 48 74 L 60 72 L 72 76 L 84 78 L 96 72 L 108 76 L 120 78 L 132 74 L 144 72 L 156 76 L 168 74 L 180 78 L 192 72 L 200 76" fill="none" stroke="currentColor" stroke-width="1"/>
-      <text class="txt" x="100" y="106" text-anchor="middle">d : concat( I₁(·), I₂(·), …, I_P(·) )</text>
+      <!-- band × bin grid: exactly one highlighted (band, bin) cell per band column -->
+      <text class="sym" x="-4" y="12" text-anchor="end">bins</text>
+      <line class="grid" x1="0" y1="0"  x2="200" y2="0"/>
+      <line class="grid" x1="0" y1="16" x2="200" y2="16"/>
+      <line class="grid" x1="0" y1="32" x2="200" y2="32"/>
+      <line class="grid" x1="0" y1="48" x2="200" y2="48"/>
+      <line class="grid" x1="0" y1="64" x2="200" y2="64"/>
+      <line class="grid" x1="0" y1="80" x2="200" y2="80"/>
+      <line class="grid" x1="0"   y1="0" x2="0"   y2="80"/>
+      <line class="grid" x1="33"  y1="0" x2="33"  y2="80"/>
+      <line class="grid" x1="67"  y1="0" x2="67"  y2="80"/>
+      <line class="grid" x1="100" y1="0" x2="100" y2="80"/>
+      <line class="grid" x1="133" y1="0" x2="133" y2="80"/>
+      <line class="grid" x1="167" y1="0" x2="167" y2="80"/>
+      <line class="grid" x1="200" y1="0" x2="200" y2="80"/>
+      <rect x="1"   y="49" width="15" height="14" fill="currentColor" opacity="0.7"/>
+      <rect x="18"  y="33" width="15" height="14" fill="currentColor" opacity="0.7"/>
+      <rect x="34"  y="65" width="15" height="14" fill="currentColor" opacity="0.7"/>
+      <rect x="51"  y="17" width="15" height="14" fill="currentColor" opacity="0.7"/>
+      <rect x="67"  y="33" width="15" height="14" fill="currentColor" opacity="0.7"/>
+      <rect x="84"  y="1"  width="15" height="14" fill="currentColor" opacity="0.7"/>
+      <rect x="101" y="49" width="15" height="14" fill="currentColor" opacity="0.7"/>
+      <rect x="117" y="65" width="15" height="14" fill="currentColor" opacity="0.7"/>
+      <rect x="134" y="33" width="15" height="14" fill="currentColor" opacity="0.7"/>
+      <rect x="151" y="17" width="15" height="14" fill="currentColor" opacity="0.7"/>
+      <rect x="167" y="49" width="15" height="14" fill="currentColor" opacity="0.7"/>
+      <rect x="184" y="33" width="15" height="14" fill="currentColor" opacity="0.7"/>
+      <text class="sym" x="100" y="96" text-anchor="middle">bands →</text>
+      <text class="txt" x="100" y="110" text-anchor="middle">d : { (b, bin_d(b)) : b = 0…B-1 }</text>
     </g>
   </g>
 </svg>
@@ -404,32 +420,35 @@ carries a given intensity, so two documents that differ only in the
 - order-insensitive under LDA: it is the (band, bin) *join*, not any
   sequence, that carries the information
 
-**A39 paper result on DB1:** tied with V1 for best, with the lowest MAE
-on CONSCAL.
+**Status:** the joint (band, bin) V3 is a post-A39 recipe (the "missing V3"
+implemented after Procemin 2022); it was not part of the original A39/DB1
+benchmark, so no A39 DB1 ranking is reported for it here.
 
 ### 5.4 Comparison At A Glance
 
 | | V1 | V2 | V3 |
 |---|---|---|---|
-| Word | wavelength | intensity bin | wavelength |
-| Vocabulary | `L` | `Q` | `L` |
-| Document length | `P · L · ⟨q⟩` | `P · L` | `P · L · ⟨q⟩` |
-| Wavelength preserved | yes | no | yes |
-| Per-spectrum variability preserved | no (aggregated) | no (aggregated) | yes |
+| Word | wavelength (band) | intensity bin | (band, bin) joint token |
+| Vocabulary | `L` | `Q` | `B · Q` |
+| Document length | `P · L · ⟨q⟩` | `P · L` | `B` (one token per band) |
+| Band identity preserved | yes | no | yes |
+| Intensity bound to band | no (count only) | no (aggregated) | yes |
 | Robust to band-permutation noise | no | yes | no |
 | Interpretable for material claims | yes | no | yes |
-| A39 ranking on DB1 | best (tied) | worst | best (tied) |
+| A39 ranking on DB1 | best (tied) | worst | n/a (post-A39 recipe) |
 
-## 6. Recipe Extensions V4 – V12 (Shipped)
+## 6. Recipe Extensions V4 – V20 (Shipped)
 
-Beyond the three A39 canonical recipes, the pipeline now ships nine
-additional wordification recipes (V4–V12). All of them are exposed
-through the same `/api/wordifications/{scene}/{recipe}/{scheme}/{q}`
-endpoint and produce one JSON artifact per
-`(scene × recipe × scheme × Q)` configuration. Across the six labelled
-HSI scenes that gives **12 recipes × 3 schemes × 3 Q = 108
-configurations per scene**, or roughly six hundred shipped
-configurations once degenerate combinations are excluded.
+Beyond the three A39 canonical recipes (V1–V3), the pipeline ships
+sixteen additional wordification recipes (V4–V20; V16 is a
+foundation-model scaffold, not built). The **corpus-served** recipes
+**V4–V12** are exposed through the
+`/api/wordifications/{scene}/{recipe}/{scheme}/{q}` endpoint and produce
+one JSON artifact per `(scene × recipe × scheme × Q)` configuration —
+across the six labelled HSI scenes that gives **12 recipes × 3 schemes ×
+3 Q = 108 configurations per scene** (648 total). The remaining recipes
+**V13–V20** are documented below but live in the F-axis *sweep* layer
+(`data/derived/v_sweep/`), not the corpus-construction layer.
 
 ### 6.1 Recipe V4 — Derivative Bin
 

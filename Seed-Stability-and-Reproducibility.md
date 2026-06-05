@@ -16,8 +16,8 @@ invariance is the question of this page.
 Three independent measurement frameworks are used:
 
 1. **Hungarian-matched cosine** (LDA topic basis, [B-6 § 3](#hungarian-matched-cosine))
-2. **Pairwise cluster ARI of K-means(latent)** (deep methods, [§ 4](#pairwise-cluster-ari))
-3. **Procrustes distance** between centred latent matrices (deep methods, [§ 5](#procrustes-distance))
+2. **Pairwise cluster ARI of K-means(latent)** (deep methods, [§ 3](#3-pairwise-cluster-ari))
+3. **Procrustes distance** between centred latent matrices (deep methods, [§ 4](#4-procrustes-distance))
 
 The three converge on a consistent ranking across the nine
 representations the project ships:

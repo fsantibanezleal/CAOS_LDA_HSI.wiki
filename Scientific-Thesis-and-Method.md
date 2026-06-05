@@ -461,7 +461,7 @@ If you are entering the project for the first time:
    Dirichlet / LDA / hierarchical inference / Hungarian / Procrustes /
    Bayesian comparison.
 3. [Corpus Construction and Spectral Wordification](Corpus-Construction-and-Spectral-Wordification)
-   — V1-V12 corpus recipes.
+   — V1-V20 wordification recipes (V1-V12 corpus-served; V13-V20 sweep-layer).
 4. [Deep Representations](Deep-Representations) — the four torch
    encoders that join LDA in the multi-axis battery.
 5. [Multi-Axis Addendum B](Multi-Axis-Addendum-B) — the framework
