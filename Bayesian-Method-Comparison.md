@@ -19,9 +19,12 @@ The project ships two such posteriors:
 1. **Classification on labelled scenes** — pools 5 methods × 6
    scenes × 5 folds = 150 observations of macro-F1 from B-3
    topic_routed_classifier.
-2. **Regression on HIDSAG geochemistry** — pools 5 methods × 5
-   subsets × varying targets × 5 folds = 168 observations of R²
-   from `build_method_statistics_hidsag.py`.
+2. **Regression on HIDSAG geochemistry** — pools 7 methods over the
+   two n≥50 subsets (GEOMET, MINERAL1) × their targets = 63
+   observations of R² from `build_method_statistics_hidsag.py`. The
+   three small-n subsets (PORPHYRY, MINERAL2, GEOCHEM) are excluded:
+   their per-target R² explode (PORPHYRY ≈ −12 500) and would dominate
+   the pool. See §3.1.
 
 Both are sampled with **NUTS** (No-U-Turn Sampler), the default
 Hamiltonian Monte Carlo variant in PyMC. The production builder uses
@@ -548,7 +551,7 @@ posteriors completes in under 20 minutes.
 ## 6. Reproducing The Posteriors
 
 ```bash
-# Regression Bayesian (HIDSAG, 168 obs)
+# Regression Bayesian (HIDSAG, 63 obs over n>=50 subsets)
 CAOS_NUTS_CHAINS=4 \
     .venv-pipeline/Scripts/python.exe data-pipeline/build_bayesian_method_comparison.py
 
