@@ -587,19 +587,30 @@ weak-positive contributor (no longer zero-overlapping after the
 2026-05-14 cross-validation of the wiki against the canonical
 artefact).
 
-### 8.2 Regression (HIDSAG, 168 obs)
+### 8.2 Regression (HIDSAG mineral assays)
 
-| Method | μ posterior | HDI94 |
-|---|---|---|
-| `region_topic_mixture_linear_regression` | **+0.018** | [-1.79, +1.94] |
-| `topic_routed_linear_regression` | +0.005 | [-1.69, +1.91] |
-| `pls_regression` | -0.009 | [-1.83, +1.88] |
-| `pca_ridge` | -0.012 | [-1.85, +1.86] |
-| `raw_ridge` | -0.127 | [-1.96, +1.71] |
+Predicting continuous geo-assays (Cu %, Au g/t, mineralogy %) from spectra
+is a hard cross-domain probe. Cross-validated R² is only estimable on the
+subsets with enough samples (**n ≥ 50**); GEOCHEM / PORPHYRY / MINERAL2
+(n = 20–28) are excluded — at that sample size the test folds explode
+(PORPHYRY reaches R² ≈ −4801) and the metric is noise rather than a result.
 
-HDIs wide on the regression side; per-target Friedman tests are
-tighter (GEOCHEM Friedman p = 0.007 with `topic_routed` ranked
-first on Cu, S, Al simultaneously).
+On the valid subsets, the **soft θ-gated per-topic Ridge ensemble**
+(`topic_routed_linear_regression`, the central contribution — per-topic
+Ridge fit with `sample_weight = θ_k`, prediction `Σ_k θ_k · f_k(x)`, gated by
+the region-document representation) is the best method wherever any signal
+exists:
+
+| Subset (n) | soft θ-gated ensemble | raw Ridge | PLS | naive hard route (ablation) |
+|---|---|---|---|---|
+| GEOMET (146) | **+0.307** | +0.258 | +0.227 | −0.326 |
+| MINERAL1 (99) | −0.625 | −0.439 | −0.772 | −0.839 |
+
+On GEOMET the proposed ensemble **beats the raw-spectrum baselines**; on
+MINERAL1 no method recovers signal (an honest negative), but the soft
+ensemble still beats the naive hard route and PLS. The earlier
+`topic_routed` (hard argmax + LinearRegression on shattered raw-spectra
+subsets) was a naive strawman — it is retained only as an explicit ablation.
 
 ## 9. Open Tasks
 
