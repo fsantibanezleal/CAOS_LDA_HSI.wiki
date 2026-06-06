@@ -200,9 +200,17 @@ covered for HIDSAG are:
 
 - raw-spectrum logistic regression / ridge regression
 - PCA-features logistic regression / ridge
-- topic-mixture features (LDA-V1, LDA-V3) logistic regression / ridge
-- topic-routed regression (per-dominant-topic local model)
+- topic-mixture features (pixel / cube / region documents) logistic regression / ridge
+- **topic-routed regression — soft θ-gated per-topic Ridge ensemble** (the
+  central contribution: per-topic Ridge fit with `sample_weight = θ_k`,
+  prediction `Σ_k θ_k · f_k(x)`, gated by the region-document representation;
+  the older per-dominant-topic *hard* route is retained only as an ablation)
 - PLS regression on raw spectra (classical mineralogy baseline)
+
+Regression R² is only estimable on subsets with n ≥ 50 (GEOMET 146,
+MINERAL1 99); the n = 20–28 subsets are excluded as statistically
+unstable. On GEOMET the soft θ-gated ensemble is the best method
+(R² 0.307 > raw 0.258 > PLS 0.227).
 
 Group-aware splits are active for `MINERAL1` and `PORPHYRY`. They
 already invalidated several earlier optimistic readings: when sample
