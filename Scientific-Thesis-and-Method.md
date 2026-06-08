@@ -409,7 +409,8 @@ Empirically, on the six labelled scenes:
   K-dim compressions** (B-1: ICA-10 wins everywhere). This is the
   honest read of the linear-probe axis.
 - **theta as a *gate* over per-topic specialists matches or beats
-  raw_logistic on every scene** (B-3 topic_routed_soft). This is
+  raw_logistic on 5 of 6 scenes** (B-3 topic_routed_soft; on Salinas-A
+  it ties within 0.001 — soft 0.996 vs raw 0.997). This is
   the master-plan thesis: *theta as a gate, never as a feature*.
 - **LDA topic stability is among the best** (off-diag matched
   cosine ≥ 0.958 across N=15 seeds; CAE-1D drops to 0.71-0.97 at

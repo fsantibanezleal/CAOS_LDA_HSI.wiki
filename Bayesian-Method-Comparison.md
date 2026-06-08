@@ -390,8 +390,10 @@ falsifiable, and the Bayesian posterior decisively falsifies it.
 
 Same hierarchical structure, different observable. Each observation
 is now a per-target R² from `build_method_statistics_hidsag.py`,
-where the target is a continuous geochemistry variable (Cu wt%, Mb
-wt%, P2O5 wt%, etc.) and the methods are:
+where the target is a continuous geometallurgical/mineralogical
+variable (GEOMET: Cu rec, Mo rec, work index, pH, lime consumption;
+MINERAL1: muscovite/sericite, biotite, quartz, anhydrite/gypsum
+fractions) and the methods are:
 
 - `raw_ridge_regression` — ridge regression on raw HIDSAG measurement spectra
 - `pls_regression` — partial least squares with K components
@@ -431,7 +433,8 @@ Two honest reads of this table:
   straddles zero. `raw_ridge` has the highest point estimate (+0.066) and the
   soft θ-gated ensemble is second (+0.017); they are statistically
   indistinguishable. The cross-subset signal is weak because GEOMET
-  (geochemistry, 5 targets) and MINERAL1 (mineralogy, 33 targets) are
+  (geochemistry, 5 targets) and MINERAL1 (mineralogy, 4 regressable
+  fractions of 33 raw) are
   genuinely heterogeneous regression problems.
 - **The soft gate beats its own hard ablation decisively** (+0.017 vs −0.425):
   soft `sample_weight = θ_k` weighting is worth ~0.44 R² units over hard
@@ -448,8 +451,8 @@ In the master-plan terms, the regression posterior says:
 - **The win is subset-specific, not universal.** On the largest valid subset,
   GEOMET (n=146), the soft θ-gated ensemble is the *best* method per-subset
   (R² = 0.307 > raw_ridge 0.258 > PLS 0.227 — see
-  [Offline-Validation-and-Benchmarks](Offline-Validation-and-Benchmarks#82)).
-  Pooling with MINERAL1 (33 mineralogy fractions, where raw_ridge is stronger)
+  [Offline-Validation-and-Benchmarks](Offline-Validation-and-Benchmarks#82-regression-hidsag-mineral-assays)).
+  Pooling with MINERAL1 (4 regressable mineralogy fractions, where raw_ridge is stronger)
   dilutes that win, which is the honest cross-subset picture.
 - **Soft gating ≫ hard routing.** The proposed soft ensemble outranks its hard
   ablation by ~0.44 R² units and every other topic-mixture variant — the

@@ -806,8 +806,10 @@ All from the multi-method comparison panels described in
 
 The four `/api/bayesian-comparison/*` task types are:
 
-- `regression` — HIDSAG regression posterior (5 methods × 5 subsets
-  × varying targets; 168 standardised R² observations).
+- `regression` — HIDSAG regression posterior (7 methods × 2 subsets
+  with n≥50 — GEOMET + MINERAL1 — × their targets; 63 R²
+  observations. The three small-n subsets are excluded: their R²
+  explode and would dominate the pool).
 - `classification` — original 5-method classification posterior
   (legacy, predates cycle 26 topic-routed-soft).
 - `classification-labelled` — 5-method labelled-scene posterior

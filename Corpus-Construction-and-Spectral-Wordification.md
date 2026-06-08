@@ -693,8 +693,9 @@ Vocabulary is `16 × Q = 128`.
 
 **When to use:** on scenes where labelled classes correspond to
 connected regions in the pixel-similarity graph (urban land-cover,
-agricultural fields). V18 produces the highest c_v among V13..V20 on
-Pavia U (0.66) and places third on F-7 mean (0.43).
+agricultural fields). V18 produces a mid-range c_v on Pavia U (0.66 —
+not the highest among V13..V20; V14 and V20 score higher there) and
+places third on F-7 mean (0.43).
 
 **Builder:** `data-pipeline/build_wordifications_v18.py`. Tracks
 #676.
