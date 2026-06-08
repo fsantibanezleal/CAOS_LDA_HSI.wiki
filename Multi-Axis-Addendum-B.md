@@ -443,6 +443,14 @@ The cap is for inter-scene comparability on the rich-class scenes,
 not a mandate of K=12 everywhere. Many scenes have
 `recommended_K < canonical_K` (Indian Pines yields
 `recommended_K=4`); the composite is an observation, not a mandate.
+In practice the composite score `(-perplexity_norm + npmi + matched_cosine)`
+decreases monotonically with K on these band-frequency corpora — held-out
+perplexity rises and topic stability falls as K grows, while NPMI is roughly
+flat — so the argmax lands on the grid floor (K=4) for **all six** scenes.
+The recommendation therefore says "smaller K is better-supported here," not
+that K=4 is individually optimal per scene. (Earlier, NPMI was NaN on four
+scenes, which made `recommended_K` a max-of-NaN fall-through; that builder bug
+is fixed and the values above are now genuine argmaxes.)
 See [Web App Workflow and GUI §13.2](Web-App-Workflow-and-GUI)
 for the c107 paragraph and [Mathematical Background §22](Mathematical-Background)
 for the formal multi-seed estimators.
