@@ -21,7 +21,7 @@ labelled pixels per scene.
 ## 1. Why Add Deep Encoders At All?
 
 The first cycle of the project established a multi-axis battery
-([Offline Validation](Offline-Validation-and-Benchmarks#multi-axis-addendum-b)):
+([Offline Validation](Offline-Validation-and-Benchmarks#7-multi-axis-addendum-b-headline-numbers)):
 linear-probe (B-1), rate-distortion (B-2), topic-routed classifier
 (B-3), mutual information (B-4), embedded baseline (B-5), seed
 stability (B-6), USGS spectral library alignment (B-7), cross-scene
@@ -407,7 +407,7 @@ self-supervised objective without the quadratic cost of a full 3D
 deconvolution.
 
 This design choice has a measurable effect on stability — see
-[Seed Stability](Seed-Stability-and-Reproducibility#cae-3d-anchor-noise).
+[Seed Stability](Seed-Stability-and-Reproducibility#deep-encoder-seed-stability-4-methods-x-2-n-values).
 
 ### 5.2 CAE-3D Full-Patch Decoder Variant (`cae_3d_full_K`)
 

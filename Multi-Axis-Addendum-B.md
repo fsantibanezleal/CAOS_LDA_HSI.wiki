@@ -512,7 +512,7 @@ on every scene for CAE-1D, β-VAE-rmse, β-VAE-kl. Deep encoders
 concentrate capacity on rare informative spectra (high recon error)
 which the latent then discriminates well. The "high recon = anomaly"
 heuristic does **not transfer** to deep nonlinear encoders — see
-[Deep Representations § 8](Deep-Representations#anomaly-indicators).
+[Deep Representations § 8](Deep-Representations#8-anomaly-indicators-a-surprising-negative-result).
 
 ## 10. B-10 — Continuous Spatial Coherence
 

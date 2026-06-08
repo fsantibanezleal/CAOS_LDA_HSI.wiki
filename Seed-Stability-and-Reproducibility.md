@@ -414,7 +414,7 @@ Read the table left-to-right by stability:
 - **CAE-1D**: per-pixel encoder. Range `[0.740, 0.971]`.
 - **CAE-3D**: lower than CAE-2D because the centre-pixel-anchor
   decoder is a low-information target (see
-  [Deep Representations § 5](Deep-Representations#cae-3d)).
+  [Deep Representations § 5](Deep-Representations#5-cae-3d-spectral-spatial-3d-autoencoder)).
 - **dense-AE**: sklearn `MLPRegressor` with ReLU and a hard
   bottleneck. The most variable classical method — an Indian Pines
   K=4 fit collapses to ARI = 0.0 on some seed pairs.
