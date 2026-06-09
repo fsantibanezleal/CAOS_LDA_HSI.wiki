@@ -494,15 +494,22 @@ Spearman ρ is the right tool because the recon-error distribution
 is heavy-tailed and a Pearson correlation would be dominated by
 outliers.
 
-Spearman ρ is the Pearson correlation of the **ranks** of the two
+Spearman ρ is the Pearson correlation of the **(mid-)ranks** of the two
 variables:
 
 ```
-rho = 1 - 6 Σ d_i² / (n(n² - 1))
+rho = cov(R_x, R_y) / (σ_{R_x} · σ_{R_y})
 ```
 
-where `d_i` is the difference between the rank of `recon_error_i`
-and the rank of `is_misclassified_i ∈ {0, 1}`.
+where `R_x = rank(recon_error)` and `R_y = mid-rank(is_misclassified)`,
+using mid-ranks for tied values — exactly what `scipy.stats.spearmanr`
+computes.
+
+> **Note.** The familiar closed form `rho = 1 - 6 Σ d_i² / (n(n² - 1))` is
+> only valid when there are **no tied ranks**; it is *not* applicable here
+> because `is_misclassified_i ∈ {0, 1}` is maximally tied (two rank
+> blocks), and the shortcut disagrees numerically with the tie-corrected
+> rank-Pearson value `scipy` returns. Use the rank-Pearson form above.
 
 Implementation: `scipy.stats.spearmanr`.
 
@@ -536,8 +543,11 @@ the per-method effect after the scene offset gives a sharper
 posterior than any per-scene comparison.
 
 Sampling: **NUTS** (No-U-Turn Sampler) at **2 chains × 1000 tune +
-1000 draws = 8000 effective draws**; r-hat ≤ 1.01 across all
-parameters. The posterior summary reports per-method `μ` and the
+1000 draws = 2000 posterior draws** (the tune/warm-up iterations are
+discarded; retained posterior = chains × draws = 2 × 1000); r-hat ≤ 1.01
+across all parameters. (Per-parameter effective sample size — the
+autocorrelation-corrected `ESS = N / (1 + 2Σρ_k)` — is reported separately
+as a diagnostic and is ≥ 400 for reliable HDI.) The posterior summary reports per-method `μ` and the
 **94% highest-density interval (HDI)** as the canonical
 uncertainty interval. See
 [Bayesian Method Comparison](Bayesian-Method-Comparison).
@@ -575,12 +585,21 @@ inference** in a deep generative model. The generative story is:
 
 ```math
 \begin{aligned}
-z_d \;&\sim\; \mathcal{N}(0, I_K) \\
+z_d \;&\sim\; \mathcal{N}(\mu_0, \Sigma_0) \\
 \theta_d \;&=\; \mathrm{softmax}(z_d) \\
 \beta_k \;&=\; \mathrm{softmax}(\widetilde{\beta}_k) \quad \text{with } \widetilde{\beta} \in \mathbb{R}^{K \times V} \\
 w_{d,n} \;&\sim\; \mathrm{Multinomial}\!\left(\sum_{k} \theta_{d,k} \beta_k\right)
 \end{aligned}
 ```
+
+Canonical ProdLDA uses a **logistic-normal prior** whose parameters are the
+Laplace approximation to a symmetric `Dirichlet(α)`:
+`μ_{0,k} = log α_k − (1/K)∑_j log α_j` (`= 0` for symmetric α) and diagonal
+`Σ_{0,kk} = (1/α_k)(1 − 2/K) + (1/K²)∑_j 1/α_j` — chosen so `softmax(z)`
+approximates `Dirichlet(α)` on θ, which is what transplants LDA's Dirichlet
+sparsity into the latent space. The implementation here uses the common
+simplification `z_d ∼ N(0, I_K)`, which keeps the (symmetric-α) zero mean
+but drops the Dirichlet-matching covariance.
 
 The key trick is **collapsing** topic assignment over its
 categorical posterior: rather than sampling
@@ -600,7 +619,8 @@ Training maximises the standard ELBO
 ```
 
 with the reparameterisation trick `z = \mu + \sigma \odot \epsilon`,
-`\epsilon \sim \mathcal{N}(0, I)`. The KL term against `\mathcal{N}(0, I)`
+`\epsilon \sim \mathcal{N}(0, I)`. The KL term against the (logistic-normal)
+prior — `\mathcal{N}(0, I)` in the simplified implementation used here —
 keeps the latent close to a Gaussian, and the softmax composition
 produces a θ on the simplex without an explicit Dirichlet prior.
 
@@ -1122,12 +1142,14 @@ Laplacian is
 L_sym = I - D^(-1/2) · A · D^(-1/2)
 ```
 
-with `D = diag(∑_j A_{ij})`. The first `K_e = 16` eigenvectors
-corresponding to the smallest eigenvalues capture the manifold
-structure (Belkin–Niyogi 2003):
+with `D = diag(∑_j A_{ij})`. Following Belkin–Niyogi (2003) we **discard
+the trivial smallest-eigenvalue eigenvector** (`λ ≈ 0`, the degree-weighted
+constant `φ_0 = D^{1/2}·1`, which carries no manifold structure) and use the
+next `K_e = 16` non-trivial eigenvectors `λ_1 ≤ λ_2 ≤ … ≤ λ_{K_e}` to
+capture the manifold structure:
 
 ```
-L_sym · φ_k = λ_k · φ_k,   λ_1 ≤ λ_2 ≤ … ≤ λ_{K_e}
+L_sym · φ_k = λ_k · φ_k,   0 = λ_0 < λ_1 ≤ λ_2 ≤ … ≤ λ_{K_e}   (φ_0 dropped)
 ```
 
 For each pixel `d` and each eigenvector `k`, the projection
@@ -1176,13 +1198,17 @@ w_b = round((Î(x_b; y) / max_{b'} Î(x_{b'}; y)) · w_max),
 w_max = 8
 ```
 
-**Step 3**: emit weighted V1 tokens
+**Step 3**: emit MI-weighted **joint (band, bin) tokens** — i.e.
+V3-alphabet tokens, with band `b` replicated `w_b` times (the V1
+band-frequency *idea* re-emitted on the V3 alphabet; the MI weight acts on
+band copy-counts, not on the token type)
 
 ```
 wordify_{V20}(x_d) = ⨄_{b=1..B} w_b · {(b, bin_Q(x_{d,b}))}
 ```
 
-Vocabulary matches V3: `|V_{V20}| = B · Q`. Document length is
+Vocabulary matches V3 (the token is the joint `(band, bin)` type, not a
+bare band): `|V_{V20}| = B · Q`. Document length is
 `∑_b w_b`, typically a few × B. Bands with zero MI emit zero copies
 and collapse out of the document, sharpening the LDA likelihood on
 the discriminative subspectrum.

@@ -159,10 +159,19 @@ this project:
   faster and what `data-pipeline/run_local_core_benchmarks.py` uses for
   reproducibility.
 
-Both engines converge to the same posterior in the limit; for any given
-finite run there will be small differences, which is why **topic
-stability across seeds and engines** is one of the validation blocks of
-the project.
+The two engines approximate the same target posterior but in
+fundamentally different ways and do **not** share a common limit.
+Collapsed Gibbs is asymptotically-exact MCMC: its samples converge in
+distribution to the true posterior `p(z | w, α, β)`. Online variational
+Bayes instead minimises `KL(q‖p)` over a fully-factorised (mean-field)
+family and converges to the best in-family approximation `q*`, which
+differs systematically from the true posterior (it typically
+under-estimates posterior variance and locks onto a single mode). Because
+the engines embody this structural approximation gap — not merely
+finite-run sampling noise — checking **topic stability across seeds and
+engines** is one of the validation blocks of the project: agreement of
+topic claims under two differently-biased inference schemes is evidence of
+robustness.
 
 ## 4. Why This Helps Spectral Inference
 
