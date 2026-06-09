@@ -404,7 +404,7 @@ Output:
 ```
 
 Headline (cycle 26): `topic_routed_soft` matches or beats
-`raw_logistic` on **all 6 labelled scenes**; `theta_logistic`
+`raw_logistic` on **5 of 6 labelled scenes** (it ties within 0.001 on Salinas-A and Botswana); `theta_logistic`
 loses by 30–50 percentage points everywhere — confirming the
 master-plan thesis that **theta is a gate, not a feature**.
 

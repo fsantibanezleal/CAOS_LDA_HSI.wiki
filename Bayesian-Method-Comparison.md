@@ -470,7 +470,7 @@ weakness on other targets.
 Each posterior is sampled with:
 
 ```
-chains = 4
+chains = 2
 tune   = 1000        (warm-up iterations, discarded)
 draws  = 1000        (post-warm-up retained samples)
 ```
@@ -534,9 +534,9 @@ all R̂ values are now ≤ 1.01 and the smallest ESS is ≥ 1200.
 </svg>
 ```
 
-## 5. Why 4 Chains, Not More?
+## 5. On Chain Count — 2 Shipped, 4 for a Convergence Check
 
-The choice of 4 is conventional. The
+The shipped posteriors use **2 chains**; 4 chains is the conventional count for a convergence robustness check. The
 [Vehtari et al. 2021](References#6b-bayesian-inference--convergence-diagnostics)
 recommendation is that 4 chains is the minimum number of chains that
 gives a reliable rank-normalised R̂ estimate (the improved diagnostic
@@ -578,7 +578,7 @@ and the labelled-scene posterior to
 |---|---|
 | `/api/bayesian-comparison/regression` | HIDSAG regression posterior (model spec, μ + HDI94 per method, pairwise `P(μ_a > μ_b)`) |
 | `/api/bayesian-comparison/classification` | HIDSAG classification posterior |
-| `/api/bayesian-comparison/classification-labelled` | Labelled-scene classification posterior at 4 chains |
+| `/api/bayesian-comparison/classification-labelled` | Labelled-scene classification posterior at 2 chains |
 
 ## 8. Tools And Libraries
 

@@ -448,7 +448,7 @@ second. LDA last (multinomial likelihood, not L2).
 | KSC | **0.921** | 0.914 | 0.574 |
 | Botswana | **0.962** (tie) | 0.962 | 0.562 |
 
-`topic_routed_soft` matches or beats `raw_logistic` on every scene;
+`topic_routed_soft` matches or beats `raw_logistic` on 5 of 6 scenes (ties within 0.001 on Salinas-A and Botswana);
 `theta_logistic` loses by 30-50 points everywhere.
 
 ### 7.4 B-4 — Mutual Information
@@ -561,7 +561,7 @@ graceful empty state when no key is present.
 
 ## 8. Bayesian Method Comparison Headlines
 
-Hierarchical PyMC NUTS posterior at 4 chains × 1000 tune + 1000
+Hierarchical PyMC NUTS posterior at 2 chains × 1000 tune + 1000
 draws. See [Bayesian Method Comparison](Bayesian-Method-Comparison)
 for the full posteriors and convergence diagnostics.
 
@@ -593,7 +593,7 @@ Predicting continuous geo-assays (Cu %, Au g/t, mineralogy %) from spectra
 is a hard cross-domain probe. Cross-validated R² is only estimable on the
 subsets with enough samples (**n ≥ 50**); GEOCHEM / PORPHYRY / MINERAL2
 (n = 20–28) are excluded — at that sample size the test folds explode
-(PORPHYRY reaches R² ≈ −4801) and the metric is noise rather than a result.
+(PORPHYRY reaches R² ≈ −12 500) and the metric is noise rather than a result.
 
 On the valid subsets, the **soft θ-gated per-topic Ridge ensemble**
 (`topic_routed_linear_regression`, the central contribution — per-topic

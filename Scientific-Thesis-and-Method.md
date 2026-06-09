@@ -249,7 +249,7 @@ is a calibrated statement about which library references are closest
 to each topic regime.
 
 This is the design rationale behind the
-[Offline Validation block 5](Offline-Validation-and-Benchmarks#5-spectral-library-alignment).
+[Offline Validation block 5](Offline-Validation-and-Benchmarks#35-block-5--spectral-library-alignment).
 
 ## 5. The Four Dataset Families
 

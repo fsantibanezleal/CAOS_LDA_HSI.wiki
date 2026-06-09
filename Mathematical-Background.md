@@ -535,7 +535,7 @@ variance is informative (Pavia U is harder than Salinas-A). Pooling
 the per-method effect after the scene offset gives a sharper
 posterior than any per-scene comparison.
 
-Sampling: **NUTS** (No-U-Turn Sampler) at **4 chains × 1000 tune +
+Sampling: **NUTS** (No-U-Turn Sampler) at **2 chains × 1000 tune +
 1000 draws = 8000 effective draws**; r-hat ≤ 1.01 across all
 parameters. The posterior summary reports per-method `μ` and the
 **94% highest-density interval (HDI)** as the canonical

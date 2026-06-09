@@ -213,7 +213,7 @@ outputs documented in Layer 3):
 
 `curate_for_web.py` registers all of these in the `claims_allowed`
 list so the auditor accepts them. Manifest count went from 1592
-(pre-c100) to 1705 (post-c127) to 1726 (post-c138 HIDSAG band-mask
+(pre-c100) to 1705 (post-c127) to 3895 (current, post-HIDSAG/v-sweep band-mask
 sweep).
 
 ### 1.5 Layer 5 — App

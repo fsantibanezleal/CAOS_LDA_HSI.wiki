@@ -15,7 +15,7 @@ invariance is the question of this page.
 
 Three independent measurement frameworks are used:
 
-1. **Hungarian-matched cosine** (LDA topic basis, [B-6 § 3](#hungarian-matched-cosine))
+1. **Hungarian-matched cosine** (LDA topic basis, [B-6 § 3](#1-the-question-a-topic-model-can-be-asked-about-stability))
 2. **Pairwise cluster ARI of K-means(latent)** (deep methods, [§ 3](#3-pairwise-cluster-ari))
 3. **Procrustes distance** between centred latent matrices (deep methods, [§ 4](#4-procrustes-distance))
 

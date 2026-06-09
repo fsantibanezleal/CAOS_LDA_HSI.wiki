@@ -218,7 +218,7 @@ and `topic_routed_hard` (use the dominant-topic specialist only).
 **Builder**: `build_topic_routed_classifier.py`.
 
 **Headline finding**: `topic_routed_soft` matches or beats
-`raw_logistic` on every labelled scene, while `theta_logistic`
+`raw_logistic` on 5 of 6 labelled scenes (ties within 0.001 on Salinas-A and Botswana), while `theta_logistic`
 loses by 30-50 percentage points everywhere:
 
 | Scene | topic_routed_soft | raw_logistic | theta_logistic |
@@ -261,7 +261,7 @@ served at `/api/topic-routed-deep-gate/{scene_id}`.
 scene; raw_logistic wins on most scenes.
 
 **Bayesian-decisive headline** (cycle 54, hierarchical posterior on
-150 obs at 4 chains × 1000 + 1000 draws — see
+150 obs at 2 chains × 1000 + 1000 draws — see
 [Bayesian-Method-Comparison §2.5](./Bayesian-Method-Comparison.md)):
 
 - `raw_logistic` decisively dominates everything (P ≥ 0.999 vs. all

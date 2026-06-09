@@ -132,7 +132,7 @@ CAOS_LDA_HSI/
 ├── research_core/        Reusable local validation utilities (Python)
 ├── data/
 │   ├── manifests/        dataset cards, families, recipes, subsets
-│   ├── derived/          1726 compact reproducible JSON + binaries
+│   ├── derived/          3895 compact reproducible JSON + binaries
 │   │   ├── topic_to_data/         canonical LDA per-pixel θ + dominant maps
 │   │   ├── band_masks/             24 mask-fits + canonical_comparison (c126/127)
 │   │   ├── groupings/              SLIC / Felzenszwalb / patch assignment.bin (c123)
@@ -184,7 +184,7 @@ self-contained and answers a different question.
 | [Corpus Construction and Spectral Wordification](Corpus-Construction-and-Spectral-Wordification) | Recipes V1-V20 — band-frequency, derivative/wavelet bins, endmember-fraction, region-token, codebook-VQ, GMM, VQ-VAE, graph-Laplacian, MI-weighted tokens |
 | [Deep Representations](Deep-Representations) | CAE-1D / CAE-2D / CAE-3D / β-VAE — architectures, training recipes, multi-K curves, β-collapse phenomenology, anomaly findings |
 | [Seed Stability and Reproducibility](Seed-Stability-and-Reproducibility) | Hungarian-matched cosine, pairwise cluster ARI, Procrustes distance, the nine-method stability ladder |
-| [Bayesian Method Comparison](Bayesian-Method-Comparison) | PyMC NUTS hierarchical model, 4-chain convergence, classification + regression posteriors |
+| [Bayesian Method Comparison](Bayesian-Method-Comparison) | PyMC NUTS hierarchical model, 2-chain shipped posteriors (4-chain convergence re-run available), classification + regression |
 
 ### Databases — *the data we run on*
 

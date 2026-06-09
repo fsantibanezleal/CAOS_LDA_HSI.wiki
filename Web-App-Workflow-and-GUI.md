@@ -506,7 +506,7 @@ Hetzner VPS via `deploy/update.sh`. Current state:
   - **Multi-Axis Addendum B summary table** (cycle 40) — 8-col
     cross-scene grid for B-1, B-3, B-6
   - **Bayesian HDI forest plots** (cycle 41) — classification +
-    regression posteriors with 4-chain HDIs
+    regression posteriors with 2-chain HDIs
   - **Deep K-curve** (cycle 42) — CAE-1D ARI vs K, six lines (one
     per scene) on log x-axis
   - **β-VAE β-sweep heatmap** (cycle 42) — 6-scene × 5-β grid with
