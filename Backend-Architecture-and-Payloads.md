@@ -119,7 +119,7 @@ deployable Python service.
 > Overview / Databases / Methodology / Landing pages. The
 > Workspace and Benchmarks pages consume per-scene endpoints
 > registered in `app/routers/content.py`, documented in §13 below.
-> The full live surface as of c384 (2026-05-27) is **62 endpoints**
+> The full live surface as of 2026-06-09 is **65 endpoints**
 > after the c351 dead-route cleanup and the c606 V-sweep additions.
 > The earlier wiki claim of "~110 endpoints" predates the cleanup.
 

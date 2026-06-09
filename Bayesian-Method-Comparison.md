@@ -81,8 +81,8 @@ fold index. The model is:
 
 ```
 μ_method[m]  ~  Normal(0, 1)            for m = 1 .. 5
-α_scene[s]   ~  Normal(0, 1)            for s = 1 .. 6
-γ_fold[f]    ~  Normal(0, 0.5)          for f = 1 .. 5
+α_scene[s]   ~  Normal(0, 0.5)          for s = 1 .. 6
+γ_fold[f]    ~  Normal(0, 0.2)          for f = 1 .. 5
 σ            ~  HalfNormal(0.5)
 
 y_i  ~  Normal(μ_method[m_i] + α_scene[s_i] + γ_fold[f_i], σ)
