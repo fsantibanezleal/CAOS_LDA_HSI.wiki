@@ -561,31 +561,30 @@ graceful empty state when no key is present.
 
 ## 8. Bayesian Method Comparison Headlines
 
-Hierarchical PyMC NUTS posterior at 2 chains × 1000 tune + 1000
-draws. See [Bayesian Method Comparison](Bayesian-Method-Comparison)
-for the full posteriors and convergence diagnostics.
+Identified hierarchical PyMC model (zero-sum scene / subset and fold /
+target effects, so each μ is the method's mean score), NUTS by numpyro
+at 4 chains × (1000 tune + 1000 draws). See
+[Bayesian Method Comparison](Bayesian-Method-Comparison) for the full
+posteriors and convergence diagnostics.
 
 ### 8.1 Classification (labelled scenes, 150 obs)
 
-Refreshed from
+From
 `data/derived/method_statistics_labelled/cross_classification_bayesian.json`
-(NUTS, 2 chains × 1000 draws):
+(NUTS, 4 chains × 1000 draws; largest R̂ 1.002, smallest bulk ESS 5043):
 
-| Method | μ posterior | HDI94 |
+| Method | μ posterior (mean macro-F1) | HDI94 |
 |---|---|---|
-| `topic_routed_soft` | **+0.741** | [+0.418, +1.134] |
-| `raw_logistic` | +0.736 | [+0.409, +1.122] |
-| `topic_routed_hard` | +0.735 | [+0.370, +1.083] |
-| `pca_K_logistic` | +0.672 | [+0.321, +1.032] |
-| `theta_logistic` | +0.411 | [+0.063, +0.780] |
+| `topic_routed_soft` | **0.915** | [0.896, 0.934] |
+| `raw_logistic` | 0.910 | [0.891, 0.930] |
+| `topic_routed_hard` | 0.909 | [0.891, 0.928] |
+| `pca_K_logistic` | 0.847 | [0.827, 0.866] |
+| `theta_logistic` | 0.586 | [0.567, 0.604] |
 
-`P[topic_routed_soft > raw_logistic] = 0.641` —
-topic-routed-soft is the leading method by a small margin and is
-statistically indistinguishable from `raw_logistic`. All five HDIs
-are strictly positive; `theta_logistic` lower-bound is +0.063, a
-weak-positive contributor (no longer zero-overlapping after the
-2026-05-14 cross-validation of the wiki against the canonical
-artefact).
+`P[topic_routed_soft > raw_logistic] = 0.632`: topic-routed-soft
+leads by 0.005 and is not separated from `raw_logistic` by this
+model, which does not pair the (scene, fold) cells; `theta_logistic`
+trails raw by 0.325 (HDI94 [0.298, 0.351]).
 
 ### 8.2 Regression (HIDSAG mineral assays)
 

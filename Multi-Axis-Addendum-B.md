@@ -260,14 +260,14 @@ served at `/api/topic-routed-deep-gate/{scene_id}`.
 **Frequentist headline**: deep gates underperform θ_routed on every
 scene; raw_logistic wins on most scenes.
 
-**Bayesian-decisive headline** (cycle 54, hierarchical posterior on
-150 obs at 2 chains × 1000 + 1000 draws — see
+**Bayesian-decisive headline** (identified hierarchical posterior on
+150 obs at 4 chains × (1000 + 1000) draws; see
 [Bayesian-Method-Comparison §2.5](./Bayesian-Method-Comparison.md)):
 
-- `raw_logistic` decisively dominates everything (P ≥ 0.999 vs. all
-  four alternatives)
-- `theta_routed` decisively dominates every deep gate (P ≥ 0.999)
-- The three deep gates are **statistically tied with each other**
+- `raw_logistic` (mean macro-F1 0.816) dominates every gate (P ≥ 0.999;
+  raw − θ_routed = +0.042 [+0.028, +0.055])
+- `theta_routed` (0.774) dominates every deep gate (P ≥ 0.999)
+- The three deep gates sit within 0.014 of each other (0.736 to 0.750)
 
 **Operational read**: θ's gating advantage comes from the structural
 Dirichlet simplex constraint LDA imposes (sparse, basis-aligned,

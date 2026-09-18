@@ -522,19 +522,26 @@ methods × 6 scenes × 5 folds = 150 observations of macro-F1, the
 model is:
 
 ```
-μ_method[m]  ~  Normal(0, 1)            for m = 1 .. 5
-α_scene[s]   ~  Normal(0, 0.5)          for s = 1 .. 6      (was Normal(0, 1) in older drafts)
-γ_fold[f]    ~  Normal(0, 0.2)          for f = 1 .. 5      (was Normal(0, 0.5) in older drafts)
+μ_method[m]  ~  Normal(0, 1)              for m = 1 .. 5
+α_scene      ~  ZeroSumNormal(0.5)        6 scene offsets, Σ_s α_scene[s] = 0
+γ_fold       ~  ZeroSumNormal(0.2)        5 fold offsets,  Σ_f γ_fold[f] = 0
 σ            ~  HalfNormal(0.5)
 y_i          ~  Normal(μ_method[m_i] + α_scene[s_i] + γ_fold[f_i], σ)
 ```
 
-The α_scene and γ_fold priors above match the production builder at
-`build_bayesian_classification_labelled.py:116-117`
-(`pm.Normal("offset_scene", mu=0.0, sigma=0.5)` and
-`pm.Normal("fold_re", mu=0.0, sigma=0.2)`). Earlier wiki drafts had
-the wider Normal(0, 1) / Normal(0, 0.5) values, which would imply
-priors looser than what the production builder actually uses.
+The zero-sum constraints make the model identified: without them a
+constant can move from every μ_method to every α_scene without changing
+the likelihood, and μ_method is then set by its prior alone (the first
+version of this model, with independent Normal(0, 0.5) and Normal(0, 0.2)
+offsets, put every μ about 0.17 below its observed mean with HDI94s above
+1.0). With them, μ_method[m] is method m's mean macro-F1 over the six
+scenes and five folds. The HIDSAG panels use the nested analogue: subset
+offsets with Σ_s n_s α_subset[s] = 0 (n_s targets in subset s) and target
+effects zero-sum within each subset, so μ_method is the mean over the
+targets. The code is `research_core/bayes_compare.py`, used by
+`build_bayesian_classification_labelled.py`,
+`build_bayesian_classification_deep.py` and
+`build_bayesian_method_comparison.py`.
 
 The hierarchical structure exploits two empirical facts: (i) the
 fold-level variance is a nuisance, and (ii) the scene-level
@@ -542,12 +549,13 @@ variance is informative (Pavia U is harder than Salinas-A). Pooling
 the per-method effect after the scene offset gives a sharper
 posterior than any per-scene comparison.
 
-Sampling: **NUTS** (No-U-Turn Sampler) at **2 chains × 1000 tune +
-1000 draws = 2000 posterior draws** (the tune/warm-up iterations are
-discarded; retained posterior = chains × draws = 2 × 1000); r-hat ≤ 1.01
-across all parameters. (Per-parameter effective sample size — the
-autocorrelation-corrected `ESS = N / (1 + 2Σρ_k)` — is reported separately
-as a diagnostic and is ≥ 400 for reliable HDI.) The posterior summary reports per-method `μ` and the
+Sampling: **NUTS** (No-U-Turn Sampler, numpyro on JAX) at **4 chains ×
+(1000 tune + 1000 draws) = 4000 retained posterior draws**; the builders
+refuse fewer than 4 chains. Every reported quantity carries its
+rank-normalised R̂ and its bulk and tail effective sample size
+(Vehtari et al. 2021); on the committed artefacts the largest R̂ is
+1.005 and the smallest bulk / tail ESS 2946 / 2377, with no divergent
+transitions. The posterior summary reports per-method `μ` and the
 **94% highest-density interval (HDI)** as the canonical
 uncertainty interval. See
 [Bayesian Method Comparison](Bayesian-Method-Comparison).

@@ -14,25 +14,31 @@ is a posterior distribution over the per-method effect, with a 94%
 **highest-density interval (HDI)** that quantifies the residual
 uncertainty.
 
-The project ships two such posteriors:
+The project ships four such posteriors:
 
-1. **Classification on labelled scenes** — pools 5 methods × 6
+1. **Classification on labelled scenes**: pools 5 methods × 6
    scenes × 5 folds = 150 observations of macro-F1 from B-3
-   topic_routed_classifier.
-2. **Regression on HIDSAG geochemistry** — pools 7 methods over the
+   topic_routed_classifier (§2).
+2. **Deep-gate classification on labelled scenes**: the same design
+   for the θ gate against three deep gates (§2.5).
+3. **Regression on HIDSAG geochemistry**: pools 7 methods over the
    two n≥50 subsets (GEOMET, MINERAL1) × their targets = 63
    observations of R² from `build_method_statistics_hidsag.py`. The
    three small-n subsets (PORPHYRY, MINERAL2, GEOCHEM) are excluded:
    their per-target R² explode (PORPHYRY ≈ −12 500) and would dominate
    the pool. See §3.1.
+4. **Classification on HIDSAG**: 5 methods × 19 targets over the five
+   subsets = 95 observations of macro-F1 (§3.4).
 
-Both are sampled with **NUTS** (No-U-Turn Sampler), the default
-Hamiltonian Monte Carlo variant in PyMC. The production builder uses
-**2 chains × 1000 tune + 1000 draws = 2000 effective draws** per
-posterior (`CAOS_NUTS_CHAINS=2`, `CAOS_NUTS_DRAWS=1000`,
-`CAOS_NUTS_TUNE=1000`). Earlier wiki drafts claimed 4 chains, which
-was aspirational; the rhat warning on small panels is documented as
-a known limitation rather than fixed by running more chains.
+Both are sampled with **NUTS** (No-U-Turn Sampler) on the PyMC
+model, run by numpyro on JAX (CPU): **4 chains × (1000 tune + 1000
+draws)** per posterior (`CAOS_NUTS_CHAINS=4`, the enforced minimum;
+`CAOS_NUTS_DRAWS=1000`, `CAOS_NUTS_TUNE=1000`). Every reported quantity
+carries its rank-normalised R̂ and bulk / tail effective sample size
+(§4). The scene (or subset) and fold (or target) effects are
+constrained to sum to zero, so each method location is that method's
+mean score over the study (§2.1). The first version of these models
+had no such constraint and ran 2 chains (issue #817; see §2.1).
 
 > **Relational visualisations (2026-05-15).** The companion paper
 > repo at `github.com/fsantibanezleal/CAOS_LDA_HSI_Paper` ships
@@ -80,9 +86,9 @@ index, `s_i ∈ {1..6}` the scene index, and `f_i ∈ {1..5}` the
 fold index. The model is:
 
 ```
-μ_method[m]  ~  Normal(0, 1)            for m = 1 .. 5
-α_scene[s]   ~  Normal(0, 0.5)          for s = 1 .. 6
-γ_fold[f]    ~  Normal(0, 0.2)          for f = 1 .. 5
+μ_method[m]  ~  Normal(0, 1)              for m = 1 .. 5
+α_scene      ~  ZeroSumNormal(0.5)        6 scene offsets, Σ_s α_scene[s] = 0
+γ_fold       ~  ZeroSumNormal(0.2)        5 fold offsets,  Σ_f γ_fold[f] = 0
 σ            ~  HalfNormal(0.5)
 
 y_i  ~  Normal(μ_method[m_i] + α_scene[s_i] + γ_fold[f_i], σ)
@@ -90,6 +96,22 @@ y_i  ~  Normal(μ_method[m_i] + α_scene[s_i] + γ_fold[f_i], σ)
 
 The priors are deliberately weak. The point of the model is the
 pooling, not strong prior information.
+
+**Why the zero-sum constraints.** Without them, adding a constant
+to every `μ_method` and subtracting it from every `α_scene` leaves
+the likelihood unchanged, so the method locations are fixed only by
+their priors. That was the first version of this model (independent
+`Normal(0, 0.5)` offsets, 2 chains): every `μ_method` sat about 0.17
+below its observed mean, all five shared one posterior sd of about
+0.19, and the HDI94s ran above 1.0 for a macro-F1; only differences
+between methods were meaningful. Refitting that version on the same
+150 observations with 4 chains gives R̂ = 1.01 and a bulk ESS of about
+450 on every `μ_method` (the unidentified direction mixes slowly).
+With the constraints, `μ_method[m]` is method m's mean macro-F1 over
+the 6 × 5 (scene, fold) cells and is identified by the data. The
+model still treats the five methods of one cell as independent
+observations, so its differences are wider than a paired comparison
+of the same cells.
 
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 280" role="img" aria-label="hierarchical model plate diagram">
@@ -107,20 +129,20 @@ pooling, not strong prior information.
       <path d="M 0 0 L 10 5 L 0 10 Z" fill="currentColor"/>
     </marker>
   </defs>
-  <text class="ttl" x="380" y="20" text-anchor="middle">Hierarchical Bayesian classification comparison — plate notation</text>
+  <text class="ttl" x="380" y="20" text-anchor="middle">Hierarchical Bayesian classification comparison: plate notation</text>
 
   <g transform="translate(40,50)">
     <circle class="ot" cx="60"  cy="40"  r="22"/>
     <text class="lbl" x="60" y="44" text-anchor="middle">μₘ</text>
-    <text class="sub" x="60" y="80" text-anchor="middle">method effect</text>
+    <text class="sub" x="60" y="80" text-anchor="middle">method mean</text>
 
     <circle class="ot" cx="190" cy="40"  r="22"/>
     <text class="lbl" x="190" y="44" text-anchor="middle">αₛ</text>
-    <text class="sub" x="190" y="80" text-anchor="middle">scene offset</text>
+    <text class="sub" x="190" y="80" text-anchor="middle">scene offset, Σ αₛ = 0</text>
 
     <circle class="ot" cx="320" cy="40"  r="22"/>
     <text class="lbl" x="320" y="44" text-anchor="middle">γf</text>
-    <text class="sub" x="320" y="80" text-anchor="middle">fold offset</text>
+    <text class="sub" x="320" y="80" text-anchor="middle">fold offset, Σ γf = 0</text>
 
     <circle class="ot" cx="450" cy="40"  r="22"/>
     <text class="lbl" x="450" y="44" text-anchor="middle">σ</text>
@@ -153,42 +175,36 @@ The methods compared in the labelled-scene classification panel are:
 
 ### 2.2 Posterior Means And HDI
 
-Refreshed from the canonical labelled-scene artefact
+From the labelled-scene artefact
 `data/derived/method_statistics_labelled/cross_classification_bayesian.json`
-(NUTS, 2 chains × 1000 draws on 150 observations, σ ~ HalfNormal(0.5)).
-Per-method posterior mean μ and the 94% highest-density interval:
+(NUTS, 4 chains × 1000 draws on 150 observations, σ ~ HalfNormal(0.5)).
+Per-method posterior mean μ (the method's mean macro-F1), the 94%
+highest-density interval, the observed mean over the 30 cells, the
+rank-normalised R̂ and the bulk / tail ESS:
 
-| Method | μ posterior | HDI94 |
-|---|---|---|
-| `topic_routed_soft` | **+0.741** | [+0.418, +1.134] |
-| `raw_logistic` | +0.736 | [+0.409, +1.122] |
-| `topic_routed_hard` | +0.735 | [+0.370, +1.083] |
-| `pca_K_logistic` | +0.672 | [+0.321, +1.032] |
-| `theta_logistic` | +0.411 | [+0.063, +0.780] |
+| Method | μ posterior | HDI94 | observed mean | R̂ | ESS bulk / tail |
+|---|---|---|---|---|---|
+| `topic_routed_soft` | **0.915** | [0.896, 0.934] | 0.915 | 1.002 | 7119 / 2796 |
+| `raw_logistic` | 0.910 | [0.891, 0.930] | 0.910 | 1.000 | 6140 / 2963 |
+| `topic_routed_hard` | 0.909 | [0.891, 0.928] | 0.909 | 1.000 | 5762 / 3203 |
+| `pca_K_logistic` | 0.847 | [0.827, 0.866] | 0.847 | 1.002 | 7000 / 2655 |
+| `theta_logistic` | 0.586 | [0.567, 0.604] | 0.586 | 1.000 | 6514 / 2864 |
 
-Pairwise probabilities:
-`P[topic_routed_soft > raw_logistic] = 0.641`,
-`P[topic_routed_hard > raw_logistic] = 0.464`,
-`P[topic_routed_soft > topic_routed_hard] = 0.676`.
-All five methods are above the model-mean reference (HDI lower bound
-> 0). `theta_logistic`'s HDI lower bound +0.063 places it as a
-weak-positive contributor — clearly the worst of the five, but still
-above zero (unlike the earlier wiki snapshot which had the HIDSAG
-block's `theta_logistic` numbers mixed in under a labelled-scene
-caption). Numbers are read directly from
-`method_statistics_labelled/cross_classification_bayesian.json`
-keys `method_posteriors` and `pairwise_p_a_gt_b`.
-
-> **Earlier wiki snapshot disclosure** — this table previously
-> reported `raw_logistic = +0.585`, `pca = +0.559`, `topic_routed_*`
-> in [+0.328, +0.339], `topic_logistic = +0.316`. Those values were
-> a mixture of stale labelled-scene numbers and HIDSAG-block
-> numbers (the HIDSAG raw / pca / theta posteriors land at exactly
-> those values on the current artefact); they have been refreshed
-> to the current labelled-scene posterior.
+Differences from `raw_logistic` (posterior mean, HDI94):
+`topic_routed_soft` +0.005 [−0.023, +0.031], `topic_routed_hard`
+−0.001 [−0.029, +0.025], `pca_K_logistic` −0.064 [−0.089, −0.035],
+`theta_logistic` −0.325 [−0.351, −0.298]. Pairwise probabilities:
+`P[topic_routed_soft > raw_logistic] = 0.632`,
+`P[topic_routed_hard > raw_logistic] = 0.468`,
+`P[topic_routed_soft > topic_routed_hard] = 0.668`. σ = 0.055
+[0.049, 0.062]. Scene offsets (they sum to zero): Botswana +0.042,
+Indian Pines −0.131, KSC −0.026, Pavia U −0.043, Salinas-A +0.108,
+Salinas +0.051; fold offsets −0.006 to +0.008. Numbers are read from
+the artefact keys `method_posteriors`, `pairwise_differences`,
+`pairwise_p_a_gt_b` and `nuisance_posteriors`.
 
 ```svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 260" role="img" aria-label="classification posterior means and HDI on the current labelled-scene artefact">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 260" role="img" aria-label="classification posterior means and HDI94 on the labelled-scene artefact">
   <style>
     .ttl { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
     .lbl { font: 500 11px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
@@ -197,77 +213,72 @@ keys `method_posteriors` and `pairwise_p_a_gt_b`.
     .gd  { fill: none; stroke: currentColor; stroke-width: 0.5; opacity: 0.25; }
     .hdi { stroke: rgba(31,119,180,1); stroke-width: 6; }
     .mu  { fill: rgba(214,39,40,1); }
+    .obs { fill: currentColor; }
   </style>
-  <!-- viewBox 0..540 maps mu in [0.0, +1.2]; 1 unit = 450 px; offset = 0. -->
-  <text class="ttl" x="380" y="22" text-anchor="middle">Classification posterior — μ and HDI94 per method (labelled-scene block)</text>
+  <!-- x axis maps macro-F1 0.5 .. 1.0 onto 0 .. 540 px (1 unit = 1080 px). -->
+  <text class="ttl" x="380" y="22" text-anchor="middle">Classification posterior: μ and HDI94 per method (labelled-scene block)</text>
 
   <g transform="translate(180,50)">
     <line class="ax" x1="0"  y1="180" x2="540" y2="180"/>
     <line class="gd" x1="0"   y1="0" x2="0"   y2="180"/>
-    <line class="gd" x1="135" y1="0" x2="135" y2="180"/>
-    <line class="gd" x1="270" y1="0" x2="270" y2="180"/>
-    <line class="gd" x1="405" y1="0" x2="405" y2="180"/>
+    <line class="gd" x1="108" y1="0" x2="108" y2="180"/>
+    <line class="gd" x1="216" y1="0" x2="216" y2="180"/>
+    <line class="gd" x1="324" y1="0" x2="324" y2="180"/>
+    <line class="gd" x1="432" y1="0" x2="432" y2="180"/>
     <line class="gd" x1="540" y1="0" x2="540" y2="180"/>
-    <text class="sub" x="0"   y="195" text-anchor="middle">0.0</text>
-    <text class="sub" x="135" y="195" text-anchor="middle">+0.3</text>
-    <text class="sub" x="270" y="195" text-anchor="middle">+0.6</text>
-    <text class="sub" x="405" y="195" text-anchor="middle">+0.9</text>
-    <text class="sub" x="540" y="195" text-anchor="middle">+1.2</text>
+    <text class="sub" x="0"   y="195" text-anchor="middle">0.5</text>
+    <text class="sub" x="108" y="195" text-anchor="middle">0.6</text>
+    <text class="sub" x="216" y="195" text-anchor="middle">0.7</text>
+    <text class="sub" x="324" y="195" text-anchor="middle">0.8</text>
+    <text class="sub" x="432" y="195" text-anchor="middle">0.9</text>
+    <text class="sub" x="540" y="195" text-anchor="middle">1.0</text>
 
-    <!-- 1 unit of mu = 450 px in the inner group's coordinate system -->
-    <text class="lbl" x="-10" y="20"  text-anchor="end">topic_routed_soft</text>
-    <line class="hdi" x1="188" y1="20" x2="510" y2="20"/>
-    <circle class="mu" cx="333" cy="20" r="4"/>
-
-    <text class="lbl" x="-10" y="50"  text-anchor="end">raw_logistic</text>
-    <line class="hdi" x1="184" y1="50" x2="505" y2="50"/>
-    <circle class="mu" cx="331" cy="50" r="4"/>
-
-    <text class="lbl" x="-10" y="80"  text-anchor="end">topic_routed_hard</text>
-    <line class="hdi" x1="166" y1="80" x2="487" y2="80"/>
-    <circle class="mu" cx="331" cy="80" r="4"/>
-
+    <text class="lbl" x="-10" y="20" text-anchor="end">topic_routed_soft</text>
+    <line class="hdi" x1="427.5" y1="20" x2="468.7" y2="20"/>
+    <circle class="mu" cx="448.4" cy="20" r="4"/>
+    <circle class="obs" cx="448.6" cy="20" r="2"/>
+    <text class="lbl" x="-10" y="50" text-anchor="end">raw_logistic</text>
+    <line class="hdi" x1="422.7" y1="50" x2="464.0" y2="50"/>
+    <circle class="mu" cx="443.1" cy="50" r="4"/>
+    <circle class="obs" cx="443.2" cy="50" r="2"/>
+    <text class="lbl" x="-10" y="80" text-anchor="end">topic_routed_hard</text>
+    <line class="hdi" x1="422.0" y1="80" x2="462.0" y2="80"/>
+    <circle class="mu" cx="441.8" cy="80" r="4"/>
+    <circle class="obs" cx="441.9" cy="80" r="2"/>
     <text class="lbl" x="-10" y="110" text-anchor="end">pca_K_logistic</text>
-    <line class="hdi" x1="144" y1="110" x2="464" y2="110"/>
-    <circle class="mu" cx="302" cy="110" r="4"/>
-
+    <line class="hdi" x1="353.3" y1="110" x2="395.3" y2="110"/>
+    <circle class="mu" cx="374.5" cy="110" r="4"/>
+    <circle class="obs" cx="374.4" cy="110" r="2"/>
     <text class="lbl" x="-10" y="140" text-anchor="end">theta_logistic</text>
-    <line class="hdi" x1="28"  y1="140" x2="351" y2="140"/>
-    <circle class="mu" cx="185" cy="140" r="4"/>
+    <line class="hdi" x1="71.8" y1="140" x2="112.0" y2="140"/>
+    <circle class="mu" cx="92.4" cy="140" r="4"/>
+    <circle class="obs" cx="92.4" cy="140" r="2"/>
   </g>
-  <text class="sub" x="380" y="240" text-anchor="middle">Bars: HDI94. Dot: posterior mean. All five HDIs are entirely positive — all methods outperform the model-mean.</text>
+  <text class="sub" x="380" y="240" text-anchor="middle">Bars: HDI94. Red dot: posterior mean. Small dot: observed mean over the 30 (scene, fold) cells.</text>
 </svg>
 ```
 
 ### 2.3 Reading The Result
 
-Three observations support the master-plan thesis:
-
-1. **All five HDIs are strictly positive** (lower bound > 0).
-   Every method, including `theta_logistic`, contributes positively
-   to fold-OA above the cross-scene-fold-pooled mean. The
-   bottom-of-the-pack lower bound is `theta_logistic` at +0.063 ---
-   weak-positive but not zero-overlapping.
+1. **The locations are the observed means.** With the zero-sum
+   constraints the posterior mean of each method equals its mean
+   macro-F1 over the 30 cells to three decimals, and the HDI94s are
+   about ±0.02 wide (σ = 0.055 over 30 cells per method).
 2. **The top three methods (`topic_routed_soft`, `raw_logistic`,
-   `topic_routed_hard`) overlap heavily** — `topic_routed_soft` leads
-   at μ=+0.741 but
-   `P[topic_routed_soft > raw_logistic] = 0.641`, far from
-   significance. The labelled-scene posterior reads:
-   *topic-routed methods are statistically indistinguishable from
-   the raw-spectrum logistic baseline on the labelled scenes*.
-3. **`theta_logistic` lags substantially** (μ=+0.411 vs the cluster
-   at ≈0.74). The naïve flat-θ readout discards information that
-   either the raw spectrum or the per-topic-specialist gating
-   exploits. The right operational read remains
-   *topics-as-flat-features-are-not-enough*, but stated as a
-   measurable gap rather than a HDI-includes-zero claim.
+   `topic_routed_hard`) are within 0.006 of each other**, and the
+   model gives `P[topic_routed_soft > raw_logistic] = 0.632`: weak
+   directional evidence. The model does not pair the cells; a paired
+   bootstrap over the same 30 cells puts the soft-minus-raw difference
+   at +0.005 [+0.003, +0.007] (manuscript P1, Sec. VI-A).
+3. **`theta_logistic` trails raw by 0.325** (HDI94 [−0.351, −0.298])
+   and `pca_K_logistic` by 0.064: the flat θ readout discards
+   information that the raw spectrum, or the per-topic specialists
+   that keep the raw spectrum as input, still exploit.
 
-The overlap between the top three method HDIs is significant — at
-the labelled-scene scale, scene-level differences dominate
-method-level differences, and a multi-scene Bayesian comparison
-cannot cleanly separate the top three. This is itself an
-informative result: on labelled HSI scenes, the choice between raw,
-PCA, and topic-routed matters less than the choice of scene.
+The scene offsets span −0.131 (Indian Pines) to +0.108 (Salinas-A),
+more than twenty times the spread of the top three method means: on
+labelled HSI scenes the choice of scene moves macro-F1 far more than
+the choice among raw, soft and hard routing.
 
 ## 2.5 The Deep-Gate Posterior — Does Any Encoder Replace θ?
 
@@ -290,35 +301,37 @@ a companion hierarchical posterior on the deep-gate observations
 
 ### 2.5.1 Model Specification
 
-Identical hierarchical normal as §2.1, but with the five deep-gate
-methods as columns:
+The same identified hierarchical normal model as §2.1, with the five
+deep-gate methods as columns:
 
 ```
 score_i = μ_method[m_i] + α_scene[s_i] + γ_fold[f_i] + N(0, σ)
 
-μ_method ~ N(0, 1)            [m ∈ {raw_logistic, theta_routed,
-                                pca_8_routed, cae_1d_8_routed,
-                                beta_vae_8_routed}]
-α_scene  ~ N(0, 0.5)           (matches build_bayesian_classification_labelled.py:116)
-γ_fold   ~ N(0, 0.2)
+μ_method ~ N(0, 1)             [m ∈ {raw_logistic, theta_routed,
+                                 pca_8_routed, cae_1d_8_routed,
+                                 beta_vae_8_routed}]
+α_scene  ~ ZeroSumNormal(0.5)   (Σ_s α_scene[s] = 0)
+γ_fold   ~ ZeroSumNormal(0.2)   (Σ_f γ_fold[f] = 0)
 σ        ~ HalfNormal(0.5)
 ```
 
-Sample budget: 2 chains × 1000 tune + 1000 draws = 2000 effective
-draws across 150 observations (5 methods × 6 scenes × 5 folds). The
-builder defaults to 2 chains (`CAOS_NUTS_CHAINS=2` in
-`build_bayesian_classification_labelled.py:61`); the "4 chains" framing
-in earlier wiki drafts was aspirational and is corrected here.
+Sample budget: 4 chains × (1000 tune + 1000 draws) = 4000 retained
+draws over 150 observations (5 methods × 6 scenes × 5 folds);
+`CAOS_NUTS_CHAINS` defaults to 4 and the builder refuses fewer.
+0 divergences, largest R̂ 1.004, smallest bulk / tail ESS 3757 / 2663.
 
 ### 2.5.2 Posterior Means And HDI94
 
-| Method | μ posterior | HDI94 |
-|---|---|---|
-| `raw_logistic` | **+0.680** | [+0.320, +1.082] |
-| `theta_routed` | +0.638 | [+0.281, +1.039] |
-| `cae_1d_8_routed` | +0.615 | [+0.251, +1.007] |
-| `pca_8_routed` | +0.610 | [+0.242, +1.000] |
-| `beta_vae_8_routed` | +0.600 | [+0.243, +1.004] |
+| Method | μ posterior | HDI94 | R̂ | ESS bulk / tail |
+|---|---|---|---|---|
+| `raw_logistic` | **0.816** | [0.807, 0.825] | 1.001 | 5893 / 3006 |
+| `theta_routed` | 0.774 | [0.765, 0.783] | 1.002 | 6804 / 2861 |
+| `cae_1d_8_routed` | 0.750 | [0.741, 0.760] | 1.001 | 5872 / 2822 |
+| `pca_8_routed` | 0.745 | [0.737, 0.755] | 1.001 | 6976 / 2922 |
+| `beta_vae_8_routed` | 0.736 | [0.727, 0.746] | 1.002 | 6722 / 3019 |
+
+Each μ is the method's mean macro-F1 over the 30 (scene, fold) cells
+of the deep-gate run (K = 8).
 
 ### 2.5.3 Pairwise Dominance — Bayesian-Decisive Result
 
@@ -334,10 +347,14 @@ conventional decisive threshold):
 | `theta_routed` > `cae_1d_8_routed` | **0.999** |
 | `theta_routed` > `pca_8_routed` | **1.000** |
 | `theta_routed` > `beta_vae_8_routed` | **1.000** |
-| `cae_1d_8_routed` > `beta_vae_8_routed` | 0.974 |
+| `cae_1d_8_routed` > `beta_vae_8_routed` | **0.981** |
 
-The other 12 comparisons all return P < 0.95 — the deep gates are
-statistically indistinguishable from each other.
+Differences behind them: raw − theta_routed +0.042 [+0.028, +0.055];
+theta_routed − cae_1d_8 +0.024 [+0.011, +0.038]; theta_routed − pca_8
++0.028 [+0.015, +0.041]; theta_routed − beta_vae_8 +0.038
+[+0.025, +0.051]; cae_1d_8 − beta_vae_8 +0.014 [+0.001, +0.027]. The
+other comparisons (cae_1d_8 against pca_8, pca_8 against beta_vae_8)
+return P between 0.08 and 0.92.
 
 ### 2.5.4 Reading The Result
 
@@ -352,9 +369,8 @@ Three Bayesian-decisive findings:
    (P ≥ 0.999 against PCA-8, CAE-1D-8, β-VAE-8). The advantage of
    θ-routing **is not reproducible by softmaxing arbitrary K-dim
    deep latents onto a simplex**.
-3. **The deep gates are statistically tied with each other** at the
-   posterior level. CAE-1D-8 narrowly beats β-VAE-8 (P = 0.974,
-   right at the threshold), reflecting β-VAE's known posterior
+3. **The deep gates are close to each other** at the
+   posterior level. CAE-1D-8 beats β-VAE-8 by 0.014 (P = 0.981), reflecting β-VAE's known posterior
    collapse on labelled scenes (see Deep-Representations.md).
    Otherwise the encoder family doesn't matter — softmaxed
    latents look the same.
@@ -406,171 +422,152 @@ fractions) and the methods are:
 - `topic_routed_hard_linear_regression` — **ablation**: the older hard route
   (argmax-topic local model), retained only to isolate the value of soft gating
 
-**Degenerate-subset exclusion (v0.2).** The pool is restricted to subsets with
-`n ≥ 50` — **GEOMET (n=146)** and **MINERAL1 (n=99)** — for the same reason the
+**Degenerate-subset exclusion.** The pool is restricted to subsets with
+`n ≥ 50`, **GEOMET (n=146)** and **MINERAL1 (n=99)**, for the same reason the
 benchmark display applies the cut: on the three small-n subsets the per-target
 R² explodes (PORPHYRY reaches R² ≈ −12 500, MINERAL2 ≈ −9.7) and would dominate
-the pooled posterior, which is exactly what produced the earlier
-"no method beats zero, everything is noise" artefact (HDIs of ±1.9). Excluding
-them gives **63 observations** over 9 (target × subset) combinations and HDIs
-of ≈ ±0.5.
+the pooled posterior. Excluding them gives **63 observations** over 9
+(target × subset) combinations; with the identified model of §3.2 the HDI94 of
+each method location spans about ±0.25 R².
 
 ### 3.2 Posterior Means And HDI
 
-| Method | μ posterior | HDI94 |
-|---|---|---|
-| `raw_ridge_regression` | **+0.066** | [-0.51, +0.66] |
-| `topic_routed_linear_regression` *(soft, proposed)* | +0.017 | [-0.55, +0.56] |
-| `pls_regression` | -0.096 | [-0.67, +0.49] |
-| `region_topic_mixture_linear_regression` | -0.195 | [-0.78, +0.38] |
-| `cube_topic_mixture_linear_regression` | -0.304 | [-0.86, +0.27] |
-| `topic_mixture_linear_regression` | -0.405 | [-0.96, +0.18] |
-| `topic_routed_hard_linear_regression` *(hard ablation)* | -0.425 | [-1.00, +0.14] |
+Model: `score = μ_method[m] + α_subset[s] + τ_target[t] + N(0, σ)` with
+μ ~ N(0, 1), σ ~ HalfNormal(1), the subset offsets on the plane
+Σ_s n_s α_subset[s] = 0 (n_s = targets in subset s) and the target
+effects zero-sum within each subset, so the cell effects α + τ sum to
+zero over the targets and μ_method is the method's mean R² over the 9
+targets. 4 chains × 1000 draws; 0 divergences, largest R̂ 1.003,
+smallest bulk / tail ESS 3651 / 2377.
 
-Two honest reads of this table:
+| Method | μ posterior | HDI94 | observed mean | R̂ | ESS bulk / tail |
+|---|---|---|---|---|---|
+| `raw_ridge_regression` | **−0.049** | [−0.288, +0.197] | −0.052 | 1.000 | 5919 / 3140 |
+| `topic_routed_linear_regression` *(soft, proposed)* | −0.106 | [−0.345, +0.159] | −0.107 | 1.003 | 6432 / 3063 |
+| `pls_regression` | −0.215 | [−0.458, +0.042] | −0.217 | 1.001 | 5056 / 2377 |
+| `region_topic_mixture_linear_regression` | −0.312 | [−0.554, −0.047] | −0.319 | 1.002 | 5510 / 2854 |
+| `cube_topic_mixture_linear_regression` | −0.424 | [−0.686, −0.181] | −0.432 | 1.002 | 5432 / 2949 |
+| `topic_mixture_linear_regression` | −0.526 | [−0.770, −0.272] | −0.536 | 1.000 | 6309 / 3272 |
+| `topic_routed_hard_linear_regression` *(hard ablation)* | −0.543 | [−0.787, −0.286] | −0.554 | 1.000 | 5865 / 3086 |
 
-- **Pooled across the two valid subsets, no method dominates** — every HDI94
-  straddles zero. `raw_ridge` has the highest point estimate (+0.066) and the
-  soft θ-gated ensemble is second (+0.017); they are statistically
-  indistinguishable. The cross-subset signal is weak because GEOMET
-  (geochemistry, 5 targets) and MINERAL1 (mineralogy, 4 regressable
-  fractions of 33 raw) are
-  genuinely heterogeneous regression problems.
-- **The soft gate beats its own hard ablation decisively** (+0.017 vs −0.425):
-  soft `sample_weight = θ_k` weighting is worth ~0.44 R² units over hard
-  argmax-routing, and beats every other topic-mixture variant. This is the
-  design point the ablation was added to test.
+The locations sit within 0.011 of the observed means (the N(0, 1)
+prior pulls them slightly toward zero; their posterior sd is about
+0.13). σ = 0.405 [0.334, 0.486]; subset offsets GEOMET +0.401,
+MINERAL1 −0.501.
+
+Two reads of this table:
+
+- **The soft θ-gated ensemble and raw ridge are not separated**: raw
+  − soft = +0.057 [−0.274, +0.410], P[raw > soft] = 0.616. Both HDIs
+  straddle zero, as does PLS's.
+- **The soft gate beats its own hard ablation**: soft − hard = +0.437
+  [+0.065, +0.772], P = 0.988, and it beats the plain topic-mixture
+  regression by +0.419 [+0.068, +0.761]. Raw ridge beats the hard
+  ablation by +0.494 [+0.154, +0.858].
 
 ### 3.3 Reading The Result
 
 In the master-plan terms, the regression posterior says:
 
-- **Pooled across GEOMET + MINERAL1, the methods are statistically
-  indistinguishable** — no HDI94 clears zero. The cross-subset claim is
-  deliberately conservative.
+- **Pooled across GEOMET + MINERAL1, raw ridge, the soft θ-gated
+  ensemble and PLS are not separated**; the three topic-mixture
+  readouts and the hard ablation sit lower (their HDI94s lie below
+  zero).
 - **The win is subset-specific, not universal.** On the largest valid subset,
   GEOMET (n=146), the soft θ-gated ensemble is the *best* method per-subset
-  (R² = 0.307 > raw_ridge 0.258 > PLS 0.227 — see
+  (R² = 0.307 > raw_ridge 0.258 > PLS 0.227; see
   [Offline-Validation-and-Benchmarks](Offline-Validation-and-Benchmarks#82-regression-hidsag-mineral-assays)).
-  Pooling with MINERAL1 (4 regressable mineralogy fractions, where raw_ridge is stronger)
-  dilutes that win, which is the honest cross-subset picture.
-- **Soft gating ≫ hard routing.** The proposed soft ensemble outranks its hard
-  ablation by ~0.44 R² units and every other topic-mixture variant — the
-  representation-aware design earns its place even where it does not beat the
-  raw baseline overall.
+  Pooling with MINERAL1 (4 regressable mineralogy fractions, where
+  raw_ridge is stronger) dilutes that win.
+- **Soft gating over hard routing.** The proposed soft ensemble
+  outranks its hard ablation by 0.44 R² units and every other
+  topic-mixture variant.
 
 The Bayesian view and the per-target frequentist view are
 complementary: the per-target view sees stronger effects because it
 can pick out the targets where one method clearly wins, while the
-Bayesian pooled view dilutes those wins with the averaged-over
-weakness on other targets.
+Bayesian pooled view averages them with the weaker targets.
+
+### 3.4 Classification Posterior On HIDSAG
+
+Same nested model on macro-F1 (19 targets over GEOCHEM, GEOMET,
+MINERAL1, MINERAL2, PORPHYRY; σ ~ HalfNormal(1)); μ_method is the
+method's mean macro-F1 over the 19 targets. 0 divergences, largest R̂
+1.005, smallest bulk / tail ESS 2946 / 2493.
+
+| Method | μ posterior | HDI94 | observed mean | P[μ > μ_raw] | R̂ | ESS bulk / tail |
+|---|---|---|---|---|---|---|
+| `raw_logistic_regression` | **0.699** | [0.637, 0.755] | 0.699 | ref. | 1.000 | 5099 / 3081 |
+| `pca_logistic_regression` | 0.673 | [0.615, 0.731] | 0.674 | 0.280 | 1.001 | 4173 / 3037 |
+| `topic_logistic_regression` | 0.430 | [0.374, 0.489] | 0.430 | 0.000 | 1.001 | 5186 / 2965 |
+| `region_topic_logistic_regression` | 0.392 | [0.332, 0.448] | 0.392 | 0.000 | 1.003 | 4982 / 2830 |
+| `cube_topic_logistic_regression` | 0.360 | [0.302, 0.414] | 0.360 | 0.000 | 1.002 | 4657 / 2710 |
+
+The θ-only logistic regression trails raw by 0.268 [0.186, 0.350],
+the same kind of deficit as on the labelled scenes (0.325).
 
 ## 4. Convergence Diagnostics
 
 Each posterior is sampled with:
 
 ```
-chains = 2
-tune   = 1000        (warm-up iterations, discarded)
-draws  = 1000        (post-warm-up retained samples)
+chains        = 4        (CAOS_NUTS_CHAINS; the builders refuse fewer)
+tune          = 1000     (warm-up iterations, discarded)
+draws         = 1000     (post-warm-up retained samples per chain)
+target_accept = 0.9
+sampler       = numpyro NUTS on JAX (CPU), chain_method "sequential", x64
 ```
 
-The diagnostics tracked at each run are:
+Every artefact stores, for each method location, each pairwise
+difference, each scene / subset / fold / target effect and σ: the
+posterior mean, sd, HDI94, the rank-normalised split R̂ and the bulk
+and tail effective sample sizes of Vehtari et al. (2021)
+(`arviz.rhat`, `arviz.ess`), the Monte Carlo standard error, and per
+run the number of divergent transitions and of draws that hit the
+maximum tree depth (`diagnostics`).
 
-- **r-hat (R̂)** — ratio of inter-chain to intra-chain variance.
-  R̂ ≤ 1.01 indicates convergence.
-- **Effective sample size (ESS)** — number of effectively
-  independent draws. Should be ≥ 400 for reliable HDI estimation.
+| Posterior | divergences | largest R̂ | smallest ESS bulk / tail |
+|---|---|---|---|
+| Labelled classification (§2) | 0 | 1.0024 | 5043 / 2486 |
+| Labelled deep gates (§2.5) | 0 | 1.0036 | 3757 / 2663 |
+| HIDSAG regression (§3) | 0 | 1.0033 | 3651 / 2377 |
+| HIDSAG classification (§3.4) | 0 | 1.0046 | 2946 / 2493 |
 
-The 2-chain run originally hit R̂ ≈ 1.05 on `μ_method[topic_logistic]`
-(a borderline-convergence warning). The 4-chain run resolves it:
-all R̂ values are now ≤ 1.01 and the smallest ESS is ≥ 1200.
+R̂ ≤ 1.01 and ESS ≥ 400 are the conventional acceptance thresholds;
+`tests/test_bayes_identification.py` checks them on the committed
+artefacts.
 
-```svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" role="img" aria-label="convergence diagnostics">
-  <style>
-    .ttl { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
-    .lbl { font: 500 11px ui-sans-serif, system-ui, sans-serif; fill: currentColor; }
-    .sub { font: 400 10px ui-sans-serif, system-ui, sans-serif; fill: currentColor; opacity: 0.7; }
-    .ax  { fill: none; stroke: currentColor; stroke-width: 1; }
-    .ok  { fill: rgba(40,160,80,0.6); stroke: rgba(40,160,80,1); }
-    .warn { fill: rgba(240,180,40,0.6); stroke: rgba(200,140,30,1); }
-  </style>
-  <text class="ttl" x="380" y="22" text-anchor="middle">NUTS convergence — r-hat at 2 chains vs 4 chains</text>
+## 5. On Chain Count And Sampler
 
-  <g transform="translate(80,50)">
-    <line class="ax" x1="0" y1="120" x2="540" y2="120"/>
-    <line class="ax" x1="0" y1="0"   x2="0"   y2="120"/>
-    <line class="sub" stroke="currentColor" stroke-dasharray="3 2" x1="0" y1="36" x2="540" y2="36"/>
-    <text class="sub" x="-5" y="40" text-anchor="end">1.01</text>
-    <text class="sub" x="-5" y="124" text-anchor="end">1.00</text>
-    <text class="sub" x="-5" y="4" text-anchor="end">1.05</text>
-
-    <!-- 2-chain bars (warn for some) -->
-    <rect class="ok" x="20"  y="60"  width="40" height="60"/>
-    <text class="sub" x="40"  y="135" text-anchor="middle">2c raw</text>
-    <rect class="ok" x="80"  y="55"  width="40" height="65"/>
-    <text class="sub" x="100" y="135" text-anchor="middle">2c pca</text>
-    <rect class="warn" x="140" y="0"   width="40" height="120"/>
-    <text class="sub" x="160" y="135" text-anchor="middle">2c topic</text>
-    <rect class="ok" x="200" y="48"  width="40" height="72"/>
-    <text class="sub" x="220" y="135" text-anchor="middle">2c routed_h</text>
-    <rect class="ok" x="260" y="50"  width="40" height="70"/>
-    <text class="sub" x="280" y="135" text-anchor="middle">2c routed_s</text>
-
-    <!-- 4-chain bars (all OK) -->
-    <rect class="ok" x="340" y="80"  width="40" height="40"/>
-    <text class="sub" x="360" y="135" text-anchor="middle">4c raw</text>
-    <rect class="ok" x="400" y="78"  width="40" height="42"/>
-    <text class="sub" x="420" y="135" text-anchor="middle">4c pca</text>
-    <rect class="ok" x="460" y="65"  width="40" height="55"/>
-    <text class="sub" x="480" y="135" text-anchor="middle">4c topic</text>
-    <rect class="ok" x="520" y="75"  width="40" height="45"/>
-    <text class="sub" x="540" y="135" text-anchor="middle">4c routed_h</text>
-    <rect class="ok" x="580" y="78"  width="40" height="42"/>
-    <text class="sub" x="600" y="135" text-anchor="middle">4c routed_s</text>
-  </g>
-  <text class="sub" x="380" y="200" text-anchor="middle">Bars below 1.01 dashed line = converged. The 2-chain `topic` bar (warn) breached the threshold; 4-chain run resolves.</text>
-</svg>
-```
-
-## 5. On Chain Count — 2 Shipped, 4 for a Convergence Check
-
-The shipped posteriors use **2 chains**; 4 chains is the conventional count for a convergence robustness check. The
-[Vehtari et al. 2021](References#6b-bayesian-inference--convergence-diagnostics)
-recommendation is that 4 chains is the minimum number of chains that
-gives a reliable rank-normalised R̂ estimate (the improved diagnostic
-defined in *Bayesian Analysis* 16(2), 667–718). More chains improve
-the variance of R̂ but typically do not change the verdict. On this
-problem the 4-chain R̂ estimate is stable enough that 8-chain or
-16-chain runs would not shift any HDI by more than the second
-decimal.
-
-The per-posterior compute on the reference workstation is **302 s
-for regression** and **757 s for classification** with 4 chains in
-parallel via the PyMC `cores=4` argument. A single re-run of both
-posteriors completes in under 20 minutes.
+Four chains is the minimum Vehtari et al. (2021) recommend for a
+reliable rank-normalised R̂ (*Bayesian Analysis* 16(2), 667–718), and
+the builders enforce it. The NUTS runs use numpyro because PyTensor
+on the reference Windows workstation has no C++ compiler, so PyMC's
+default sampler would run in pure Python; `CAOS_NUTS_BACKEND=pymc`
+selects PyMC's own sampler where a compiler is available. On the
+reference workstation (loaded by other jobs) each posterior takes 56 to
+100 s, including JAX compilation. Reruns with the same seed are
+bit-identical.
 
 ## 6. Reproducing The Posteriors
 
 ```bash
-# Regression Bayesian (HIDSAG, 63 obs over n>=50 subsets)
-CAOS_NUTS_CHAINS=4 \
-    .venv-pipeline/Scripts/python.exe data-pipeline/build_bayesian_method_comparison.py
+# HIDSAG regression (63 obs over n>=50 subsets) and classification (95 obs)
+.venv-pipeline/Scripts/python.exe data-pipeline/build_bayesian_method_comparison.py
 
-# Classification Bayesian (labelled scenes, 150 obs)
-CAOS_NUTS_CHAINS=4 \
-    .venv-pipeline/Scripts/python.exe data-pipeline/build_bayesian_classification_labelled.py
+# Labelled-scene classification (150 obs) and deep gates (150 obs)
+.venv-pipeline/Scripts/python.exe data-pipeline/build_bayesian_classification_labelled.py
+.venv-pipeline/Scripts/python.exe data-pipeline/build_bayesian_classification_deep.py
 
-# Override draws / tune via env vars (default 1000 / 1000):
-CAOS_NUTS_CHAINS=4 CAOS_NUTS_DRAWS=2000 CAOS_NUTS_TUNE=2000 \
+# Override draws / tune / chains via env vars (defaults 1000 / 1000 / 4; at least 4 chains):
+CAOS_NUTS_CHAINS=8 CAOS_NUTS_DRAWS=2000 CAOS_NUTS_TUNE=2000 \
     .venv-pipeline/Scripts/python.exe data-pipeline/build_bayesian_classification_labelled.py
 ```
 
-Both builders write idata payloads to
+The HIDSAG builder writes
 `data/derived/method_statistics_hidsag/cross_{regression,classification}_bayesian.json`
-and the labelled-scene posterior to
-`data/derived/method_statistics_labelled/cross_classification_bayesian.json`.
+and the labelled-scene builders write
+`data/derived/method_statistics_labelled/cross_classification_bayesian{,_deep}.json`.
 
 ## 7. Public Endpoints
 
@@ -578,36 +575,29 @@ and the labelled-scene posterior to
 |---|---|
 | `/api/bayesian-comparison/regression` | HIDSAG regression posterior (model spec, μ + HDI94 per method, pairwise `P(μ_a > μ_b)`) |
 | `/api/bayesian-comparison/classification` | HIDSAG classification posterior |
-| `/api/bayesian-comparison/classification-labelled` | Labelled-scene classification posterior at 2 chains |
+| `/api/bayesian-comparison/classification-labelled` | Labelled-scene classification posterior (4 chains, with R̂ / ESS) |
+| `/api/bayesian-comparison/classification-labelled-deep` | Labelled-scene deep-gate posterior |
 
 ## 8. Tools And Libraries
 
 | Concern | Tool |
 |---|---|
-| Hierarchical model + NUTS sampler | `pymc 5.x` with `arviz` for diagnostics |
-| Posterior summaries | `arviz.summary` (R̂, ESS, HDI) |
-| Pairwise probability `P(μ_a > μ_b)` | `numpy` on the trace samples |
-| Underlying numeric backend | `pytensor` (PyMC's symbolic engine) |
+| Hierarchical model | `pymc 5.x` (`ZeroSumNormal` for the zero-sum effects), `research_core/bayes_compare.py` |
+| NUTS sampler | `numpyro` on `jax` (CPU), through `pm.sample(nuts_sampler="numpyro")` |
+| Posterior summaries | `arviz.hdi`, `arviz.rhat`, `arviz.ess`, `arviz.mcse` |
+| Pairwise probability `P(μ_a > μ_b)` | `numpy` on the joint draws |
 | Visualisation | inline SVG (project convention), Observable Plot in the web app |
 
 ## 9. Notes On Priors And Robustness
 
-The priors `Normal(0, 1)` on `μ_method` are intentionally
-diffuse. On a 5-method × 6-scene problem the prior contributes
-~negligible information to the posterior; the 150 observations
-dominate. The prior choice is documented for reproducibility, not
-because it influences the result.
-
-Sensitivity to alternative prior choices (e.g. `Normal(0, 0.5)`,
-`StudentT(3, 0, 1)`) shifts the per-method posterior mean by less
-than 0.02. The HDI widths are similarly stable.
-
-The choice of `HalfNormal(0.5)` for the observation scale `σ` is
-the only prior with a perceptible effect — wider priors on `σ`
-produce slightly wider HDIs because they let more variance live in
-the residual rather than in the method effect. The `0.5` value was
-chosen to roughly match the empirical residual standard deviation
-of macro-F1 within scene × method.
+The `Normal(0, 1)` prior on `μ_method` is diffuse relative to a
+macro-F1 whose posterior sd is about 0.01 on the labelled block: the
+posterior means equal the observed means to three decimals there.
+On the HIDSAG regression block, where R² spreads more (posterior sd
+about 0.13), the prior pulls each location toward zero by at most
+0.011. `HalfNormal(0.5)` (labelled) and `HalfNormal(1)` (HIDSAG) on σ
+sit well above the fitted residual scales (0.055, 0.027, 0.136,
+0.405). No alternative prior was run for this page.
 
 ## 10. Robustness Under Band-Restriction (cycle 127)
 
