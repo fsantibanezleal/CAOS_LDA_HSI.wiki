@@ -14,7 +14,7 @@ formulation does the job.
 ## 1. The Dirichlet Distribution
 
 The Dirichlet distribution is the conjugate prior of the categorical
-distribution. It is the natural prior for **probability vectors** —
+distribution. It is the natural prior for **probability vectors**, 
 vectors whose entries sum to 1 and are non-negative. LDA uses it
 twice: once over topic mixtures and once over topic-word distributions.
 
@@ -161,7 +161,7 @@ q(z, θ, φ) = ∏_d q(θ_d | γ_d) · ∏_n q(z_{d,n} | ϕ_{d,n}) · ∏_k q(φ
 with variational parameters `γ_d`, `ϕ_{d,n}`, `λ_k`. Coordinate ascent
 on ELBO yields update rules in closed form. The benchmark scripts in
 this repo prefer scikit-learn's VB because it is faster and gives
-reproducible posterior point estimates — at the price of slightly less
+reproducible posterior point estimates, at the price of slightly less
 fidelity than long Gibbs runs.
 
 The validation block **"topic stability across seeds and engines"**
@@ -176,13 +176,13 @@ is **non-Euclidean**: a Euclidean distance between two mixtures
 underweights movements between the simplex's vertices. Three distance
 options are used in this project:
 
-- **Cosine distance** — orientation-only similarity, robust under
+- **Cosine distance**: orientation-only similarity, robust under
   scaling but ignores `Σ_k θ_k = 1`.
 - **Symmetric Kullback–Leibler divergence**
-  `D_KL(p || q) + D_KL(q || p)` — natural for probability vectors but
+  `D_KL(p || q) + D_KL(q || p)`, natural for probability vectors but
   unbounded.
 - **Hellinger distance**
-  `H(p, q) = (1/√2) · ‖√p − √q‖_2` — bounded in `[0, 1]` and well-suited
+  `H(p, q) = (1/√2) · ‖√p − √q‖_2`, bounded in `[0, 1]` and well-suited
   to comparing simplex points.
 
 The `local_core_benchmarks` payload reports topic-mixture similarity
@@ -267,10 +267,10 @@ similarity `sim` either as cosine or Hellinger.
 
 After matching, three stability scores are reported:
 
-- **mean matched similarity** — average similarity across matched pairs
-- **dominant-topic consistency** — fraction of documents whose dominant
+- **mean matched similarity**: average similarity across matched pairs
+- **dominant-topic consistency**: fraction of documents whose dominant
   topic in run 1 matches the matched dominant topic in run 2
-- **topic-mixture variance** — average per-document variance of `θ_d`
+- **topic-mixture variance**: average per-document variance of `θ_d`
   across seeds
 
 Topic stability is **block 2** of the validation framework.
@@ -364,7 +364,7 @@ unmixing. The key differences from vanilla LDA are:
 
 PM-LDA is a strong candidate for Family C unmixing benchmarks. It is
 listed as a **research baseline** in the validation framework but is
-not yet exposed in the public app — first because the project insists
+not yet exposed in the public app, first because the project insists
 on a clean baseline (vanilla LDA) before claiming gains from richer
 models, and second because PM-LDA needs careful validation against
 NMF / VCA on the same datasets.
@@ -402,8 +402,8 @@ match(a, b) = argmax_{π ∈ S_K} (1/K) Σ_k cos(φ_k^a, φ_{π(k)}^b)
 ```
 
 where `S_K` is the symmetric group of permutations of `K` items.
-The Hungarian algorithm — introduced by Kuhn (1955) and refined to
-**O(K³)** complexity by Munkres (1957) — solves this in cubic time;
+The Hungarian algorithm, introduced by Kuhn (1955) and refined to
+**O(K³)** complexity by Munkres (1957), solves this in cubic time;
 both are listed under [References §6 (Topic-model evaluation)](References#6b-bayesian-inference--convergence-diagnostics).
 The project uses the SciPy implementation:
 
@@ -486,7 +486,7 @@ bounded above by 1.
 
 Implementation: `sklearn.metrics.adjusted_rand_score`.
 
-## 16. Spearman Rank Correlation — Anomaly Indicators
+## 16. Spearman Rank Correlation: Anomaly Indicators
 
 For B-9 (anomaly detection) the question is: *does per-document
 reconstruction error correlate with classifier misclassification?*
@@ -502,7 +502,7 @@ rho = cov(R_x, R_y) / (σ_{R_x} · σ_{R_y})
 ```
 
 where `R_x = rank(recon_error)` and `R_y = mid-rank(is_misclassified)`,
-using mid-ranks for tied values — exactly what `scipy.stats.spearmanr`
+using mid-ranks for tied values, exactly what `scipy.stats.spearmanr`
 computes.
 
 > **Note.** The familiar closed form `rho = 1 - 6 Σ d_i² / (n(n² - 1))` is
@@ -560,7 +560,7 @@ transitions. The posterior summary reports per-method `μ` and the
 uncertainty interval. See
 [Bayesian Method Comparison](Bayesian-Method-Comparison).
 
-## 18. Hierarchical Inference Scheme — Topic-Routed Regression
+## 18. Hierarchical Inference Scheme: Topic-Routed Regression
 
 The Egaña et al. 2020 / Santibáñez-Leal et al. 2022 contribution is
 a **two-level inference scheme**: fit one **per-topic** local model
@@ -577,7 +577,7 @@ sample weights `θ_k(d)`. At test time:
 
 The same scheme adapts to classification by replacing each `f_k`
 with a logistic regression and using a soft mixture of class
-probabilities — this is the **B-3 topic_routed_soft** classifier,
+probabilities, this is the **B-3 topic_routed_soft** classifier,
 which on the labelled scenes matches or beats `raw_logistic` while
 `theta_logistic` (flat features) loses by 30-50 points.
 
@@ -585,7 +585,7 @@ The mathematical content is that the scheme uses the topic mixture
 as a **gate**, not as a feature. Gate-features carry discriminative
 signal that flat-features cannot.
 
-## 19. ProdLDA — Neural Variational Topic Model
+## 19. ProdLDA: Neural Variational Topic Model
 
 ProdLDA (Srivastava & Sutton 2017) replaces LDA's collapsed-Gibbs
 posterior over `(\theta, z, \phi)` with **amortised variational
@@ -603,7 +603,7 @@ w_{d,n} \;&\sim\; \mathrm{Multinomial}\!\left(\sum_{k} \theta_{d,k} \beta_k\righ
 Canonical ProdLDA uses a **logistic-normal prior** whose parameters are the
 Laplace approximation to a symmetric `Dirichlet(α)`:
 `μ_{0,k} = log α_k − (1/K)∑_j log α_j` (`= 0` for symmetric α) and diagonal
-`Σ_{0,kk} = (1/α_k)(1 − 2/K) + (1/K²)∑_j 1/α_j` — chosen so `softmax(z)`
+`Σ_{0,kk} = (1/α_k)(1 − 2/K) + (1/K²)∑_j 1/α_j`, chosen so `softmax(z)`
 approximates `Dirichlet(α)` on θ, which is what transplants LDA's Dirichlet
 sparsity into the latent space. The implementation here uses the common
 simplification `z_d ∼ N(0, I_K)`, which keeps the (symmetric-α) zero mean
@@ -614,7 +614,7 @@ categorical posterior: rather than sampling
 `z_n \sim \mathrm{Cat}(\theta)` and `w_n \sim \mathrm{Cat}(\phi_z)`,
 the model writes the document likelihood as
 `w_d \sim \mathrm{Mult}(\theta_d^\top \beta)`. This is a **product
-of experts** parameterisation (hence "Prod-LDA") — each topic is a
+of experts** parameterisation (hence "Prod-LDA"), each topic is a
 multiplicative factor over the vocabulary rather than a mixture
 component.
 
@@ -628,7 +628,7 @@ Training maximises the standard ELBO
 
 with the reparameterisation trick `z = \mu + \sigma \odot \epsilon`,
 `\epsilon \sim \mathcal{N}(0, I)`. The KL term against the (logistic-normal)
-prior — `\mathcal{N}(0, I)` in the simplified implementation used here —
+prior, `\mathcal{N}(0, I)` in the simplified implementation used here, 
 keeps the latent close to a Gaussian, and the softmax composition
 produces a θ on the simplex without an explicit Dirichlet prior.
 
@@ -639,10 +639,10 @@ the symmetric Dirichlet prior on `\theta` is replaced by a Gaussian
 prior on `z`; the resulting `\theta` distributions are typically
 **less sparse** than canonical LDA's. Operationally this means
 ProdLDA topics tend to be more coherent (high c_v) but **less
-class-discriminative** when used as features — a tradeoff cycles 61–63
+class-discriminative** when used as features, a tradeoff cycles 61–63
 exposed empirically (see [Deep Representations §9.3](Deep-Representations#93-coherence-vs-discriminability-tradeoff-cycle-62)).
 
-## 20. ETM — Embedded Topic Model
+## 20. ETM: Embedded Topic Model
 
 ETM (Dieng, Ruiz & Blei 2020) keeps ProdLDA's encoder + amortised VI
 machinery but **factorises the topic-word matrix** through learned
@@ -697,15 +697,15 @@ elbo       = -(loss_recon + loss_kl)
 mode that ProdLDA can fall into. Cycles 61 + 63 measured ETM > ProdLDA
 on KMeans-vs-label ARI on **6/6 labelled scenes** with N=5 seed
 averaging. The cost is a slight regression on c_v topic coherence
-(ProdLDA wins c_v 6/6) — the embedding constraint smooths topics
+(ProdLDA wins c_v 6/6), the embedding constraint smooths topics
 **spatially** (in `\rho`-space) at the price of slightly less
 peaked top-N word lists.
 
-## 21. Topic Coherence (c_v) — Formal Definition
+## 21. Topic Coherence (c_v): Formal Definition
 
 The c_v metric (Röder, Both & Hinneburg 2015) used throughout the
-project — exposed at `/api/topic-variants/<variant>/<scene>.json`
-and in cycle 62's `/api/neural-topic-comparison/<scene>` — is a
+project, exposed at `/api/topic-variants/<variant>/<scene>.json`
+and in cycle 62's `/api/neural-topic-comparison/<scene>`, is a
 sliding-window NPMI-based measure. Given topic `k` with top-`N`
 words `T_k = (w_{k,1}, \ldots, w_{k,N})`:
 
@@ -809,7 +809,7 @@ for the cycle-54 worked example).
 
 Cycle 104 added the inverse heatmap on the Workspace `topiclabel`
 tab. It is computed **client-side** from the existing
-`topic_to_data` payload — no new builder, no new API — using a
+`topic_to_data` payload, no new builder, no new API, using a
 single application of Bayes' rule:
 
 ```
@@ -824,7 +824,7 @@ where:
 - `P(L = l | k)` is `p_label_given_topic_dominant[k][l].p`,
   already in the JSON (the forward direction)
 - `N_k = docs_per_topic_dominant[k]` is the canonical count
-  estimate of `P(k)` up to a constant — also already in the JSON
+  estimate of `P(k)` up to a constant, also already in the JSON
 
 The denominator `P(L = l)` is `Σ_{k'} N_{k'} · P(L = l | k')` and
 cancels the unknown constants so the result is a proper
@@ -871,7 +871,7 @@ the **explicit edge overlay and threshold control**, which lets
 the reader ask "which pairs are similar enough to confuse?"
 without having to read off precise positions in the cloud. The
 co-installed top-6-pairs side panel lists the highest-similarity
-pairs numerically — a tabular companion to the visual graph.
+pairs numerically, a tabular companion to the visual graph.
 
 **Empirical typical regime** on Indian Pines and Salinas at
 K = 12: max pairwise similarity is in the 0.85–0.92 range
@@ -879,7 +879,7 @@ between topics covering closely-related land covers (e.g.
 *Corn-mintill* vs *Corn-notill*); the median is around
 0.45–0.55; the bottom decile sits near 0.20. The default
 threshold of 0.70 draws roughly 5–10 edges out of
-K·(K−1)/2 = 66 possible pairs — the sweet spot for legibility.
+K·(K−1)/2 = 66 possible pairs, the sweet spot for legibility.
 
 The complementary "what distinguishes A from B?" view is
 unlocked by `topic_pair_log_odds` (cycle 116 surface):
@@ -918,8 +918,8 @@ dominant topic's `P(L | t = argmax)` directly.
 
 ### 25.2 Renormalisation
 
-In edge cases — labels for which every topic ships an exactly-zero
-posterior probability in the `topic_to_data` payload — the sum
+In edge cases, labels for which every topic ships an exactly-zero
+posterior probability in the `topic_to_data` payload, the sum
 `Σ_l P(L = l | d)` may fall slightly below 1.0. The implementation
 explicitly renormalises:
 
@@ -931,7 +931,7 @@ so the rendered top-K predictions present clean per-cent values.
 
 ### 25.3 Cost
 
-`O(K · |L|)` per document — well under 1 ms in JavaScript for K = 12
+`O(K · |L|)` per document, well under 1 ms in JavaScript for K = 12
 and |L| ≤ 20. Both the top-docs (c120, K × ≤8 docs per topic) and
 the per-pixel handler (c122, K floats per click) recompute in place
 on each render rather than caching.
@@ -944,7 +944,7 @@ the full `build_topic_routed_classifier` pipeline including the
 per-fold logistic regression on top of θ). The per-doc / per-pixel
 panel exposes the *components* of the soft routed classifier so
 the user can build intuition for what θ-routing predicts at a
-specific location — useful for inspection, not as a replacement for
+specific location, useful for inspection, not as a replacement for
 the cross-validated metric.
 
 ## 26. Band-Mask Refits (cycle 126)
@@ -1000,7 +1000,7 @@ signal that the mask removed.
 
 ### 26.4 Skip rule
 
-Any (scene, mask) with `|m| < 8` is skipped — a K=12 topic model
+Any (scene, mask) with `|m| < 8` is skipped, a K=12 topic model
 needs a vocabulary much larger than K to avoid degeneracy. Pavia U
 (VNIR-only 430–860 nm) skips `swir` entirely and `no_water` is a
 no-op (it's already inside the VNIR water-band-free window).
@@ -1010,7 +1010,7 @@ no-op (it's already inside the VNIR water-band-free window).
 The masks are coarse research-grade selections, not calibrated
 preprocessing. The `top_50_fisher` mask uses Fisher ratios computed
 on the *un*masked spectrum, which means the band ranking is itself
-informed by the full spectrum — this is fine for an exploratory
+informed by the full spectrum, this is fine for an exploratory
 "which 50 bands matter most for labels?" probe but is *not* a clean
 information-theoretic ablation. For a clean ablation one would need
 to compute Fisher ratios per-mask, which we don't ship.
@@ -1080,21 +1080,21 @@ the mask; a high `mean KL_k` flags pervasive drift.
 
 Across the 23 successful (scene, mask) tuples, the most striking
 result is that **KSC + Botswana have paired ARI ≈ 0.01 under every
-mask** — their canonical-fit topic assignments are not robust to
+mask**, their canonical-fit topic assignments are not robust to
 band-restriction. The opposite extreme is **Salinas-A under SWIR-
-only with paired ARI = 0.77** — keeping only SWIR bands recovers
+only with paired ARI = 0.77**, keeping only SWIR bands recovers
 nearly the same topic structure as the full-spectrum canonical fit.
 This kind of robustness diagnostic is what the band-mask sweep was
 designed to surface; cycle 127 reports it numerically.
 
-## 28. Wordification Extension V13..V20 — Formal Definitions
+## 28. Wordification Extension V13..V20: Formal Definitions
 
 The original twelve recipes (V1..V12) are documented in section 6 of
 [Corpus Construction and Spectral Wordification](Corpus-Construction-and-Spectral-Wordification).
 The 2026-05-28 extension adds seven new wordifications. We give the
 formal mathematical construction for each below.
 
-### 28.1 V14 — Continuous-Wavelet (Morlet) Tokens
+### 28.1 V14: Continuous-Wavelet (Morlet) Tokens
 
 The continuous wavelet transform (CWT) of a normalised spectrum
 `x : [1, B] → ℝ` at scale `s` and band-position `τ` is
@@ -1117,7 +1117,7 @@ The 16 cells with the largest magnitude per pixel become tokens
 `(i, j)`. Vocabulary `|V_{V14}| = 16 · 8 = 128`; document length is
 exactly 16.
 
-### 28.2 V17 — Sparse-Coding Dictionary Atoms
+### 28.2 V17: Sparse-Coding Dictionary Atoms
 
 An over-complete dictionary `D ∈ ℝ^{B × K}` with `K = 64` atoms is
 trained on the per-scene labelled-pixel matrix `X ∈ ℝ^{D × B}` via
@@ -1134,7 +1134,7 @@ absolute-valued and per-atom percentile-binned into `Q = 8` cells.
 Each non-zero coefficient emits one token `(atom k, abundance bin)`,
 yielding `|V_{V17}| = K · Q = 512` and document length up to 8.
 
-### 28.3 V18 — Graph-Laplacian Eigenvector Tokens
+### 28.3 V18: Graph-Laplacian Eigenvector Tokens
 
 Given the normalised pixel matrix `X ∈ ℝ^{D × B}`, build the k-NN
 cosine-affinity graph (`K_NN = 10`):
@@ -1170,7 +1170,7 @@ wordify_{V18}(x_d) = { (k, bin_Q(φ_k(d))) : k = 1..K_e }
 
 Vocabulary `|V_{V18}| = K_e · Q = 128`; document length exactly 16.
 
-### 28.4 V19 — UMAP Coordinate Tokens
+### 28.4 V19: UMAP Coordinate Tokens
 
 A 3-D UMAP embedding `U(X) ∈ ℝ^{D × 3}` is computed with
 `n_neighbors = 15`, `min_dist = 0.1`, `random_state = 42`. Each
@@ -1188,7 +1188,7 @@ C(U) = ∑_{ij} [μ_{ij} log(μ_{ij}/ν_{ij}) + (1 − μ_{ij}) log((1 − μ_{i
 with high-dimensional simplicial weights `μ_{ij}` and the embedding
 weights `ν_{ij}(d) = (1 + a · d^{2b})^(-1)` at output distance `d`.
 
-### 28.5 V20 — Mutual-Information-Weighted Bands
+### 28.5 V20: Mutual-Information-Weighted Bands
 
 The only label-aware recipe in the sweep. **Step 1**: per-band mutual
 information with labels via the Kraskov estimator (Kraskov–Stögbauer–
@@ -1206,7 +1206,7 @@ w_b = round((Î(x_b; y) / max_{b'} Î(x_{b'}; y)) · w_max),
 w_max = 8
 ```
 
-**Step 3**: emit MI-weighted **joint (band, bin) tokens** — i.e.
+**Step 3**: emit MI-weighted **joint (band, bin) tokens**, i.e.
 V3-alphabet tokens, with band `b` replicated `w_b` times (the V1
 band-frequency *idea* re-emitted on the V3 alphabet; the MI weight acts on
 band copy-counts, not on the token type)
@@ -1221,7 +1221,7 @@ bare band): `|V_{V20}| = B · Q`. Document length is
 and collapse out of the document, sharpening the LDA likelihood on
 the discriminative subspectrum.
 
-### 28.6 V13 — Vector-Quantised VAE Codebook
+### 28.6 V13: Vector-Quantised VAE Codebook
 
 Briefly (full derivation in van den Oord–Vinyals–Kavukcuoglu 2017):
 the encoder `f_φ : ℝ^B → ℝ^{M · D_z}` produces M sub-vectors per
@@ -1245,7 +1245,7 @@ L = ‖x_d − g_θ(z_q(x_d))‖²
 After training, each pixel emits M = 4 tokens `(m, codeword index)`,
 yielding `|V_{V13}| = M · K_c = 128` and document length 4.
 
-### 28.7 V15 — Spectral Indices
+### 28.7 V15: Spectral Indices
 
 For a set of common remote-sensing indices `{NDVI, MNDWI, NBR, NDSI,
 EVI, SAVI}`, each is computed from approximate VNIR/SWIR band
@@ -1255,7 +1255,7 @@ indices and percentile-binned into `Q = 8` cells. Example: NDVI =
 Vocabulary `|V_{V15}| ≤ N_idx · Q ≤ 48`; document length equals the
 number of indices computable from the scene's wavelength range.
 
-### 28.8 V16 — Foundation-Model Embedding Tokens (Scaffolded)
+### 28.8 V16: Foundation-Model Embedding Tokens (Scaffolded)
 
 V16 is reserved for tokens derived from a frozen pre-trained
 hyperspectral foundation model. The reference implementation targets

@@ -115,7 +115,7 @@ failing block named.
 
 ## 3. Block Definitions
 
-### 3.1 Block 1 — Corpus Integrity
+### 3.1 Block 1: Corpus Integrity
 
 For every corpus build, persist:
 
@@ -138,19 +138,19 @@ For every corpus build, persist:
 **Implementation:** every dataset preview in
 `data/derived/corpus/corpus_previews.json` carries this block.
 
-### 3.2 Block 2 — Topic Stability
+### 3.2 Block 2: Topic Stability
 
 For every selected `(dataset, recipe, K)` triple, fit LDA `S` times
 with different seeds (`S = 5` by default). Report:
 
-- **matched-topic similarity** — Hungarian-matching the topic sets
+- **matched-topic similarity**: Hungarian-matching the topic sets
   pairwise and averaging cosine or Hellinger similarity across matched
   pairs
-- **dominant-topic consistency** — fraction of documents whose dominant
+- **dominant-topic consistency**: fraction of documents whose dominant
   topic in run 1 matches the matched dominant topic in run 2
-- **topic-mixture variance** — average per-document variance of `θ_d`
+- **topic-mixture variance**: average per-document variance of `θ_d`
   across seeds
-- **collapsed / dead-topic counts** — topics with `Σ_w φ_k(w) < ε`
+- **collapsed / dead-topic counts**: topics with `Σ_w φ_k(w) < ε`
 
 **Failure modes detected:**
 
@@ -163,7 +163,7 @@ with different seeds (`S = 5` by default). Report:
 `local_core_benchmarks.json` cover Indian Pines, Salinas, Pavia
 University, and Botswana.
 
-### 3.3 Block 3 — Quantisation Sensitivity
+### 3.3 Block 3: Quantisation Sensitivity
 
 For a given recipe and dataset, sweep `Q ∈ {16, 32, 64, 128, 256}` and
 record:
@@ -181,7 +181,7 @@ record:
 - no rationale for the chosen `Q` tied to the dataset's reflectance
   distribution
 
-### 3.4 Block 4 — Document-Definition Sensitivity
+### 3.4 Block 4: Document-Definition Sensitivity
 
 Fit LDA on the same dataset under multiple document definitions:
 pixel, patch, ROI, SLIC, class region, sample. Record:
@@ -201,7 +201,7 @@ pixel, patch, ROI, SLIC, class region, sample. Record:
 - region results shown without region-generation metadata → blocks
   publication
 
-### 3.5 Block 5 — Spectral-Library Alignment
+### 3.5 Block 5: Spectral-Library Alignment
 
 For Family A and Family C in particular, compute alignment between
 each topic's reconstructed mean spectrum (`Σ_v φ_k(v) · spectrum(v)`)
@@ -218,7 +218,7 @@ and external references (USGS, ECOSTRESS, HIDSAG library spectra):
 - unlabelled scene (Cuprite) described as a validated mineral map →
   forbidden
 
-### 3.6 Block 6 — Spatial Coherence And Segmentation
+### 3.6 Block 6: Spatial Coherence And Segmentation
 
 For image families, compare topic maps with SLIC superpixels and other
 spectral-spatial baselines:
@@ -237,7 +237,7 @@ spectral-spatial baselines:
 **Implementation:** `data/derived/baselines/segmentation_baselines.json`
 covers Salinas-A, Indian Pines, and Cuprite as a first pass.
 
-### 3.7 Block 7 — Supervised Downstream Value
+### 3.7 Block 7: Supervised Downstream Value
 
 For Family B and Family D, compare four feature spaces under the same
 classifier or regressor:
@@ -263,7 +263,7 @@ Record per dataset and target:
 - topic-routed model presented as truth while weaker than baselines →
   forbidden
 
-### 3.8 Block 8 — Preprocessing And Bad-Band Sensitivity
+### 3.8 Block 8: Preprocessing And Bad-Band Sensitivity
 
 Especially for HIDSAG and absorption-feature-driven workflows, sweep:
 
@@ -283,7 +283,7 @@ Especially for HIDSAG and absorption-feature-driven workflows, sweep:
 `data/derived/core/hidsag_preprocessing_sensitivity.json` already runs
 six policies on every HIDSAG subset.
 
-#### 3.8.1 Band-mask sweep (cycle 126 + 127) — labelled-scene implementation
+#### 3.8.1 Band-mask sweep (cycle 126 + 127): labelled-scene implementation
 
 Cycle 126 is the labelled-scene complement to the HIDSAG
 preprocessing-sensitivity block above. `build_band_masked_topic_models.py`
@@ -317,11 +317,11 @@ Hungarian topic-id alignment, and Hungarian-aligned KL on `P(L|t)`.
 
 | Scene | median paired ARI | sensitivity verdict |
 |---|---|---|
-| Indian Pines | 0.46 | partial — best mask `swir` 0.53 |
-| Salinas | 0.50 | partial — best mask `vnir` 0.54 |
-| Salinas-A | 0.52 | **band-robust** — `swir` alone reaches 0.77 |
+| Indian Pines | 0.46 | partial, best mask `swir` 0.53 |
+| Salinas | 0.50 | partial, best mask `vnir` 0.54 |
+| Salinas-A | 0.52 | **band-robust**, `swir` alone reaches 0.77 |
 | Pavia U | 0.41 | partial (3 masks tested) |
-| KSC | **0.010** | **band-fragile** — every mask flips identities |
+| KSC | **0.010** | **band-fragile**, every mask flips identities |
 | Botswana | **0.11** | **band-fragile** |
 
 Visualisation: Workspace `bandmask` tab. Formal metric definitions:
@@ -336,7 +336,7 @@ currently `ready` for classification-quality claims but should not
 publish material-identification claims that lean on the canonical
 topic basis.
 
-### 3.9 Block 9 — Cross-Scene Transfer
+### 3.9 Block 9: Cross-Scene Transfer
 
 Required before any generalisation claim. Fit on scene `s_1`, evaluate
 on scene `s_2`. Record:
@@ -408,7 +408,7 @@ For each visible chart in the public app:
 This prevents the most common failure mode of topic-modelling demos:
 *a topic chart looks meaningful, so it is treated as evidence*.
 
-## 7. Multi-Axis Addendum B — Headline Numbers
+## 7. Multi-Axis Addendum B: Headline Numbers
 
 The Addendum B framework adds twelve evaluation axes (B-1..B-12)
 beyond the original nine validation blocks. Each axis ships a
@@ -416,7 +416,7 @@ builder, payload, and public endpoint. See
 [Multi-Axis Addendum B](Multi-Axis-Addendum-B) for the framework
 discussion. Headline numbers per axis on the six labelled scenes:
 
-### 7.1 B-1 — Linear Probe Panel (macro F1)
+### 7.1 B-1: Linear Probe Panel (macro F1)
 
 ICA-10 wins on every scene; CAE-1D K=32 closes the gap on Salinas
 / Salinas-A / Pavia U.
@@ -430,14 +430,14 @@ ICA-10 wins on every scene; CAE-1D K=32 closes the gap on Salinas
 | KSC | 0.021 | **0.815** | 0.590 | 0.710 |
 | Botswana | 0.763 | **0.938** | 0.652 | 0.779 |
 
-KSC: theta F1 = 0.021, CAE-1D K=32 F1 = 0.710 — a 33× recovery.
+KSC: theta F1 = 0.021, CAE-1D K=32 F1 = 0.710, a 33× recovery.
 
-### 7.2 B-2 — Rate-Distortion Curve
+### 7.2 B-2: Rate-Distortion Curve
 
 PCA wins reconstruction RMSE at every K (L2 optimal). NMF a close
 second. LDA last (multinomial likelihood, not L2).
 
-### 7.3 B-3 — Topic-Routed Classifier
+### 7.3 B-3: Topic-Routed Classifier
 
 | Scene | topic_routed_soft | raw_logistic | theta_logistic |
 |---|---|---|---|
@@ -451,20 +451,20 @@ second. LDA last (multinomial likelihood, not L2).
 `topic_routed_soft` matches or beats `raw_logistic` on 5 of 6 scenes (ties within 0.001 on Salinas-A and Botswana);
 `theta_logistic` loses by 30-50 points everywhere.
 
-### 7.4 B-4 — Mutual Information
+### 7.4 B-4: Mutual Information
 
 Joint MI clipped to label entropy saturates once `K ≥ 6` features
 are reasonably non-degenerate. HIDSAG MI is informative:
 PORPHYRY-Bt(%) max_topic_MI = 0.553, MINERAL2-Illite = 0.375,
 MINERAL1-Pyrite = 0.239.
 
-### 7.5 B-5 — Embedded Baseline
+### 7.5 B-5: Embedded Baseline
 
 `[theta | pca_K]` adds +0.018 F1 on Indian Pines (small effect)
 and is essentially tied with pca_K on the other 5 scenes. The
 gating mechanism (B-3) is what helps; the flat concat does not.
 
-### 7.6 B-6 — Seed Stability — Nine-Method Ladder
+### 7.6 B-6: Seed Stability, Nine-Method Ladder
 
 Off-diagonal cluster ARI across N=7 seeds at K=8:
 
@@ -481,7 +481,7 @@ Stability ranking: PCA = ICA (deterministic) > LDA > NMF > CAE-2D >
 CAE-1D > CAE-3D > dense-AE > β-VAE. Full discussion in
 [Seed Stability and Reproducibility](Seed-Stability-and-Reproducibility).
 
-### 7.7 B-6 — K-Sensitivity
+### 7.7 B-6: K-Sensitivity
 
 LDA off-diag mean across K offsets `{-2, -1, 0, +1, +2}`:
 
@@ -497,7 +497,7 @@ LDA off-diag mean across K offsets `{-2, -1, 0, +1, +2}`:
 Every cell ≥ 0.954. Canonical-K is **not** a brittle
 hyperparameter.
 
-### 7.8 B-7 — USGS Library Alignment
+### 7.8 B-7: USGS Library Alignment
 
 Topics in band-frequency LDA recover broad smooth envelopes
 (Orthoclase / Halite / feldspar matches with cosine ≥ 0.99 on
@@ -505,7 +505,7 @@ AVIRIS scenes). Pavia U is the most differentiated due to urban
 material diversity (plastic, nylon, galvanised metal in artificial
 chapter).
 
-### 7.9 B-8 — Cross-Scene Transfer
+### 7.9 B-8: Cross-Scene Transfer
 
 Within-scene F1 on the common 224-band 400-2500 nm grid matches
 the native-grid B-3 numbers within 0.025. Salinas → Salinas-A =
@@ -513,7 +513,7 @@ the native-grid B-3 numbers within 0.025. Salinas → Salinas-A =
 collapsed topics neither transfer well (KSC → others ≤ 0.405) nor
 receive well (others → KSC ≤ 0.405).
 
-### 7.10 B-9 — Anomaly — Surprising Negative Result For Deep
+### 7.10 B-9: Anomaly, Surprising Negative Result For Deep
 
 For LDA, recon NLL is positive ρ on every scene (+0.214 to +0.306).
 For deep encoders, the same correlation is **mostly negative**:
@@ -526,11 +526,11 @@ For deep encoders, the same correlation is **mostly negative**:
 | KSC | +0.226 | -0.385 | -0.477 |
 
 Deep encoders concentrate capacity on rare informative spectra
-(high recon error) which the latent then discriminates well — the
+(high recon error) which the latent then discriminates well, the
 "high recon = unfamiliar" heuristic does **not** transfer to deep
 encoders.
 
-### 7.11 B-10 — Continuous Spatial Coherence
+### 7.11 B-10: Continuous Spatial Coherence
 
 Mean Moran's I across topics:
 
@@ -544,16 +544,16 @@ Mean Moran's I across topics:
 | KSC | 0.064 | 0.610 |
 
 KSC's collapse on the subsampled basis is a **pipeline artifact**.
-The full-pixel refit lifts KSC to mean Moran I = 0.837 — the
+The full-pixel refit lifts KSC to mean Moran I = 0.837, the
 spatially-faithful read.
 
-### 7.12 B-11 — Endmember Baseline
+### 7.12 B-11: Endmember Baseline
 
 NFINDR + LDA at the same K land on the **same spectral primitives**
 (topic ↔ endmember cosine 0.92-1.00 typical). The fair-baseline
 framing against NMF and LDA holds.
 
-### 7.13 B-12 — LLM Tea-Leaves
+### 7.13 B-12: LLM Tea-Leaves
 
 Builder shipped, gated by `ANTHROPIC_API_KEY`. Frontend Benchmarks
 section renders intrusion accuracy + per-topic LLM labels with a
@@ -591,11 +591,11 @@ trails raw by 0.325 (HDI94 [0.298, 0.351]).
 Predicting continuous geo-assays (Cu %, Au g/t, mineralogy %) from spectra
 is a hard cross-domain probe. Cross-validated R² is only estimable on the
 subsets with enough samples (**n ≥ 50**); GEOCHEM / PORPHYRY / MINERAL2
-(n = 20–28) are excluded — at that sample size the test folds explode
+(n = 20–28) are excluded, at that sample size the test folds explode
 (PORPHYRY reaches R² ≈ −12 500) and the metric is noise rather than a result.
 
 On the valid subsets, the **soft θ-gated per-topic Ridge ensemble**
-(`topic_routed_linear_regression`, the central contribution — per-topic
+(`topic_routed_linear_regression`, the central contribution, per-topic
 Ridge fit with `sample_weight = θ_k`, prediction `Σ_k θ_k · f_k(x)`, gated by
 the region-document representation) is the best method wherever any signal
 exists:
@@ -609,14 +609,14 @@ On GEOMET the proposed ensemble **beats the raw-spectrum baselines**; on
 MINERAL1 no method recovers signal (an honest negative), but the soft
 ensemble still beats the naive hard route and PLS. The earlier
 `topic_routed` (hard argmax + LinearRegression on shattered raw-spectra
-subsets) was a naive strawman — it is retained only as an explicit ablation.
+subsets) was a naive strawman, it is retained only as an explicit ablation.
 
 ## 9. Open Tasks
 
 - extend the cycle 126 band-mask sweep (`build_band_masked_topic_models.py`)
   from labelled scenes to Family D HIDSAG subsets. Currently HIDSAG
   preprocessing-sensitivity is covered by §3.8's six-policy sweep but
-  the band-restriction axis is not — adding it would unify the two
+  the band-restriction axis is not, adding it would unify the two
   blocks under a single "spectral-window robustness" diagnostic
   ([Mathematical Background §27](Mathematical-Background) covers the
   formal metrics).

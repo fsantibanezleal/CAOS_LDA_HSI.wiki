@@ -206,7 +206,7 @@ wrapped in `functools.lru_cache`. On first call, the loader:
 
 Subsequent calls return the cached object instantly. The cache is
 invalidated only by restarting the process, which is the intended
-deployment model — the derived assets are immutable between deploys.
+deployment model, the derived assets are immutable between deploys.
 
 ## 8. Static File Serving
 
@@ -373,7 +373,7 @@ trained on the raw spectrum with `sample_weight = g_k(x_i)`, and
 (K−1)-simplex. The two endpoints differ in how the gate is
 constructed.
 
-#### Original B-3 — `/api/topic-routed-classifier/{scene_id}`
+#### Original B-3: `/api/topic-routed-classifier/{scene_id}`
 
 Five methods compared via 5-fold StratifiedKFold logistic on raw
 spectrum:
@@ -405,10 +405,10 @@ Output:
 
 Headline (cycle 26): `topic_routed_soft` matches or beats
 `raw_logistic` on **5 of 6 labelled scenes** (it ties within 0.001 on Salinas-A and Botswana); `theta_logistic`
-loses by 30–50 percentage points everywhere — confirming the
+loses by 30–50 percentage points everywhere, confirming the
 master-plan thesis that **theta is a gate, not a feature**.
 
-#### B-3 follow-up — `/api/topic-routed-deep-gate/{scene_id}` (cycle 51)
+#### B-3 follow-up: `/api/topic-routed-deep-gate/{scene_id}` (cycle 51)
 
 Tests whether **any K-dim encoder, projected onto the simplex via
 softmax, can replace θ as the gate**. Five candidates:
@@ -416,10 +416,10 @@ softmax, can replace θ as the gate**. Five candidates:
 | Gate | Construction |
 |---|---|
 | `raw_logistic` | no gate (baseline, K=1 specialist) |
-| `theta_routed` | LDA θ — natively on the K−1 simplex |
-| `pca_8_routed` | `softmax(PCA_8(x))` — K-dim PCA latents projected onto simplex |
-| `cae_1d_8_routed` | `softmax(CAE-1D_8(x))` — deep latents projected onto simplex |
-| `beta_vae_8_routed` | `softmax(\mu_{\beta\text{-VAE}_{8}}(x))` — variational mean, softmaxed |
+| `theta_routed` | LDA θ, natively on the K−1 simplex |
+| `pca_8_routed` | `softmax(PCA_8(x))`, K-dim PCA latents projected onto simplex |
+| `cae_1d_8_routed` | `softmax(CAE-1D_8(x))`, deep latents projected onto simplex |
+| `beta_vae_8_routed` | `softmax(\mu_{\beta\text{-VAE}_{8}}(x))`, variational mean, softmaxed |
 
 Same payload schema as the original B-3 but with the deep-gate
 method names. The hypothesis "K-dim compression alone explains
@@ -447,12 +447,12 @@ The neural-topic-model family (LDA / ProdLDA / ETM) is compared
 **directly** on the same canonical 220-per-class stratified
 sample, on two separate axes:
 
-1. **Clustering quality** — KMeans(theta, K=n_classes) ARI / NMI
+1. **Clustering quality**: KMeans(theta, K=n_classes) ARI / NMI
    vs ground-truth label.
-2. **Topic coherence** — c_v / c_npmi / u_mass (gensim
+2. **Topic coherence**: c_v / c_npmi / u_mass (gensim
    `CoherenceModel`) on the top-15 words per topic.
 
-#### Neural Topic Comparison — single-seed canonical (cycle 61–62)
+#### Neural Topic Comparison: single-seed canonical (cycle 61–62)
 
 ```json
 {
@@ -471,10 +471,10 @@ sample, on two separate axes:
 ```
 
 `theta_entropy.doc_entropy_normalised_mean` is `\bar{H}(\theta_d) /
-\log K` — values close to 1.0 mean nearly uniform topic mixtures,
+\log K`, values close to 1.0 mean nearly uniform topic mixtures,
 close to 0.0 mean peaked distributions.
 
-#### Neural Topic Seed Stability — N=5 multi-seed (cycle 63)
+#### Neural Topic Seed Stability: N=5 multi-seed (cycle 63)
 
 ```json
 {
@@ -640,7 +640,7 @@ per-chapter, top-50 chapter histogram.
 GET /api/cross-scene-transfer
 ```
 
-Single payload — 5×5 transfer matrix of macro-F1 scores between the
+Single payload, 5×5 transfer matrix of macro-F1 scores between the
 five AVIRIS-class scenes resampled to a common 224-band 400-2500 nm
 grid. Pavia U excluded (ROSIS).
 
@@ -684,10 +684,10 @@ GET /api/llm-tea-leaves/{scene_id}
 Per-topic word-intrusion outcome and LLM-generated label. Two
 builders are available:
 
-* `data-pipeline/build_b12_llm_tea_leaves.py` — API-driven, calls
+* `data-pipeline/build_b12_llm_tea_leaves.py`: API-driven, calls
   Anthropic Claude via the official SDK. Gated by
   `ANTHROPIC_API_KEY`.
-* `data-pipeline/build_b12_self_judge.py` — bypasses the API and
+* `data-pipeline/build_b12_self_judge.py`: bypasses the API and
   performs both probes via deterministic spectral-region rules.
   Word-intrusion = wavelength-outlier rule (the candidate whose
   wavelength deviates farthest from the median of the candidate
@@ -705,7 +705,7 @@ the same envelope shape.
 
 Headline intrusion accuracies under V1 (canonical topics, 6
 labelled scenes): Botswana 0.75, Pavia U 0.56, Indian Pines 0.25,
-Salinas 0.17, Salinas-A / KSC 0.00 — a *coherence* diagnostic that
+Salinas 0.17, Salinas-A / KSC 0.00, a *coherence* diagnostic that
 matches F-2 c_v and F-7 NMI patterns. See the internal tech report
 `03_v_sweep_results.md` §B-12 for the per-topic breakdown.
 
@@ -722,7 +722,7 @@ available F-axis cells (F-1, F-2, F-7, F-13, F-14, F-18, F-22) plus
 the three backbone (HDP / ProdLDA / ETM) F-2 c_v values. Whitelist
 covers V1..V15, V17..V20 (19 recipes); V16 reserved as scaffold.
 
-Coverage matrix (as of 2026-05-30 / c426 — **100%**):
+Coverage matrix (as of 2026-05-30 / c426, **100%**):
 
 | Axis | Cells | % |
 |---|---|---|
@@ -744,7 +744,7 @@ Coverage matrix (as of 2026-05-30 / c426 — **100%**):
 transfer pairs and 6 per-scene B-12 / 6 per-scene F-15 LLM-judge
 records.
 
-**Headline findings (c437 — full 4-backbone × 19-recipe F-7 NMI sweep)**:
+**Headline findings (c437, full 4-backbone × 19-recipe F-7 NMI sweep)**:
 
 - **V8 (NFINDR endmember-fraction) is the cross-backbone F-7 champion**
   (mean 0.431 across LDA/HDP/ProdLDA/ETM, σ = 0.06). V8 never wins
@@ -776,11 +776,11 @@ records.
   | ProdLDA | V8 (NFINDR endmember) | 0.328 |
   | ETM | V11 (product quantisation) | 0.530 |
 
-- **V18 (graph-Laplacian eigenvectors)** — most reseed-reliable
+- **V18 (graph-Laplacian eigenvectors)**: most reseed-reliable
   recipe among those with non-trivial vocabulary (F-18 = 0.722
   fraction of seed-pair topics with cosine >= 0.7, well above V1's
   0.255).
-- **V1 (canonical band-frequency)** — never wins F-7 on any scene
+- **V1 (canonical band-frequency)**: never wins F-7 on any scene
   under any backbone, ranks mid-pack on F-22 (6.08), and is bypassed
   by both V20 (label-aware) and V18 (structure-aware) on the headline
   coherence / robustness / reliability axes simultaneously.
@@ -806,15 +806,15 @@ All from the multi-method comparison panels described in
 
 The four `/api/bayesian-comparison/*` task types are:
 
-- `regression` — HIDSAG regression posterior (7 methods × 2 subsets
-  with n≥50 — GEOMET + MINERAL1 — × their targets; 63 R²
+- `regression`: HIDSAG regression posterior (7 methods × 2 subsets
+  with n≥50, GEOMET + MINERAL1, × their targets; 63 R²
   observations. The three small-n subsets are excluded: their R²
   explode and would dominate the pool).
-- `classification` — original 5-method classification posterior
+- `classification`: original 5-method classification posterior
   (legacy, predates cycle 26 topic-routed-soft).
-- `classification-labelled` — 5-method labelled-scene posterior
+- `classification-labelled`: 5-method labelled-scene posterior
   including `topic_routed_soft` (150 observations of macro-F1).
-- `classification-labelled-deep` — **cycle 54 follow-up** with the
+- `classification-labelled-deep`: **cycle 54 follow-up** with the
   five gate methods from `/api/topic-routed-deep-gate/`. Decisive
   result: `raw > θ > {pca_8, cae_1d_8, beta_vae_8}` at HDI94 +
   pairwise dominance levels.
@@ -884,7 +884,7 @@ GET /generated/topic_to_data/<scene>_theta_grid.bin
   by `theta.sum() < 1e-6`)
 
 Sizes per scene (canonical V1 / Q=12 fit, per-scene
-`K = max(4, min(12, n_classes))` — `Shape` column carries the actual
+`K = max(4, min(12, n_classes))`, `Shape` column carries the actual
 per-scene K):
 
 | Scene | Shape | K | Size |
@@ -1036,28 +1036,28 @@ GET /api/band-masks/canonical-comparison
 
 For every successful (scene, mask) tuple it reports:
 
-- `paired_ari_dominant_topics` — adjusted Rand index of the
+- `paired_ari_dominant_topics`: adjusted Rand index of the
   canonical-vs-masked dominant-topic maps on pixels labelled in
   both (1.0 = identical assignment; 0.0 = unrelated).
-- `swap_rate_under_hungarian_alignment` — after Hungarian-aligning
+- `swap_rate_under_hungarian_alignment`: after Hungarian-aligning
   the masked topic ids to the canonical ones (via the confusion
   matrix of dominant-topic assignments), the fraction of paired
   pixels whose mapped dominant topic differs.
-- `n_topic_swaps` — absolute count of paired pixels whose topic
+- `n_topic_swaps`: absolute count of paired pixels whose topic
   changed under the Hungarian alignment.
-- `kl_p_label_given_topic_{mean,max}` — for each Hungarian-aligned
+- `kl_p_label_given_topic_{mean,max}`: for each Hungarian-aligned
   topic pair, the KL divergence between canonical `P(L | t)` and
   masked `P(L | t)`. Reported as the mean and max across the K
   topic pairs (a high `max` flags a single topic whose meaning
   shifted dramatically; a high `mean` flags pervasive drift).
-- `hungarian_assignment` — explicit dict `str(canonical_k) →
+- `hungarian_assignment`: explicit dict `str(canonical_k) →
   masked_k` so the frontend can show the matching as chips.
 
 Used by the Workspace `bandmask` tab in two places:
 
 1. A `BandMaskComparisonOverview` table at the top of the per-scene
    view enumerates all 4 masks with paired ARI, swap rate, KL mean,
-   KL max, ARI vs label, and perplexity — answering "which mask
+   KL max, ARI vs label, and perplexity, answering "which mask
    shifts the topics most?".
 2. Inside `BandMaskDetailCard` a "vs canonical fit" panel shows the
    same metrics for the currently-selected mask plus the Hungarian
@@ -1159,8 +1159,8 @@ Since cycle 14 (2026-05-04) the smoke count has grown:
 | 19+20+21 | 82 | deep-seed-stability |
 | 26 | 83 | deep-anomaly |
 | 39 | 84 | classical-seed-stability |
-| 53 | 85 | (deep-gate viz only — endpoint already live) |
-| 54 | 85 | (Bayesian deep posterior — task_type extension, no new path) |
+| 53 | 85 | (deep-gate viz only, endpoint already live) |
+| 54 | 85 | (Bayesian deep posterior, task_type extension, no new path) |
 | 61 | 86 | neural-topic-comparison |
 | 63 | 87 | neural-topic-seed-stability |
 | 102 | 98 | + 10 wordification configs + index endpoint |
@@ -1189,7 +1189,7 @@ and fall back transparently to CPU when no GPU is present. On a
 deterministic results within a single device class but **not**
 byte-identical across devices, because cuDNN reorders
 floating-point sums for parallelism. Empirical drift on
-`cae_3d_full` K=8 across 6 scenes is **±0.010 ARI** — well below
+`cae_3d_full` K=8 across 6 scenes is **±0.010 ARI**, well below
 the per-seed σ ≈ 0.05 measured by `deep_seed_stability`. None of
 the methodological conclusions in cycles 14-63 change between
 CPU and GPU runs.
@@ -1200,7 +1200,7 @@ left CPU-only:
 - `gensim_vb`, `gensim_multicore`, `tomotopy_*`
   (Gibbs / variational LDA implementations have no CUDA backend)
 - `sklearn` decomposition (`pca_K`, `nmf_K`, `ica_K`, `dense_ae`)
-- Bayesian builders (`build_bayesian_*`) — these use PyMC's
+- Bayesian builders (`build_bayesian_*`): these use PyMC's
   default C compiled NUTS sampler. Porting to NumPyro/JAX for GPU
   sampling would be a separate cycle.
 
@@ -1210,13 +1210,13 @@ fallback.
 
 ## 15. Where To Read Next
 
-- [Multi-Axis Addendum B](Multi-Axis-Addendum-B) — the framework
+- [Multi-Axis Addendum B](Multi-Axis-Addendum-B): the framework
   every B-axis endpoint serves
-- [Deep Representations](Deep-Representations) — the encoders behind
+- [Deep Representations](Deep-Representations): the encoders behind
   `/api/representations/{cae_1d_*|beta_vae_*|cae_2d_*|cae_3d_*}/`
-- [Seed Stability and Reproducibility](Seed-Stability-and-Reproducibility) —
+- [Seed Stability and Reproducibility](Seed-Stability-and-Reproducibility), 
   the methodology behind the three stability endpoints
-- [Bayesian Method Comparison](Bayesian-Method-Comparison) — the
+- [Bayesian Method Comparison](Bayesian-Method-Comparison): the
   PyMC posteriors behind `/api/bayesian-comparison/*`
-- [Analysis Workflow Architecture](Analysis-Workflow-Architecture) —
+- [Analysis Workflow Architecture](Analysis-Workflow-Architecture), 
   how endpoints fit into the five-layer system

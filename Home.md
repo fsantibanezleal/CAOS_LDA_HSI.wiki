@@ -1,4 +1,4 @@
-# CAOS LDA HSI — Public Wiki
+# CAOS LDA HSI: Public Wiki
 
 `CAOS_LDA_HSI` is a public, local-first scientific repository that
 reformulates **multispectral and hyperspectral image analysis** as a
@@ -6,7 +6,7 @@ reformulates **multispectral and hyperspectral image analysis** as a
 Dirichlet Allocation (LDA, Blei et al. 2003).
 
 The hypothesis is that the **statistical variability inside a sample
-or scene** — the part that classical pipelines try to remove as noise —
+or scene**, the part that classical pipelines try to remove as noise, 
 is exactly the part that carries the most information about what the
 sample is. A sample is then better described by a *distribution over
 recurring spectral regimes* than by a single mean spectrum.
@@ -23,15 +23,15 @@ The repository is the public continuation of three peer-reviewed
 contributions by Felipe A. Santibáñez-Leal and collaborators at ALGES /
 AMTC, Universidad de Chile:
 
-1. **Egaña et al. 2020** — *A Robust Stochastic Approach to Mineral
+1. **Egaña et al. 2020**: *A Robust Stochastic Approach to Mineral
    Hyperspectral Analysis for Geometallurgy*, **Minerals** 10(12), 1139.
    [doi](https://doi.org/10.3390/min10121139). Introduced the
    hierarchical inference scheme over hyperspectral mineral samples.
-2. **Santibáñez-Leal et al. 2022** — *Geometallurgical estimation of
+2. **Santibáñez-Leal et al. 2022**: *Geometallurgical estimation of
    mineral samples from hyperspectral images and statistical topic
    modelling*. Procemin Geomet 2022 (the **A39 paper** internally). The
    original LDA-HSI corpus recipes V1, V2, V3 used by this repo.
-3. **Ehrenfeld, Egaña, Santibáñez-Leal et al. 2023** — *HIDSAG:
+3. **Ehrenfeld, Egaña, Santibáñez-Leal et al. 2023**: *HIDSAG:
    Hyperspectral Image Database for Supervised Analysis in
    Geometallurgy*, **Scientific Data** 10, 164.
    [doi](https://doi.org/10.1038/s41597-023-02061-x). The public
@@ -48,7 +48,7 @@ lives in the [References](References) page.
 | Spectra grouped into documents can be modelled with LDA | **Demonstrated** in the A39 paper on private mineral data, partially reproduced on public data |
 | Topic-mixture features beat global per-spectrum baselines on supervised tasks | **Partially demonstrated** on HIDSAG Family D in `local_core_benchmarks` |
 | Topic-conditioned hierarchical regressors beat flat baselines | **Demonstrated** in A39 (10× MAE reduction on copper recovery) |
-| The same recipe transfers across datasets and acquisition modes | **Open question** — explicit Validation Block 9 |
+| The same recipe transfers across datasets and acquisition modes | **Open question**, explicit Validation Block 9 |
 | Topic regimes correspond to mineral / land-cover concepts without explicit labels | **Carefully framed as hypothesis, not claim** |
 
 The project intentionally stays in two registers: what is **shown** with
@@ -70,7 +70,7 @@ findings that survive the full nineteen-recipe sweep:
    (~0.86, non-discriminating); V12 does **not** lead F-22 at Q=8
    (that is V20, see item 3).
 2. **V20 (MI-weighted bands, label-aware) overtakes V12 on F-7 at
-   Q=32** (0.563 vs 0.533 — the ranking inverts from a 0.014 deficit
+   Q=32** (0.563 vs 0.533, the ranking inverts from a 0.014 deficit
    at Q=8) and **ties** V12 on F-2 (0.910 vs 0.909, 3-3 per scene),
    with the steepest monotonic gain (F-2 +0.060, F-7 +0.043). V20,
    V2, V8 are the only three recipes that improve monotonically on
@@ -80,12 +80,12 @@ findings that survive the full nineteen-recipe sweep:
    non-monotonic peak at Q=16 (L1 41.8, +59%) before regressing.
 4. **V8 (NFINDR endmember-fraction) is the cross-axis composite
    leader**: the cross-backbone F-7 NMI leader (mean 0.431 across LDA,
-   HDP, ProdLDA, ETM, by a clear margin — V20 0.397 and V2 0.395 tie for
+   HDP, ProdLDA, ETM, by a clear margin, V20 0.397 and V2 0.395 tie for
    second) AND F-18 mean matched cosine 0.957 at Q=8 / 0.962
    at Q=16. Unlike V2 / V6, V8's high reliability is geometric (convex
    hull over the spectral simplex), not a vocabulary-size artefact.
 5. **V11 (product quantisation)** wins HDP and ETM outright but
-   collapses under LDA and ProdLDA — backbone-specialist.
+   collapses under LDA and ProdLDA, backbone-specialist.
 6. **V20 falls in the informative-but-seed-sensitive regime** on F-18
    (mean cosine ~0.45 across Q), mirroring V12: the MI-reweighting
    flattens the topic-word matrix in low-MI regions.
@@ -170,30 +170,30 @@ surfaces, gated by the
 The wiki is organised in eight thematic sections. Each section is
 self-contained and answers a different question.
 
-### Theory — *what and why*
+### Theory: *what and why*
 
 | Page | What you find there |
 |---|---|
 | [Scientific Thesis and Method](Scientific-Thesis-and-Method) | The hypothesis, the LDA generative model, the spectral analogy, validation philosophy |
 | [Mathematical Background](Mathematical-Background) | Dirichlet distributions, plate notation, variational inference, Procrustes, Hungarian assignment, hierarchical Bayesian comparison |
 
-### Methodology — *how the project actually computes*
+### Methodology: *how the project actually computes*
 
 | Page | What you find there |
 |---|---|
-| [Corpus Construction and Spectral Wordification](Corpus-Construction-and-Spectral-Wordification) | Recipes V1-V20 — band-frequency, derivative/wavelet bins, endmember-fraction, region-token, codebook-VQ, GMM, VQ-VAE, graph-Laplacian, MI-weighted tokens |
-| [Deep Representations](Deep-Representations) | CAE-1D / CAE-2D / CAE-3D / β-VAE — architectures, training recipes, multi-K curves, β-collapse phenomenology, anomaly findings |
+| [Corpus Construction and Spectral Wordification](Corpus-Construction-and-Spectral-Wordification) | Recipes V1-V20, band-frequency, derivative/wavelet bins, endmember-fraction, region-token, codebook-VQ, GMM, VQ-VAE, graph-Laplacian, MI-weighted tokens |
+| [Deep Representations](Deep-Representations) | CAE-1D / CAE-2D / CAE-3D / β-VAE, architectures, training recipes, multi-K curves, β-collapse phenomenology, anomaly findings |
 | [Seed Stability and Reproducibility](Seed-Stability-and-Reproducibility) | Hungarian-matched cosine, pairwise cluster ARI, Procrustes distance, the nine-method stability ladder |
 | [Bayesian Method Comparison](Bayesian-Method-Comparison) | PyMC NUTS hierarchical model, 2-chain shipped posteriors (4-chain convergence re-run available), classification + regression |
 
-### Databases — *the data we run on*
+### Databases: *the data we run on*
 
 | Page | What you find there |
 |---|---|
 | [Dataset Families and Sources](Dataset-Families-and-Sources) | The four-family taxonomy and every public dataset currently registered |
 | [HIDSAG Family D Workflows](HIDSAG-Family-D-Workflows) | The five HIDSAG subsets, acquisition modes, response variables, and curated workflows |
 
-### Architecture — *how the system is wired*
+### Architecture: *how the system is wired*
 
 | Page | What you find there |
 |---|---|
@@ -201,7 +201,7 @@ self-contained and answers a different question.
 | [Backend Architecture and Payloads](Backend-Architecture-and-Payloads) | FastAPI structure, every endpoint, every typed payload |
 | [Public Interactive Subset Layer](Public-Interactive-Subset-Layer) | The `interactive_subsets.json` manifest, publication gates, current `ready` set |
 
-### Validation & Benchmarks — *what we trust and why*
+### Validation & Benchmarks: *what we trust and why*
 
 | Page | What you find there |
 |---|---|
@@ -218,7 +218,7 @@ not band-robust** (paired ARI ≈ 0.01 under every mask); **Salinas-A
 under SWIR-only reaches paired ARI = 0.77** (band-robust). See the
 linked pages for the full reading.
 
-### Web App — *the public-facing interface*
+### Web App: *the public-facing interface*
 
 | Page | What you find there |
 |---|---|

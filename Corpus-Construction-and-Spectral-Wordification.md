@@ -165,7 +165,7 @@ i(x) = number of training reflectance percentile points ≤ x · Q / 100
 Strength: balanced word counts for LDA's Dirichlet–multinomial
 likelihood, even for skewed reflectance.
 
-Weakness: bin meaning becomes scene-dependent — quantile 0.3 of Cuprite
+Weakness: bin meaning becomes scene-dependent, quantile 0.3 of Cuprite
 is a different reflectance level from quantile 0.3 of Indian Pines.
 This breaks cross-scene transfer.
 
@@ -201,7 +201,7 @@ documents. They are the historical baseline of the project.
   <!-- V1 -->
   <g transform="translate(10,10)">
     <rect class="head" x="0" y="0" width="240" height="22"/>
-    <text class="ttl" x="120" y="16" text-anchor="middle">Recipe V1 — wavelength-as-word</text>
+    <text class="ttl" x="120" y="16" text-anchor="middle">Recipe V1, wavelength-as-word</text>
     <rect class="box" x="0" y="22" width="240" height="280"/>
     <text class="txt" x="10" y="42">word: w ∈ {1, …, L}</text>
     <text class="txt" x="10" y="56">document size: L</text>
@@ -234,7 +234,7 @@ documents. They are the historical baseline of the project.
   <!-- V2 -->
   <g transform="translate(260,10)">
     <rect class="head" x="0" y="0" width="240" height="22"/>
-    <text class="ttl" x="120" y="16" text-anchor="middle">Recipe V2 — intensity-as-word</text>
+    <text class="ttl" x="120" y="16" text-anchor="middle">Recipe V2, intensity-as-word</text>
     <rect class="box" x="0" y="22" width="240" height="280"/>
     <text class="txt" x="10" y="42">word: i ∈ {0, …, Q-1}</text>
     <text class="txt" x="10" y="56">document size: Q</text>
@@ -267,7 +267,7 @@ documents. They are the historical baseline of the project.
   <!-- V3 -->
   <g transform="translate(510,10)">
     <rect class="head" x="0" y="0" width="240" height="22"/>
-    <text class="ttl" x="120" y="16" text-anchor="middle">Recipe V3 — joint (band, bin)</text>
+    <text class="ttl" x="120" y="16" text-anchor="middle">Recipe V3, joint (band, bin)</text>
     <rect class="box" x="0" y="22" width="240" height="280"/>
     <text class="txt" x="10" y="42">word: (band b, bin q)</text>
     <text class="txt" x="10" y="56">document size: B (one token / band)</text>
@@ -310,14 +310,14 @@ documents. They are the historical baseline of the project.
 </svg>
 ```
 
-### 5.1 Recipe V1 — Band-Frequency (Wavelength-As-Word, Sum Of Quantised Intensities)
+### 5.1 Recipe V1: Band-Frequency (Wavelength-As-Word, Sum Of Quantised Intensities)
 
 **Alias note.** This recipe is referred to in code, builder
 docstrings (`data-pipeline/build_wordifications.py`), the
 methodology page (`MethodologyRepresentations`), the recipe
 schematic captions (`frontend/src/components/methodology/RecipeSchematics.tsx`)
 and the i18n strings (`frontend/src/i18n/locales/en/pages.json`)
-as **band-frequency** — short for "band as word, frequency =
+as **band-frequency**, short for "band as word, frequency =
 intensity sum". The longer name **Wavelength-As-Word** is the
 paper-aligned form used in this wiki and in the A39 reference.
 Both names refer to the same recipe; treat them as synonyms.
@@ -332,7 +332,7 @@ where ΣI(w_l) = Σ_{p=1}^P I_p(w_l)
 Each band of the document carries a count proportional to the *summed
 quantised intensity* across the `P` spectra at that band.
 
-**Vocabulary size:** `L` — typically 100–250 in current public scenes,
+**Vocabulary size:** `L`, typically 100–250 in current public scenes,
 up to ~1077 in the original A39 VNIR+SWIR camera.
 
 **Document length:** `Σ_l ΣI(w_l)`, which is `P · L · ⟨q⟩` for an
@@ -355,7 +355,7 @@ average quantised value `⟨q⟩`.
 **A39 paper result on DB1:** best recipe by MAE for RECCU, RECMO and
 WI; tied with V3 elsewhere.
 
-### 5.2 Recipe V2 — Intensity-As-Word, Bands Counted Per Bin
+### 5.2 Recipe V2: Intensity-As-Word, Bands Counted Per Bin
 
 ```
 word(i_q) = quantised intensity level q ∈ {0, …, Q-1}
@@ -366,7 +366,7 @@ where ΣW(i_q) = | { (p, l) : I_p(w_l) = q } |
 The document is the histogram of how many `(spectrum, band)` cells in
 the group fall into each quantisation bin.
 
-**Vocabulary size:** `Q` — typically 32–256.
+**Vocabulary size:** `Q`, typically 32–256.
 
 **Document length:** `P · L`.
 
@@ -378,7 +378,7 @@ the group fall into each quantisation bin.
 
 **Risks:**
 
-- *destroys* wavelength identity — topics cannot align with library
+- *destroys* wavelength identity: topics cannot align with library
   references
 - a sample dominated by reflectance level 0.4 looks the same regardless
   of *where* in the spectrum that level appears
@@ -387,12 +387,12 @@ the group fall into each quantisation bin.
 above the naive baseline; useful as a *control* recipe for sensitivity
 analysis.
 
-### 5.3 Recipe V3 — Joint (band, bin) Token, Band Identity Bound to Intensity
+### 5.3 Recipe V3: Joint (band, bin) Token, Band Identity Bound to Intensity
 
 ```
 word(b, q) = (band index b, quantised intensity bin q),
              b ∈ {0, …, B-1},  q ∈ {0, …, Q-1}
-document d = { (b, bin_d(b)) : b = 0 … B-1 }   — exactly one token per band
+document d = { (b, bin_d(b)) : b = 0 … B-1 }  , exactly one token per band
             (vocab label "b{b:03d}_q{q:02d}"; doc_term[d, b·Q+q] = 1)
 ```
 
@@ -411,7 +411,7 @@ carries a given intensity, so two documents that differ only in the
 **Strengths:**
 
 - the only V1–V3 recipe whose vocabulary separates "which band" from
-  "what level" — strongest theoretical fit to the project hypothesis
+  "what level", strongest theoretical fit to the project hypothesis
 - deterministic, fixed document length (`B`), no length variance across docs
 
 **Risks:**
@@ -444,13 +444,13 @@ sixteen additional wordification recipes (V4–V20; V16 is a
 foundation-model scaffold, not built). The **corpus-served** recipes
 **V4–V12** are exposed through the
 `/api/wordifications/{scene}/{recipe}/{scheme}/{q}` endpoint and produce
-one JSON artifact per `(scene × recipe × scheme × Q)` configuration —
+one JSON artifact per `(scene × recipe × scheme × Q)` configuration, 
 across the six labelled HSI scenes that gives **12 recipes × 3 schemes ×
 3 Q = 108 configurations per scene** (648 total). The remaining recipes
 **V13–V20** are documented below but live in the F-axis *sweep* layer
 (`data/derived/v_sweep/`), not the corpus-construction layer.
 
-### 6.1 Recipe V4 — Derivative Bin
+### 6.1 Recipe V4: Derivative Bin
 
 The first derivative of each spectrum is computed band-to-band and
 the resulting series is quantised. Each token is `(band, derivative_bin)`.
@@ -469,7 +469,7 @@ weak.
 
 **Builder:** `data-pipeline/build_wordifications_v4plus.py`.
 
-### 6.2 Recipe V5 — Second-Derivative Bin
+### 6.2 Recipe V5: Second-Derivative Bin
 
 Same construction as V4 but with the second difference. Highlights
 local *curvature* (peaks and troughs) regardless of slope.
@@ -484,7 +484,7 @@ indices, geomorphology bands.
 
 **Builder:** `data-pipeline/build_wordifications_v4plus.py`.
 
-### 6.3 Recipe V6 — Wavelet-Coefficient Bin
+### 6.3 Recipe V6: Wavelet-Coefficient Bin
 
 Each spectrum is decomposed with a discrete wavelet transform
 (`pywavelets` Daubechies-4 at level 4) and the per-coefficient magnitude
@@ -504,7 +504,7 @@ albedo trends.
 
 **Builder:** `data-pipeline/build_wordifications_v6plus.py`.
 
-### 6.4 Recipe V7 — Absorption-Feature Triplet
+### 6.4 Recipe V7: Absorption-Feature Triplet
 
 For each spectrum the upper convex hull of `(λ, I)` is computed (Clark
 & Roush 1984) and the continuum-removed spectrum
@@ -526,7 +526,7 @@ exploration, Family D HIDSAG mineralogy benchmarks.
 
 **Builder:** `data-pipeline/build_wordifications_v7v11.py`.
 
-### 6.5 Recipe V8 — Endmember-Fraction Bin
+### 6.5 Recipe V8: Endmember-Fraction Bin
 
 A K-endmember basis is extracted via custom NFINDR + NNLS (reusing the
 endmember-baseline builder). Each spectrum is unmixed onto that basis
@@ -546,7 +546,7 @@ basis as a physically-interpretable unmixing.
 
 **Builder:** `data-pipeline/build_wordifications_v6plus.py`.
 
-### 6.6 Recipe V9 — Region Token (Felzenszwalb + SAM)
+### 6.6 Recipe V9: Region Token (Felzenszwalb + SAM)
 
 Each scene is partitioned with the Felzenszwalb segmentation algorithm
 into a few hundred regions; per-region SAM (Spectral Angle Mapper)
@@ -558,13 +558,13 @@ scenes; the document granularity is the region, not the pixel.
 
 **Builder:** `data-pipeline/build_wordifications_v6plus.py`.
 
-### 6.7 Recipe V10 — Band-Group VNIR / SWIR-1 / SWIR-2
+### 6.7 Recipe V10: Band-Group VNIR / SWIR-1 / SWIR-2
 
 The spectrum is split into three coarse spectral regions (VNIR, SWIR-1,
 SWIR-2) and the mean reflectance per region is quantised. Tokens are
 `(group_id, mean_bin)` and each document has three tokens.
 
-A deliberately *coarse* recipe — the entropy of the resulting doc-term
+A deliberately *coarse* recipe, the entropy of the resulting doc-term
 matrix is 1.85 – 2.91 bits per token (compare 6.7 – 7.6 bits for V1).
 
 **When to use:** smoke-tests, baseline comparisons, sanity checks. Also
@@ -576,7 +576,7 @@ to confirm the band-coverage check.
 
 **Builder:** `data-pipeline/build_wordifications_v4plus.py`.
 
-### 6.8 Recipe V11 — Codebook Vector Quantisation
+### 6.8 Recipe V11: Codebook Vector Quantisation
 
 Product Quantisation (Jegou-Douze-Schmid 2011) via `nanopq.PQ`. The
 B-band spectrum is partitioned into `M` sub-vectors each of length
@@ -595,7 +595,7 @@ discriminative.
 
 **Builder:** `data-pipeline/build_wordifications_v7v11.py`.
 
-### 6.9 Recipe V12 — GMM Token
+### 6.9 Recipe V12: GMM Token
 
 `sklearn.mixture.GaussianMixture(Q)` is fit on per-band intensities.
 Each `(band, GMM-component)` pair is a token. Vocabulary is
@@ -606,7 +606,7 @@ preferable to a uniform / quantile / Lloyd-Max scheme.
 
 **Builder:** `data-pipeline/build_wordifications_v6plus.py`.
 
-### 6.10 Recipe V13 — VQ-VAE Codebook
+### 6.10 Recipe V13: VQ-VAE Codebook
 
 A PyTorch VQ-VAE with `M = 4` sub-vectors and `K = 32` codewords each
 is trained on the per-scene labelled-pixel spectra with the
@@ -618,12 +618,12 @@ fixed-quantile binning of V1/V11 is required and the recipe should
 be reconstruction-optimal.
 
 **Caveat:** V13 has the lowest F-2 c_v mean (0.25) of any recipe in the
-sweep — straight-through codes are reconstruction-optimal but not
+sweep, straight-through codes are reconstruction-optimal but not
 LDA-friendly.
 
 **Builder:** `data-pipeline/build_wordifications_v13.py`.
 
-### 6.11 Recipe V14 — CWT-Morlet Token
+### 6.11 Recipe V14: CWT-Morlet Token
 
 A continuous wavelet transform with the Morlet mother wavelet at 16
 log-scales × 8 position buckets is applied to each pixel spectrum.
@@ -636,7 +636,7 @@ absorption-feature locations more finely than the Db4 wavelet of V6.
 **Builder:** `data-pipeline/build_wordifications_v14.py`. Tracks
 #672.
 
-### 6.12 Recipe V15 — Spectral Indices
+### 6.12 Recipe V15: Spectral Indices
 
 NDVI, MNDWI, NBR, NDSI, EVI and SAVI are computed per pixel from the
 nearest VNIR/SWIR band approximations. Each index value is q-binned.
@@ -651,7 +651,7 @@ V15 is a *semantic* baseline rather than a performance recipe.
 
 **Builder:** `data-pipeline/build_wordifications_v15.py`.
 
-### 6.13 Recipe V16 — Foundation-Model Embedding Tokens (#674, scaffold)
+### 6.13 Recipe V16: Foundation-Model Embedding Tokens (#674, scaffold)
 
 A frozen pretrained hyperspectral foundation model (HyperSIGMA,
 arXiv:2406.11519, billion-parameter ViT pre-trained on 450K HSI scenes)
@@ -669,7 +669,7 @@ scoping doc at `wip/v16-scoping/`. GPU-only in practice.
 
 **Builder:** `data-pipeline/build_wordifications_v16.py`.
 
-### 6.14 Recipe V17 — Sparse-Coding Dictionary Atom
+### 6.14 Recipe V17: Sparse-Coding Dictionary Atom
 
 A `MiniBatchDictionaryLearning` over-complete dictionary
 (`K_atoms = 64`, `lasso_lars`, `n_nonzero_coefs = 8`) is fit on the
@@ -683,7 +683,7 @@ over (F-2 c_v mean 0.42, F-7 NMI mean 0.22).
 **Builder:** `data-pipeline/build_wordifications_v17.py`. Tracks
 #675.
 
-### 6.15 Recipe V18 — Graph-Laplacian Eigenvector Tokens
+### 6.15 Recipe V18: Graph-Laplacian Eigenvector Tokens
 
 A `K = 10` nearest-neighbour cosine-affinity graph is built over the
 sampled pixels. The first 16 eigenvectors of the symmetric-normalised
@@ -693,14 +693,14 @@ Vocabulary is `16 × Q = 128`.
 
 **When to use:** on scenes where labelled classes correspond to
 connected regions in the pixel-similarity graph (urban land-cover,
-agricultural fields). V18 produces a mid-range c_v on Pavia U (0.66 —
+agricultural fields). V18 produces a mid-range c_v on Pavia U (0.66, 
 not the highest among V13..V20; V14 and V20 score higher there) and
 places third on F-7 mean (0.43).
 
 **Builder:** `data-pipeline/build_wordifications_v18.py`. Tracks
 #676.
 
-### 6.16 Recipe V19 — UMAP Coordinate Tokens
+### 6.16 Recipe V19: UMAP Coordinate Tokens
 
 3D UMAP embedding (`n_neighbors = 15, min_dist = 0.1, random_state = 42`)
 of the labelled pixels; each axis is q-binned. Vocabulary is
@@ -713,7 +713,7 @@ semantic bridge.
 **Builder:** `data-pipeline/build_wordifications_v19.py`. Tracks
 #677.
 
-### 6.17 Recipe V20 — Mutual-Information-Weighted Band Tokens
+### 6.17 Recipe V20: Mutual-Information-Weighted Band Tokens
 
 V20 is V1 (band-frequency) re-emitted with per-band weights derived
 from the mutual information between band intensity and labels:
@@ -736,7 +736,7 @@ scenes. The only label-aware wordification in the sweep.
 ### 6.18 Document Granularity Recipes (Region / Patch / Hierarchical)
 
 The recipes in §6.1 – §6.9 control the *alphabet*. A separate
-dimension of choice — *what counts as one document* — is handled by
+dimension of choice, *what counts as one document*, is handled by
 `build_groupings.py` and produces SLIC, patch (7×7 and 15×15),
 Felzenszwalb, pixel and topic-dominant constructors. These are
 documented in [Local Reproduction Guide](Local-Reproduction-Guide)
@@ -762,19 +762,19 @@ is the second most important decision after wordification.
 
 Every corpus produced by the data pipeline is tagged with:
 
-- `recipe_id` — the registered ID in `data/manifests/corpus_recipes.json`
-- `dataset_id` — the source dataset
-- `scene_id` / `sample_id` — the source sample
-- `band_count`, `wavelengths_nm` — bands kept after thinning / masking
-- `quantisation_levels` — `Q`
-- `binning_scheme` — `uniform`, `quantile`, or `physical`
-- `normalisation_method` — see section 3
-- `document_definition` — see section 7
-- `vocabulary_size` — `V`
-- `document_count` — `D`
-- `document_length_distribution` — quartiles, mean, std
-- `random_seed` — for any randomised aggregation step
-- `bad_band_mask` — optional, list of excluded band indices
+- `recipe_id`: the registered ID in `data/manifests/corpus_recipes.json`
+- `dataset_id`: the source dataset
+- `scene_id` / `sample_id`: the source sample
+- `band_count`, `wavelengths_nm`: bands kept after thinning / masking
+- `quantisation_levels`: `Q`
+- `binning_scheme`: `uniform`, `quantile`, or `physical`
+- `normalisation_method`: see section 3
+- `document_definition`: see section 7
+- `vocabulary_size`: `V`
+- `document_count`: `D`
+- `document_length_distribution`: quartiles, mean, std
+- `random_seed`: for any randomised aggregation step
+- `bad_band_mask`: optional, list of excluded band indices
 
 These are the only metadata that allow topic claims to be **reversed**:
 given a topic-word distribution `φ_k`, contributors can recover the
@@ -805,7 +805,7 @@ evaluated systematically through F-1, F-2 and F-7 of the framework in
 the V-sweep (issues #606, #672, #675, #676, #677, #678). Headline
 result: V1 (current canonical) is *not* the best wordification on any
 F-7 axis across the six labelled scenes. The top three on F-7 mean
-NMI are V12 (0.534), V3 (0.524) and V20 (0.520) — within 0.014 of each
+NMI are V12 (0.534), V3 (0.524) and V20 (0.520), within 0.014 of each
 other. V20 (new, MI-weighted bands) wins both F-2 and F-7 on Indian
 Pines. V18 (graph-Laplacian eigenvectors) places third on F-7 mean and
 wins F-2 c_v on Pavia U within the V13..V20 subset. The backbone
@@ -842,7 +842,7 @@ and the corresponding methodology page have been corrected.
 | V13 VQ-VAE codebook | `(m, code)` (M=4, K=32) | `build_wordifications_v13.py` | derived only |
 | V14 CWT-Morlet | `(scale, position)` top-16 magnitudes | `build_wordifications_v14.py` | derived only |
 | V15 spectral indices | `(index, q_bin)` | `build_wordifications_v15.py` | derived only |
-| V16 foundation-model embedding | quantised HyperSIGMA latent — scaffolded only | `build_wordifications_v16.py` | _not yet built_ |
+| V16 foundation-model embedding | quantised HyperSIGMA latent, scaffolded only | `build_wordifications_v16.py` | _not yet built_ |
 | V17 sparse-coding atom | `(atom, abundance_bin)` (K=64) | `build_wordifications_v17.py` | derived only |
 | V18 graph-Laplacian eigvec | `(eigvec, bin)` (K_eigen=16) | `build_wordifications_v18.py` | derived only |
 | V19 UMAP coord | `(axis, q_bin)` (3 axes) | `build_wordifications_v19.py` | derived only |

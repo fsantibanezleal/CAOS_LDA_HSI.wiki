@@ -101,7 +101,7 @@ being topic-modelling work themselves.
 - Dieng, A. B., Ruiz, F. J. R., Blei, D. M. (2020). *Topic Modeling in
   Embedding Spaces*. **TACL** 8, 439–453.
 
-## 4. PTM On Hyperspectral Data — Line Of Work
+## 4. PTM On Hyperspectral Data: Line Of Work
 
 The active research-frontier line that this project tracks. Where a
 DOI or arXiv ID is omitted below it should be filled in via the
@@ -195,22 +195,22 @@ DOI or arXiv ID is omitted below it should be filled in via the
   ASTER + JHU spectral library lineage).
   <https://speclib.jpl.nasa.gov/>. Used as a cross-check companion
   to USGS splib07 v7 in the topic--library matching layer.
-- Indian Pines — Baumgardner, M. F., Biehl, L. L., Landgrebe, D. A.
+- Indian Pines: Baumgardner, M. F., Biehl, L. L., Landgrebe, D. A.
   (2015). *220 Band AVIRIS Hyperspectral Image Data Set: June 12,
   1992 Indian Pine Test Site 3*. Purdue University Research
   Repository. [doi](https://doi.org/10.4231/R7RX991C). Authoritative
   archive (the UPV/EHU GIC mirror linked below is the practical
   download point).
-- Hyperspectral Remote Sensing Scenes — UPV/EHU GIC research group.
+- Hyperspectral Remote Sensing Scenes: UPV/EHU GIC research group.
   <https://www.ehu.eus/ccwintco/index.php/Hyperspectral_Remote_Sensing_Scenes>
-- Borsoi, R. et al. — public unmixing benchmarks
+- Borsoi, R. et al.: public unmixing benchmarks
   ([github.com/ricardoborsoi](https://github.com/ricardoborsoi)).
-- WHU-Hi (Wuhan University) — HanChuan, HongHu, LongKou benchmark
+- WHU-Hi (Wuhan University): HanChuan, HongHu, LongKou benchmark
   scenes. Tracked.
 - HyRANK Hyperspectral Benchmark Dataset (IEEE GRSS 2018).
-- Houston 2013 / 2018 / 2020 — IEEE GRSS Data Fusion Contest. Tracked.
-- EuroSAT (Sentinel-2) — Helber, P. et al. (2019). **JSTARS**.
-- HIDSAG (this project) — see section 1.
+- Houston 2013 / 2018 / 2020: IEEE GRSS Data Fusion Contest. Tracked.
+- EuroSAT (Sentinel-2): Helber, P. et al. (2019). **JSTARS**.
+- HIDSAG (this project): see section 1.
 
 ## 6b. Bayesian Inference / Convergence Diagnostics
 

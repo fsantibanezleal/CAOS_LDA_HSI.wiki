@@ -53,7 +53,7 @@ The deep encoders close three specific gaps in that battery:
 > [Seed Stability §7.5](Seed-Stability-and-Reproducibility) applies
 > **only to the canonical LDA family**. Deep encoders (CAE-1D /
 > CAE-2D / CAE-3D / β-VAE) always consume the full B-band cube as
-> input — re-training them per (vnir / swir / no_water /
+> input, re-training them per (vnir / swir / no_water /
 > top_50_fisher) band-mask was deemed out of scope because the
 > deep encoders' inductive bias is convolutional over the full
 > spectral axis, and band selection would require redesigning the
@@ -84,7 +84,7 @@ All encoders are trained with **Adam** (`lr = 1e-3`), batch size
 β-VAE / **60 epochs** for 2D and 3D. Loss curves are deterministic
 once the `torch.manual_seed(seed)` is fixed.
 
-## 3. CAE-1D — One-Dimensional Convolutional Autoencoder
+## 3. CAE-1D: One-Dimensional Convolutional Autoencoder
 
 CAE-1D treats each spectrum as a 1D signal of length `B` (number of
 bands) and applies convolutions along the spectral axis. This is the
@@ -109,7 +109,7 @@ latent budget, but a non-linear encoder.
       <path d="M 0 0 L 10 5 L 0 10 Z" fill="currentColor"/>
     </marker>
   </defs>
-  <text class="ttl" x="380" y="20" text-anchor="middle">CAE-1D — encoder + decoder</text>
+  <text class="ttl" x="380" y="20" text-anchor="middle">CAE-1D, encoder + decoder</text>
 
   <g transform="translate(0,40)">
     <rect class="blk"  x="20"  y="40" width="80" height="50"/>
@@ -171,7 +171,7 @@ and runs on CPU torch in seconds per scene. The single-linear
 decoder is a deliberate choice: a richer decoder would memorise the
 training distribution and obscure the geometric meaning of `z`.
 
-### 3.2 Multi-K Behaviour — Capacity-Driven Scaling
+### 3.2 Multi-K Behaviour: Capacity-Driven Scaling
 
 Across all six labelled scenes, CAE-1D macro-F1 on a 5-fold logistic
 probe of the latent (B-1 fair-baseline panel) scales **almost
@@ -257,11 +257,11 @@ monotonically** with K:
 The most striking single result in the multi-K curve is on KSC, the
 collapse-prone scene where the canonical LDA fit produces a
 theta-logistic macro-F1 of `0.021`. CAE-1D at `K=32` recovers
-`F1 = 0.710` on the same labelled subset — a 33× improvement. The
+`F1 = 0.710` on the same labelled subset, a 33× improvement. The
 spectra carry the discriminative signal; the failure on KSC is in
 the topic basis, not the data.
 
-## 4. CAE-2D — Spatial-Patch Autoencoder
+## 4. CAE-2D: Spatial-Patch Autoencoder
 
 CAE-2D operates on `5 × 5` spatial patches around each labelled
 pixel, with the `B` bands as channels. The hypothesis is that
@@ -286,7 +286,7 @@ per-pixel encoder cannot access.
       <path d="M 0 0 L 10 5 L 0 10 Z" fill="currentColor"/>
     </marker>
   </defs>
-  <text class="ttl" x="380" y="20" text-anchor="middle">CAE-2D — 5×5 patches, B channels</text>
+  <text class="ttl" x="380" y="20" text-anchor="middle">CAE-2D, 5×5 patches, B channels</text>
   <g transform="translate(0,40)">
     <rect class="blk"  x="20"  y="35" width="100" height="60"/>
     <text class="lbl" x="70"  y="62" text-anchor="middle">Patch</text>
@@ -334,10 +334,10 @@ The decoder reshapes a `B × 5 × 5 = 25B` linear lift back to the
 patch and computes MSE against the input. Borders pad with zeros
 at the cube edge.
 
-## 5. CAE-3D — Spectral-Spatial 3D Autoencoder
+## 5. CAE-3D: Spectral-Spatial 3D Autoencoder
 
 CAE-3D treats the patch as a single-channel 3D volume of shape
-`(1, B, 5, 5)` — the spectral dimension is treated as the depth
+`(1, B, 5, 5)`, the spectral dimension is treated as the depth
 axis with explicit 3D convolutions that span both spatial
 neighbours and adjacent bands.
 
@@ -359,7 +359,7 @@ neighbours and adjacent bands.
       <path d="M 0 0 L 10 5 L 0 10 Z" fill="currentColor"/>
     </marker>
   </defs>
-  <text class="ttl" x="380" y="20" text-anchor="middle">CAE-3D — single-channel 3D volume (1, B, 5, 5)</text>
+  <text class="ttl" x="380" y="20" text-anchor="middle">CAE-3D, single-channel 3D volume (1, B, 5, 5)</text>
   <g transform="translate(0,40)">
     <rect class="blk"  x="10"  y="35" width="100" height="60"/>
     <text class="lbl" x="60"  y="60" text-anchor="middle">Volume</text>
@@ -406,7 +406,7 @@ the patch surrounds. The centre-pixel anchor preserves the
 self-supervised objective without the quadratic cost of a full 3D
 deconvolution.
 
-This design choice has a measurable effect on stability — see
+This design choice has a measurable effect on stability, see
 [Seed Stability](Seed-Stability-and-Reproducibility#deep-encoder-seed-stability-4-methods-x-2-n-values).
 
 ### 5.2 CAE-3D Full-Patch Decoder Variant (`cae_3d_full_K`)
@@ -420,7 +420,7 @@ but **changes the decoder target from the centre-pixel spectrum to
 the entire `(B, 5, 5)` patch**:
 
 ```
-Decoder: Linear(K → B*P*P) — full-patch reconstruction
+Decoder: Linear(K → B*P*P), full-patch reconstruction
                             (vs. anchor's Linear(K → B))
 ```
 
@@ -446,12 +446,12 @@ average**, with scene-dependent direction.
 **Findings:**
 
 1. **Direction is consistent across capacity** on 5/6 scenes (IP,
-   Salinas, Salinas-A, KSC, Botswana) — the cycle-52 conclusion
+   Salinas, Salinas-A, KSC, Botswana), the cycle-52 conclusion
    that the decoder target is itself a hyperparameter generalises
    down in capacity.
 2. **Pavia U switches direction with capacity**: at K=4 the
    full-patch helps (+0.026), at K=8 it hurts (-0.023). This is a
-   single-scene capacity-dependent inversion worth flagging — at
+   single-scene capacity-dependent inversion worth flagging, at
    low capacity the latent is forced to encode broad spatial
    structure, which Pavia U benefits from; at higher capacity the
    anchor decoder uses the extra parameters more efficiently for
@@ -513,13 +513,13 @@ Bayesian evidence against the substitution is decisive. The deep
 latents (CAE-1D, CAE-2D, CAE-3D, β-VAE) are still useful as
 **flat readouts** in B-1 (linear probe) and B-4 (mutual
 information), where they compete favourably with θ on some scenes
-— but they cannot serve as gates.
+, but they cannot serve as gates.
 
 Why? θ's gating advantage rests on the **structural Dirichlet
-simplex constraint** LDA imposes — sparse, basis-aligned,
+simplex constraint** LDA imposes, sparse, basis-aligned,
 low-effective-rank distributions over K topics. Softmax projects
 deep latents onto a simplex *geometrically* (they sum to one) but
-not *structurally* — the latent geometry is dense, isotropic, and
+not *structurally*, the latent geometry is dense, isotropic, and
 rotation-equivariant. Per-topic specialists trained against
 θ-weighted samples implicitly assume the gate is sparse enough to
 make each specialist see a coherent subset of the data. Softmaxed
@@ -530,7 +530,7 @@ This is one of the cleaner negative results in the project: a
 falsifiable hypothesis ("any K-dim simplex projection should
 work") that the Bayesian posterior decisively falsifies.
 
-## 6. β-VAE — Variational Autoencoder With KL Regularisation
+## 6. β-VAE: Variational Autoencoder With KL Regularisation
 
 β-VAE replaces the deterministic latent with a Gaussian variational
 posterior `q(z | x) = N(μ(x), σ²(x))` and an isotropic Gaussian
@@ -562,7 +562,7 @@ to study the disentanglement-vs-expressivity tradeoff.
       <path d="M 0 0 L 10 5 L 0 10 Z" fill="currentColor"/>
     </marker>
   </defs>
-  <text class="ttl" x="380" y="20" text-anchor="middle">β-VAE — Linear MLP encoder → variational posterior → Linear decoder</text>
+  <text class="ttl" x="380" y="20" text-anchor="middle">β-VAE, Linear MLP encoder → variational posterior → Linear decoder</text>
   <g transform="translate(0,40)">
     <rect class="blk"  x="10"  y="40" width="80"  height="50"/>
     <text class="lbl" x="50"  y="60" text-anchor="middle">x</text>
@@ -613,7 +613,7 @@ the gradient flows through `μ` and `σ`:
 z = μ + σ ⊙ ε,    σ = exp(0.5 · log σ²),    ε ~ N(0, I)
 ```
 
-### 6.2 The β-Sweep — Posterior Collapse Phenomenology
+### 6.2 The β-Sweep: Posterior Collapse Phenomenology
 
 For a fixed latent dimension `K=8`, the β-VAE is trained for
 `β ∈ {1, 2, 4, 8, 16}`. The K-means(latent) ARI vs label is:
@@ -636,7 +636,7 @@ constant latent produces ARI = 0.
 
 The reverse pattern on Salinas-A is also informative. There the
 strong, compact 6-class signal dominates the KL regulariser at any
-β — the encoder has to emit informative `z` to satisfy the
+β, the encoder has to emit informative `z` to satisfy the
 reconstruction term, and a higher β actually **promotes** cleaner
 class separation (ARI 0.597 → 0.659 from β=1 to β=16). On Pavia U
 the urban-texture class boundaries are much weaker, so the same β
@@ -681,7 +681,7 @@ The key observations:
   is a low-information target compared with a full patch
   reconstruction, so the encoder picks any of many low-loss minima.
 
-## 8. Anomaly Indicators — A Surprising Negative Result
+## 8. Anomaly Indicators: A Surprising Negative Result
 
 The B-9 framework asks whether per-document reconstruction error
 correlates with classifier misclassification: a high-error document
@@ -716,15 +716,15 @@ Bengio ([2014](References#5-hyperspectral--multispectral-foundations),
 the gradient of the reconstruction loss locally encodes the score
 of the data-generating distribution, so reconstruction loss tracks
 data-manifold volume rather than class discriminability. Anomaly
-detection on deep latents therefore needs different signals — local
+detection on deep latents therefore needs different signals, local
 density estimates, classifier-margin proxies, or the encoder
-log-Jacobian — not the recon loss.
+log-Jacobian, not the recon loss.
 
 ## 9. Tools And Libraries
 
 | Concern | Tool |
 |---|---|
-| Tensor + autograd | `torch 2.11.0` (CPU or CUDA 12.6 build — auto-detect) |
+| Tensor + autograd | `torch 2.11.0` (CPU or CUDA 12.6 build, auto-detect) |
 | Optimiser | `torch.optim.Adam` |
 | Data loading | `torch.utils.data.DataLoader`, `TensorDataset` |
 | Reproducibility | `torch.manual_seed` + `numpy` PRNG |
@@ -752,7 +752,7 @@ reference RTX 4070 Laptop (8 GB VRAM, CUDA 12.6) we measured
 | ProdLDA + ETM × 6 scenes | ~30 min | ~1-2 min | ~20x |
 
 GPU vs CPU determinism: cae_3d_full K=8 differs by ±0.010 ARI between
-the two devices — well below the per-seed σ ≈ 0.05 that the
+the two devices, well below the per-seed σ ≈ 0.05 that the
 seed-stability matrix establishes. Methodological conclusions
 (rankings, posterior dominance, ratios) are unchanged.
 
@@ -763,7 +763,7 @@ decoder grows quadratically in `K · B · P · P`). See
 for install instructions, sanity checks, and the device-agnostic
 fallback path.
 
-## 9.1 ETM — Embedded Topic Model (cycle 59)
+## 9.1 ETM: Embedded Topic Model (cycle 59)
 
 The Dieng-Ruiz-Blei 2020 **Embedded Topic Model** ships alongside
 ProdLDA in `build_neural_topic_models.py`. It replaces ProdLDA's
@@ -809,7 +809,7 @@ the canonical 220-per-class stratified sample. Output:
 
 The builder loads each variant's `theta.npy` (LDA from
 `data/local/lda_fits`, ProdLDA + ETM from
-`data/local/topic_variants/<variant>`) — all on the same pixel set
+`data/local/topic_variants/<variant>`), all on the same pixel set
 because every fit uses `RANDOM_STATE = 42` for the stratified
 sample. Per method it computes:
 
@@ -841,7 +841,7 @@ Wins: **LDA 4/6, ETM 1/6, ProdLDA 1/6**.
    reliably dominate.
 
 2. **Kennedy SC topic-collapse rescue**: LDA on KSC produces ARI
-   ≈ 0.000 — this is the same KSC topic-collapse issue documented
+   ≈ 0.000, this is the same KSC topic-collapse issue documented
    since cycle 5, where the canonical LDA fit allocates >91% of
    probability mass to a single dominant topic. **Both neural
    variants rescue clustering quality to ~+0.22 ARI**. Practical
@@ -867,7 +867,7 @@ model family**:
 - **Use ETM as a second-pass option** when LDA struggles or when a
   smoother embedding-aligned topic basis is desired.
 - **Use ProdLDA only on collapse-prone scenes** (KSC, where it
-  marginally beats ETM) — otherwise it is dominated by ETM.
+  marginally beats ETM), otherwise it is dominated by ETM.
 
 The deep encoders (CAE-1D / 2D / 3D, β-VAE) remain a **separate**
 methodological axis: they compete with theta as flat compressions
@@ -883,7 +883,7 @@ Cycle 62 extends `build_neural_topic_comparison` (v0.2) to compute
 `CoherenceModel`) on the top-15 words per topic for each variant,
 on the same canonical 220-per-class stratified sample. The
 expected metric on band-frequency tokens is **c_v** (Röder 2015
-sliding-window) — the doc-cooccurrence-based c_npmi and u_mass
+sliding-window), the doc-cooccurrence-based c_npmi and u_mass
 saturate to ≈ 0 because almost every document contains every
 band-token.
 
@@ -909,7 +909,7 @@ exposed at scene level**:
 - **LDA** wins ARI (4/6) but loses coherence (0/6). The symmetric
   Dirichlet prior produces less coherent but more class-aligned
   theta.
-- **ETM** lands between on both axes — slight ARI gain over
+- **ETM** lands between on both axes: slight ARI gain over
   ProdLDA, slight c_v regression. The word-embedding regulariser
   smooths ϕ in `(rho × alpha.T)` space but does not push
   coherence past ProdLDA's free-form maximum.
@@ -944,7 +944,7 @@ Then aggregates **mean / std / min / max** across seeds. Output:
 `data/derived/neural_topic_seed_stability/<scene>.json` served at
 `/api/neural-topic-seed-stability/{scene_id}`.
 
-GPU-accelerated via cycle 59 — full 60-fit sweep
+GPU-accelerated via cycle 59, full 60-fit sweep
 (2 methods × 5 seeds × 6 scenes) completes in **~25 min on RTX
 4070 Laptop**.
 
@@ -961,12 +961,12 @@ Mean ± std across N=5 seeds:
 
 ### Findings under variance estimation
 
-1. **ETM beats ProdLDA on ARI on every scene (6/6)** — the cycle
+1. **ETM beats ProdLDA on ARI on every scene (6/6)**: the cycle
    61 single-seed "5/6" finding was conservative. With variance
    estimates, ETM dominates clustering quality everywhere; margins
    range from +0.014 (KSC) to +0.150 (Salinas).
 
-2. **ProdLDA beats ETM on c_v on every scene (6/6)** — the cycle
+2. **ProdLDA beats ETM on c_v on every scene (6/6)**: the cycle
    62 finding holds with seed averaging.
 
 3. **Variance is small** (all ARI σ ≤ 0.03; all c_v σ ≤ 0.05
@@ -975,7 +975,7 @@ Mean ± std across N=5 seeds:
    tokens.
 
 4. **The coherence-vs-discriminability tradeoff is robust to seed
-   averaging** — not a single-seed artifact. ETM ⪰ ProdLDA on ARI
+   averaging**, not a single-seed artifact. ETM ⪰ ProdLDA on ARI
    while ProdLDA ⪰ ETM on c_v decisively across all 6 scenes.
 
 The Benchmarks `NeuralTopicComparisonSection` now displays mean ±

@@ -201,7 +201,7 @@ covered for HIDSAG are:
 - raw-spectrum logistic regression / ridge regression
 - PCA-features logistic regression / ridge
 - topic-mixture features (pixel / cube / region documents) logistic regression / ridge
-- **topic-routed regression — soft θ-gated per-topic Ridge ensemble** (the
+- **topic-routed regression: soft θ-gated per-topic Ridge ensemble** (the
   central contribution: per-topic Ridge fit with `sample_weight = θ_k`,
   prediction `Σ_k θ_k · f_k(x)`, gated by the region-document representation;
   the older per-dominant-topic *hard* route is retained only as an ablation)
@@ -244,7 +244,7 @@ group-aware split discipline.
 
 - replace heuristic bad-band masks with source-aware masks per
   acquisition mode
-- ~~port the cycle 126 band-mask sweep to HIDSAG~~ — **shipped in
+- ~~port the cycle 126 band-mask sweep to HIDSAG~~: **shipped in
   cycle 138**: `build_band_masked_topic_models_hidsag.py` is the
   HIDSAG companion builder. 5 subsets × 4 masks = 20 LDA refits,
   served at `/api/band-masks-hidsag` and
@@ -253,7 +253,7 @@ group-aware split discipline.
   instead of H × W × K sidecar), no per-pixel label
   (`top_50_fisher` mask replaced with `top_50_between_cov_variance`
   using sample-level covariate tags). UI surface lives in the
-  `bandmask` Workspace tab — the same tab id automatically resolves
+  `bandmask` Workspace tab, the same tab id automatically resolves
   to `HidsagBandMaskTab.tsx` when the current subset is HIDSAG.
 - strengthen group-aware splits across all five subsets
 - add absorption-feature (V5) and slope (V6) tokenisation pipelines
@@ -279,11 +279,11 @@ subsets:
 | PORPHYRY | 6 | 56 | 250 / 222 | 50 |
 
 > **Document-granularity note.** The `n_docs` column above is the
-> **band-mask** builder's document count — one document per
+> **band-mask** builder's document count, one document per
 > (sample, crop ROI) tuple, matching the `sample_count` and
 > `crop_count` fields of `hidsag_subset_inventory.json`. The
 > **canonical** (non-masked) HIDSAG fit in `topic_variants/` uses a
-> finer granularity — one document per (sample, crop, cube) tuple,
+> finer granularity, one document per (sample, crop, cube) tuple,
 > which on the same five subsets yields 318 / 297 / 60 / 318 / 168
 > documents respectively (GEOCHEM / MINERAL1 / MINERAL2 / GEOMET-then-
 > 168-PORPHYRY ordering from the inventory's `cube_file_count`).
@@ -296,7 +296,7 @@ subsets:
 > band-mask sweep above reports the band-mask (sample/crop) one.
 
 The `top_50_fisher` mask in the labelled-scene sweep is replaced
-here by `top_50_between_cov_variance` — HIDSAG has no per-pixel
+here by `top_50_between_cov_variance`, HIDSAG has no per-pixel
 ground-truth label, so we rank bands by the fraction of total
 variance attributable to differences between covariate groups:
 
@@ -340,8 +340,8 @@ counterpart that allows third parties to reproduce the same kind of
 experiment under real laboratory measurements, with full transparency
 of acquisition mode, sample provenance and license terms.
 
-Without HIDSAG, the project's strongest experimental claim — *spectral
+Without HIDSAG, the project's strongest experimental claim, *spectral
 variability inside a sample carries supervised signal that beats global
-baselines* — would remain a closed-data result. With HIDSAG, the claim
+baselines*, would remain a closed-data result. With HIDSAG, the claim
 becomes reproducible by anyone with a Python environment and the
 public CAOS_LDA_HSI repository.

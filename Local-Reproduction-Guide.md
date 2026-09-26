@@ -19,10 +19,10 @@ intentionally excluded.
 
 The repository ships two virtual environments by design:
 
-- `.venv` — light, holds the FastAPI backend dependencies
+- `.venv`: light, holds the FastAPI backend dependencies
   (`requirements.txt`)
-- `.venv-pipeline` — heavy, holds the scientific stack used by the
-  data pipeline (`data-pipeline/requirements.txt` — numpy, scipy,
+- `.venv-pipeline`: heavy, holds the scientific stack used by the
+  data pipeline (`data-pipeline/requirements.txt`, numpy, scipy,
   scikit-learn, scikit-image, gensim, pyLDAvis, etc.)
 
 Splitting the environments keeps the production app small (~30 MB of
@@ -160,7 +160,7 @@ After `dev` or `preview` are running, verify the API surface:
 ```
 
 The smoke script hits the canonical endpoints and the canonical
-static assets, asserting `200`. Failure means a payload is missing —
+static assets, asserting `200`. Failure means a payload is missing, 
 usually because a derived script has not been run yet.
 
 **Cycle 108 contract** (added 2026-05-12). The smoke harness now
@@ -298,7 +298,7 @@ done
 ANTHROPIC_API_KEY=$KEY \
     .venv-pipeline/Scripts/python.exe data-pipeline/build_b12_llm_tea_leaves.py  # B-12
 
-# 4. Stability — LDA at canonical K, K-sensitivity, deep, classical
+# 4. Stability: LDA at canonical K, K-sensitivity, deep, classical
 .venv-pipeline/Scripts/python.exe data-pipeline/build_topic_stability.py
 CAOS_TOPIC_STABILITY_N_SEEDS=15 \
     .venv-pipeline/Scripts/python.exe data-pipeline/build_topic_stability.py
@@ -340,13 +340,13 @@ results are reproducible without specialised hardware.
 Three artifacts together pin down the contract any re-runner has
 to satisfy:
 
-1. **`research_core/raw_scenes.py`** — locks the `load_scene`
+1. **`research_core/raw_scenes.py`**: locks the `load_scene`
    semantics (band rejection, valid-spectrum mask, stratified
    sample). Changing it breaks every downstream builder.
-2. **`data-pipeline/<builder>.py` + `requirements.txt`** — each
+2. **`data-pipeline/<builder>.py` + `requirements.txt`**: each
    builder is deterministic given the curated input, the seed,
    and the pinned package versions.
-3. **`data/derived/manifests/index.json`** — declares the public
+3. **`data/derived/manifests/index.json`**: declares the public
    contract. Bytes counts, file paths, claims-allowed entries, and
    a `git_sha` field that records the source commit.
 

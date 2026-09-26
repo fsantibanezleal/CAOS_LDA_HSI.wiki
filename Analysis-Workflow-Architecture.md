@@ -1,15 +1,15 @@
 # Analysis Workflow Architecture
 
 This page describes the **end-to-end pipeline architecture** of the
-project — from raw HSI cube ingestion to public web visualisation —
+project, from raw HSI cube ingestion to public web visualisation, 
 as a coherent sequence of stages with well-defined inputs and
 outputs. It is the system-level companion to:
 
-- [Scientific Thesis and Method](Scientific-Thesis-and-Method) — the
+- [Scientific Thesis and Method](Scientific-Thesis-and-Method): the
   *what* and *why*
-- [Backend Architecture and Payloads](Backend-Architecture-and-Payloads) —
+- [Backend Architecture and Payloads](Backend-Architecture-and-Payloads), 
   the API surface and JSON schemas
-- [Web App Workflow and GUI](Web-App-Workflow-and-GUI) — the
+- [Web App Workflow and GUI](Web-App-Workflow-and-GUI): the
   user-facing experience
 
 The architecture is intentionally **stage-functional**: each stage
@@ -17,7 +17,7 @@ reads from a well-defined upstream artifact and writes to a
 well-defined downstream artifact, so any single stage can be
 re-run, validated, or replaced without touching the others.
 
-## 1. Macro Architecture — Five Layers
+## 1. Macro Architecture: Five Layers
 
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" role="img" aria-label="Five-layer architecture">
@@ -42,23 +42,23 @@ re-run, validated, or replaced without touching the others.
 
   <g transform="translate(60,50)">
     <rect class="ly ly1" x="0"   y="0"  width="640" height="60"/>
-    <text class="lbl" x="20"  y="26">L1 — Raw / Source Layer</text>
+    <text class="lbl" x="20"  y="26">L1, Raw / Source Layer</text>
     <text class="sub" x="20"  y="48">data/raw/<scene>.{mat,zip,fits}, fetcher scripts, license / provenance manifests</text>
 
     <rect class="ly ly2" x="0"   y="80" width="640" height="60"/>
-    <text class="lbl" x="20"  y="106">L2 — Curated Per-Scene Layer (research_core)</text>
-    <text class="sub" x="20"  y="128">load_scene(scene_id) → (cube, gt, wavelengths) — band rejection, valid-spectrum mask</text>
+    <text class="lbl" x="20"  y="106">L2, Curated Per-Scene Layer (research_core)</text>
+    <text class="sub" x="20"  y="128">load_scene(scene_id) → (cube, gt, wavelengths), band rejection, valid-spectrum mask</text>
 
     <rect class="ly ly3" x="0"   y="160" width="640" height="60"/>
-    <text class="lbl" x="20"  y="186">L3 — Pipeline / Builders (data-pipeline/build_*.py, 67 builders)</text>
+    <text class="lbl" x="20"  y="186">L3, Pipeline / Builders (data-pipeline/build_*.py, 67 builders)</text>
     <text class="sub" x="20"  y="208">topic models, deep encoders, validation panels, statistics, anomaly</text>
 
     <rect class="ly ly4" x="0"   y="240" width="640" height="60"/>
-    <text class="lbl" x="20"  y="266">L4 — Derived Layer (data/derived/&lt;builder&gt;/&lt;scene&gt;.json)</text>
+    <text class="lbl" x="20"  y="266">L4, Derived Layer (data/derived/&lt;builder&gt;/&lt;scene&gt;.json)</text>
     <text class="sub" x="20"  y="288">curate_for_web.py manifests every artifact, audit_manifest.py validates byte sizes / orphans</text>
 
     <rect class="ly ly5" x="0"   y="320" width="640" height="60"/>
-    <text class="lbl" x="20"  y="346">L5 — App Layer (FastAPI + Vite/React SPA)</text>
+    <text class="lbl" x="20"  y="346">L5, App Layer (FastAPI + Vite/React SPA)</text>
     <text class="sub" x="20"  y="368">~62 typed endpoints (post-c351 cleanup), smoke harness covers ~75 paths + SPA shell</text>
 
     <line class="arr" x1="320" y1="60"  x2="320" y2="80"/>
@@ -70,7 +70,7 @@ re-run, validated, or replaced without touching the others.
 </svg>
 ```
 
-### 1.1 Layer 1 — Raw / Source
+### 1.1 Layer 1: Raw / Source
 
 The unchanged source data. Public HSI scenes are ingested via
 `data-pipeline/fetch_public_hsi.py` (UPV/EHU's public Indian Pines /
@@ -83,7 +83,7 @@ fetcher is idempotent. The `data/raw/` tree is gitignored;
 provenance manifests under `data/manifests/raw_sources.json` are
 committed and tracked.
 
-### 1.2 Layer 2 — Curated Per-Scene
+### 1.2 Layer 2: Curated Per-Scene
 
 `research_core/raw_scenes.py` provides a uniform `load_scene(scene_id)`
 function that returns `(cube, gt, wavelengths_nm)` for every
@@ -95,7 +95,7 @@ downstream builder.
 The curated layer is **what the rest of the project sees as "the
 data"**. A single edit here propagates to all builders consistently.
 
-### 1.3 Layer 3 — Pipeline / Builders
+### 1.3 Layer 3: Pipeline / Builders
 
 The builders are independent Python modules in `data-pipeline/`,
 one per analytical surface. Convention:
@@ -138,7 +138,7 @@ data-pipeline/
 ├── build_hidsag_cross_preprocessing_stability.py  # B-6 follow-up HIDSAG
 ├── build_hierarchical_super_topics.py  # cross-scene super-topics
 ├── build_lda_sweep.py                  # K-sweep K∈{4..16}, recommended_K (c107)
-├── build_band_masked_topic_models.py   # Step 8 — 4 masks × 6 scenes (c126)
+├── build_band_masked_topic_models.py   # Step 8, 4 masks × 6 scenes (c126)
 ├── build_band_mask_canonical_comparison.py  # paired ARI / Hungarian / KL (c127)
 └── ...
 ```
@@ -163,7 +163,7 @@ data-pipeline/
   KL on P(L|t). Output: `data/derived/band_masks/canonical_comparison.json`.
 
 `build_topic_to_data.py` also gained a per-pixel **theta_grid sidecar**
-in cycle 121 — see Layer 4 below.
+in cycle 121, see Layer 4 below.
 
 Builders are written so that:
 
@@ -177,7 +177,7 @@ Builders are written so that:
 - They are idempotent: a re-run produces a byte-identical artifact
   given the same seed.
 
-### 1.4 Layer 4 — Derived / Manifest
+### 1.4 Layer 4: Derived / Manifest
 
 `data-pipeline/curate_for_web.py` walks the `data/derived/` tree
 and emits `data/derived/manifests/index.json`, which is the
@@ -216,7 +216,7 @@ list so the auditor accepts them. Manifest count went from 1592
 (pre-c100) to 1705 (post-c127) to 3895 (current, post-HIDSAG/v-sweep band-mask
 sweep).
 
-### 1.5 Layer 5 — App
+### 1.5 Layer 5: App
 
 The FastAPI backend (`app/main.py` + `app/routers/content.py`)
 mounts `data/derived/` as `/generated/*` static files for direct
@@ -250,7 +250,7 @@ labelled scene like Indian Pines from raw to backend payload:
       <path d="M 0 0 L 10 5 L 0 10 Z" fill="currentColor"/>
     </marker>
   </defs>
-  <text class="ttl" x="380" y="22" text-anchor="middle">Per-scene flow — Indian Pines (illustrative)</text>
+  <text class="ttl" x="380" y="22" text-anchor="middle">Per-scene flow, Indian Pines (illustrative)</text>
 
   <g transform="translate(40,50)">
     <rect class="raw" x="0"   y="0"   width="160" height="60"/>
@@ -346,10 +346,10 @@ that each produce one JSON per scene per method per K. The
 fanout is what gives the project its multi-axis evaluation
 capacity.
 
-## 3. The Two Document Constructions — A Note On Design
+## 3. The Two Document Constructions: A Note On Design
 
 The most critical design choice in the project is the **document
-constructor** — how a continuous spectrum becomes the discrete
+constructor**, how a continuous spectrum becomes the discrete
 "document" LDA expects. The project uses **two parallel families**
 of constructors, both consumed by topic models simultaneously:
 
@@ -366,7 +366,7 @@ of constructors, both consumed by topic models simultaneously:
    matrices quantify which segmentation best matches the ground-
    truth class boundaries.
 
-These two families are orthogonal — a topic model can be fit on
+These two families are orthogonal, a topic model can be fit on
 band-frequency tokens *within* SLIC super-pixel documents, etc.
 The current canonical fit uses the V3 band-frequency tokenisation
 on per-pixel documents because that combination has the cleanest
@@ -397,13 +397,13 @@ There is no third tier. The project is intentionally
 Three artifacts together pin down the contract that any
 re-runner has to satisfy:
 
-1. **`research_core/raw_scenes.py`** — locks `load_scene` semantics.
+1. **`research_core/raw_scenes.py`**: locks `load_scene` semantics.
    Changing it breaks every downstream builder.
-2. **`data-pipeline/<builder>.py`** — each builder's main function
+2. **`data-pipeline/<builder>.py`**: each builder's main function
    is deterministic given the (curated input, seed). The seed is
    either a module constant (`RANDOM_STATE = 42`) or an env-var
    override (`CAOS_*` family).
-3. **`data/derived/manifests/index.json`** — declares the public
+3. **`data/derived/manifests/index.json`**: declares the public
    contract. Bytes counts, file paths, claims-allowed entries, and
    a `git_sha` field that records the source commit.
 

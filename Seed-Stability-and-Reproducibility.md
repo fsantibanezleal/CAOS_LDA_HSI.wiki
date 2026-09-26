@@ -407,7 +407,7 @@ Read the table left-to-right by stability:
   The NNDSVD random-row randomiser is sensitive to small data
   whose Frobenius norm is dominated by a few components.
 - **LDA**: stochastic via the variational EM seed. Off-diag mean
-  in `[0.958, 0.985]` across all scenes — the most stable model
+  in `[0.958, 0.985]` across all scenes, the most stable model
   with non-trivial intrinsic stochasticity.
 - **CAE-2D**: spatial-context regularises the encoder against
   initialisation drift. Range `[0.708, 0.974]`.
@@ -416,7 +416,7 @@ Read the table left-to-right by stability:
   decoder is a low-information target (see
   [Deep Representations § 5](Deep-Representations#5-cae-3d-spectral-spatial-3d-autoencoder)).
 - **dense-AE**: sklearn `MLPRegressor` with ReLU and a hard
-  bottleneck. The most variable classical method — an Indian Pines
+  bottleneck. The most variable classical method, an Indian Pines
   K=4 fit collapses to ARI = 0.0 on some seed pairs.
 - **β-VAE**: the **least stable** method in the project. Botswana
   off-diag mean of 0.183 (N=7) or 0.266 (N=15) is the lowest cell
@@ -432,7 +432,7 @@ Read the table left-to-right by stability:
     .ax  { fill: none; stroke: currentColor; stroke-width: 1; }
     .gd  { fill: none; stroke: currentColor; stroke-width: 0.5; opacity: 0.25; }
   </style>
-  <text class="ttl" x="380" y="22" text-anchor="middle">Nine-method stability ladder — off-diag cluster ARI averaged across 6 scenes</text>
+  <text class="ttl" x="380" y="22" text-anchor="middle">Nine-method stability ladder, off-diag cluster ARI averaged across 6 scenes</text>
 
   <g transform="translate(120,60)">
     <line class="ax" x1="0" y1="280" x2="540" y2="280"/>
@@ -481,7 +481,7 @@ Read the table left-to-right by stability:
 </svg>
 ```
 
-## 6. N-Sensitivity — Are 7 Seeds Enough?
+## 6. N-Sensitivity: Are 7 Seeds Enough?
 
 The default of N=7 seeds was inherited from the
 Greene-O'Callaghan-Cunningham 2014 protocol. Whether it is enough
@@ -501,18 +501,18 @@ N=15 and the deep-method builders at N=15 to get a tighter answer.
 Two patterns:
 
 - **LDA off-diag is statistically tight at N=7**. Differences
-  between N=7 and N=15 are all within ±0.02 — sampling more seeds
+  between N=7 and N=15 are all within ±0.02, sampling more seeds
   doesn't change the reading because LDA is genuinely stable.
 - **Deep methods drift slightly with N**. CAE-1D Indian Pines drops
   0.813 → 0.762 (more seeds expose more variance). β-VAE Botswana
   rises 0.183 → 0.266 (the 7-seed sample happened to include
   unusually-divergent pairs).
 
-The qualitative ranking — LDA > CAE-2D > CAE-1D > CAE-3D > β-VAE —
+The qualitative ranking, LDA > CAE-2D > CAE-1D > CAE-3D > β-VAE, 
 holds at both N=7 and N=15. No conclusion of the project depends
 on the specific seed budget.
 
-## 7. K-Sensitivity — Is The Canonical-K Choice Brittle?
+## 7. K-Sensitivity: Is The Canonical-K Choice Brittle?
 
 A separate sensitivity analysis swept the LDA topic-stability
 builder over **K offsets from the canonical** (K-2, K-1, K, K+1,
@@ -535,7 +535,7 @@ the gap is operationally negligible.
 This justifies fixing the canonical K at the master-plan default and
 not running an exhaustive K-sweep for the stability axis specifically.
 
-## 7.5. Band-Mask Sensitivity — Is The Spectral Window Brittle?
+## 7.5. Band-Mask Sensitivity: Is The Spectral Window Brittle?
 
 Beyond seeds (§5-§6) and K (§7), a third reproducibility axis is the
 **spectral window**: does the topic recovery survive band-restriction?
@@ -580,8 +580,8 @@ For every (scene, mask) tuple the comparison computes:
 | Botswana | **0.11** | no_water (0.13) |
 
 KSC + Botswana topic identities are **not** robust to band-restriction
-under *any* of the four masks tested (paired ARI ≈ 0.01 — essentially
-random alignment). Salinas-A under SWIR-only sits at 0.77 — the
+under *any* of the four masks tested (paired ARI ≈ 0.01, essentially
+random alignment). Salinas-A under SWIR-only sits at 0.77, the
 canonical topic structure is almost entirely SWIR-driven on that
 scene.
 

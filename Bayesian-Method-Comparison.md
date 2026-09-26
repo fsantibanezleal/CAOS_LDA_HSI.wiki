@@ -57,7 +57,7 @@ had no such constraint and ran 2 chains (issue #817; see §2.1).
 The frequentist version of the question is: *given 5 paired folds
 of method A and method B, is the mean difference statistically
 significant?*. The answer is a Wilcoxon-Holm p-value with very low
-power at n=5 — the project's Wilcoxon panels uniformly report
+power at n=5, the project's Wilcoxon panels uniformly report
 p = 1.000 even when the visible mean difference is large.
 
 The Bayesian version is: *given 150 observations grouped by scene
@@ -66,9 +66,9 @@ answer is a full distribution and an HDI, not a binary verdict.
 
 The hierarchical model exploits two facts the data have on offer:
 
-- The **fold variance** (within-scene) is a nuisance — every fold
+- The **fold variance** (within-scene) is a nuisance: every fold
   is just a different train/test split of the same data.
-- The **scene variance** (between-scene) is informative — Pavia U
+- The **scene variance** (between-scene) is informative: Pavia U
   is harder than Salinas-A, and that's a real fact about the data,
   not the method.
 
@@ -163,14 +163,14 @@ of the same cells.
 
 The methods compared in the labelled-scene classification panel are:
 
-- `raw_logistic_regression` — logistic regression on the raw
+- `raw_logistic_regression`: logistic regression on the raw
   spectrum (strong baseline, `~B`-dim feature)
-- `pca_K_logistic_regression` — logistic on `pca_K` features
-- `topic_logistic_regression` — logistic on `theta` features (the
+- `pca_K_logistic_regression`: logistic on `pca_K` features
+- `topic_logistic_regression`: logistic on `theta` features (the
   "naive" topic readout)
-- `topic_routed_hard` — per-topic logistic specialists, prediction
+- `topic_routed_hard`: per-topic logistic specialists, prediction
   is from the dominant-topic specialist
-- `topic_routed_soft` — same per-topic specialists, prediction is
+- `topic_routed_soft`: same per-topic specialists, prediction is
   the soft mixture `Σ_k θ_k(x) P_k(y|x)`
 
 ### 2.2 Posterior Means And HDI
@@ -280,7 +280,7 @@ more than twenty times the spread of the top three method means: on
 labelled HSI scenes the choice of scene moves macro-F1 far more than
 the choice among raw, soft and hard routing.
 
-## 2.5 The Deep-Gate Posterior — Does Any Encoder Replace θ?
+## 2.5 The Deep-Gate Posterior: Does Any Encoder Replace θ?
 
 The original cycle-51 frequentist comparison asked whether **any
 deep encoder, projected onto a simplex via softmax, could replace
@@ -333,7 +333,7 @@ draws over 150 observations (5 methods × 6 scenes × 5 folds);
 Each μ is the method's mean macro-F1 over the 30 (scene, fold) cells
 of the deep-gate run (K = 8).
 
-### 2.5.3 Pairwise Dominance — Bayesian-Decisive Result
+### 2.5.3 Pairwise Dominance: Bayesian-Decisive Result
 
 Pairwise probabilities `P(μ_A > μ_B)` exceeding 0.95 (the
 conventional decisive threshold):
@@ -372,14 +372,14 @@ Three Bayesian-decisive findings:
 3. **The deep gates are close to each other** at the
    posterior level. CAE-1D-8 beats β-VAE-8 by 0.014 (P = 0.981), reflecting β-VAE's known posterior
    collapse on labelled scenes (see Deep-Representations.md).
-   Otherwise the encoder family doesn't matter — softmaxed
+   Otherwise the encoder family doesn't matter, softmaxed
    latents look the same.
 
 The interpretation is simple: **θ's gating advantage comes from
 the Dirichlet simplex constraint** that LDA imposes on its topic
 mixtures, not from K-dim compression alone. Softmax-projected deep
 latents satisfy the simplex constraint geometrically (they sum to
-one) but do not satisfy the **structural** simplex prior — the
+one) but do not satisfy the **structural** simplex prior, the
 sparse, basis-aligned, low-effective-rank distribution that
 characterises true Dirichlet-distributed mixtures. The deep
 encoders carry equivalent information, but in a form that the
@@ -400,7 +400,7 @@ This is one of the cleaner negative results in the project. The
 hypothesis "any K-dim simplex projection should suffice" was
 falsifiable, and the Bayesian posterior decisively falsifies it.
 
-## 3. The Regression Posterior — HIDSAG
+## 3. The Regression Posterior: HIDSAG
 
 ### 3.1 Model Specification
 
@@ -411,15 +411,15 @@ variable (GEOMET: Cu rec, Mo rec, work index, pH, lime consumption;
 MINERAL1: muscovite/sericite, biotite, quartz, anhydrite/gypsum
 fractions) and the methods are:
 
-- `raw_ridge_regression` — ridge regression on raw HIDSAG measurement spectra
-- `pls_regression` — partial least squares with K components
+- `raw_ridge_regression`: ridge regression on raw HIDSAG measurement spectra
+- `pls_regression`: partial least squares with K components
 - `cube_topic_mixture_linear_regression` / `topic_mixture_linear_regression` /
-  `region_topic_mixture_linear_regression` — ridge on the topic-mixture
+  `region_topic_mixture_linear_regression`, ridge on the topic-mixture
   representation at three document granularities (cube, sample, region)
-- `topic_routed_linear_regression` — **the proposed soft θ-gated ensemble**:
+- `topic_routed_linear_regression`: **the proposed soft θ-gated ensemble**:
   one ridge per topic, each fit with `sample_weight = θ_k`, prediction
   `Σ_k θ_k · f_k(x)` (the regression analogue of `topic_routed_soft`)
-- `topic_routed_hard_linear_regression` — **ablation**: the older hard route
+- `topic_routed_hard_linear_regression`: **ablation**: the older hard route
   (argmax-topic local model), retained only to isolate the value of soft gating
 
 **Degenerate-subset exclusion.** The pool is restricted to subsets with
@@ -612,7 +612,7 @@ the masked-vs-canonical dominant-topic maps plus the swap rate under
 Hungarian topic-id alignment.
 
 **Headline result across 23 successful (scene, mask) tuples** (Pavia
-U `swir` skipped — VNIR-only scene has no SWIR bands):
+U `swir` skipped, VNIR-only scene has no SWIR bands):
 
 | Scene | median paired ARI across masks | best single mask |
 |---|---|---|
@@ -666,7 +666,7 @@ also `CAOS_LDA_HSI_Paper/supplementary/journal/paired_ari_uncertainty.{tex,json}
 paper-side cycle ran a PPC on the hierarchical Bayesian classification
 model's residuals (140 observations × fixed-effects OLS). Findings:
 Shapiro-Wilk p = 0.0014, KS p = 0.043, excess kurtosis +1.39. The
-residuals are not exactly Gaussian — the body of the distribution
+residuals are not exactly Gaussian, the body of the distribution
 is well-aligned with N(0, σ̂²) but the tails carry excess mass. A
 Student-t with ~7 df would absorb the kurtosis without changing
 the headline P[A > B] rankings (which are dominated by mean
@@ -682,7 +682,7 @@ in the paper repo.
 F-4 maximises model parsimony (perplexity + coherence + stability
 on the corpus alone), the canonical rule maximises downstream
 interpretability (K < n_classes would foreclose on topic-routed-hard
-alignment). Not a contradiction — competing notions of "best K".
+alignment). Not a contradiction, competing notions of "best K".
 See `CAOS_LDA_HSI_Paper/supplementary/journal/suppl_D_mathematical_derivations.tex`
 §F-4.
 

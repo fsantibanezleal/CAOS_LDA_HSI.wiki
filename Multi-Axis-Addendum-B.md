@@ -1,12 +1,12 @@
-# Multi-Axis Addendum B — Topic-Space Evaluation Framework
+# Multi-Axis Addendum B: Topic-Space Evaluation Framework
 
 This page documents the **multi-axis evaluation battery** the
 project uses to defend a methodological claim that is otherwise
 fragile: *the topic space is useful as an intermediate
 representation*.
 
-The claim is fragile because a one-shot linear-probe comparison —
-"is theta as discriminative as the raw spectrum?" — almost always
+The claim is fragile because a one-shot linear-probe comparison, 
+"is theta as discriminative as the raw spectrum?", almost always
 answers **no**. A topic basis is a `K`-dim compression with a
 multinomial likelihood; the raw spectrum is `B`-dim. The unfair
 comparison **conflates compression with semantic structure**.
@@ -55,7 +55,7 @@ and pools the results in the offline-validation surface.
       <path d="M 0 0 L 10 5 L 0 10 Z" fill="currentColor" opacity="0.6"/>
     </marker>
   </defs>
-  <text class="ttl" x="380" y="22" text-anchor="middle">Twelve evaluation axes — what each one asks</text>
+  <text class="ttl" x="380" y="22" text-anchor="middle">Twelve evaluation axes, what each one asks</text>
 
   <g transform="translate(40,50)">
     <rect class="ax" x="0"   y="0"  width="160" height="60"/>
@@ -135,7 +135,7 @@ and pools the results in the offline-validation surface.
 Each axis is defined operationally below. For headline numbers see
 [Offline Validation and Benchmarks](Offline-Validation-and-Benchmarks).
 
-## 1. B-1 — Linear Probe Panel
+## 1. B-1: Linear Probe Panel
 
 **Question**: at the same `K`, does theta linearly separate the
 labels as well as PCA-K, NMF-K, ICA-K, dense-AE-K, CAE-1D-K,
@@ -151,7 +151,7 @@ runs the panel for it.
 
 **Headline finding**: theta loses to ICA-10 on **every labelled
 scene** in macro-F1. The fair-baseline question is therefore
-answered honestly — theta as a flat classification feature is
+answered honestly, theta as a flat classification feature is
 dominated by other K-dim compressions, **and that is exactly why
 the multi-axis battery is necessary**: the topic basis must justify
 itself on the other axes (B-2 reconstruction, B-3 gating,
@@ -172,12 +172,12 @@ Macro F1 per scene:
 - Botswana      → 0.284  (14)
 
 The KSC breakdown is the most informative: 12 of 13 classes carry
-F1 < 0.05 — the canonical basis is genuinely unaligned to the KSC
+F1 < 0.05, the canonical basis is genuinely unaligned to the KSC
 label set rather than weakly aligned on a few classes. This is
 consistent with the band-fragile result reported in
 [Bayesian-Method-Comparison §10](Bayesian-Method-Comparison.md#10-robustness-under-band-restriction-cycle-127).
 
-## 2. B-2 — Rate-Distortion Curve
+## 2. B-2: Rate-Distortion Curve
 
 **Question**: at varying `K`, how does the per-pixel reconstruction
 RMSE compare across LDA, NMF, PCA on the band-frequency
@@ -199,7 +199,7 @@ at reconstruction is wrong. LDA is good at *interpretable*
 compression where the reconstruction objective is the wrong
 yardstick.
 
-## 3. B-3 — Topic-Routed Classifier
+## 3. B-3: Topic-Routed Classifier
 
 **Question**: does theta as a **gate** over per-topic specialists
 beat raw_logistic and theta_logistic?
@@ -234,7 +234,7 @@ The pattern: theta as a **gate** over per-topic specialists on raw
 spectra adds value beyond raw_logistic; theta as a **flat feature**
 is dominated by raw_logistic by design.
 
-### 3.1 B-3 follow-up — Can Any Deep Encoder Replace θ As The Gate?
+### 3.1 B-3 follow-up: Can Any Deep Encoder Replace θ As The Gate?
 
 The topic-routed result raised an obvious follow-up: **is it the
 Dirichlet simplex constraint that θ enjoys, or just the K-dim
@@ -245,14 +245,14 @@ onto a simplex via softmax should gate just as well as θ.
 the same per-topic specialist sample-weight training, but with
 `gate_d(k)` substituted for `θ_d(k)`, where the gate is one of:
 
-- `theta_routed` — original LDA topic mixture (Dirichlet simplex
+- `theta_routed`: original LDA topic mixture (Dirichlet simplex
   natively)
-- `pca_8_routed` — PCA-8 latents softmaxed onto a simplex
-- `cae_1d_8_routed` — CAE-1D latent vectors softmaxed onto a
+- `pca_8_routed`: PCA-8 latents softmaxed onto a simplex
+- `cae_1d_8_routed`: CAE-1D latent vectors softmaxed onto a
   simplex
-- `beta_vae_8_routed` — β-VAE-8 latent means softmaxed onto a
+- `beta_vae_8_routed`: β-VAE-8 latent means softmaxed onto a
   simplex
-- `raw_logistic` — flat baseline (no gating)
+- `raw_logistic`: flat baseline (no gating)
 
 Output: `data/derived/topic_routed_deep_gate/<scene>.json`,
 served at `/api/topic-routed-deep-gate/{scene_id}`.
@@ -273,16 +273,16 @@ scene; raw_logistic wins on most scenes.
 Dirichlet simplex constraint LDA imposes (sparse, basis-aligned,
 low-effective-rank), not from K-dim compression alone. Softmax
 projects deep latents onto a simplex *geometrically* but not
-*structurally* — the gating mechanism does not transfer. Do not
+*structurally*, the gating mechanism does not transfer. Do not
 try to replace θ with a deep encoder in topic-routed classifiers;
 the Bayesian evidence against the substitution is decisive.
 
 This matters for the multi-axis framework: if you want a non-θ
 K-dim representation, use it as a **flat readout** in B-1 / B-4
-where deep latents do compete favourably with θ on some scenes —
+where deep latents do compete favourably with θ on some scenes, 
 but **not** as a gate.
 
-### 3.2 B-3 second follow-up — Family-wise neural-topic-model comparison (cycles 61–63)
+### 3.2 B-3 second follow-up: Family-wise neural-topic-model comparison (cycles 61–63)
 
 The B-3 follow-up of §3.1 keeps the gating mechanism fixed (per-topic
 specialists on the raw spectrum) and varies the gate `g(x)`. A
@@ -292,27 +292,27 @@ coherence on `\phi` top-15) and vary the **topic model** that
 produces `(\theta, \phi)`. Three families compete on the canonical
 220-per-class stratified sample:
 
-- **LDA** (gensim `LdaMulticore`) — symmetric Dirichlet prior,
+- **LDA** (gensim `LdaMulticore`): symmetric Dirichlet prior,
   collapsed-Gibbs posterior, `(K \times V)` topic-word matrix.
-- **ProdLDA** (Pyro, Srivastava-Sutton 2017) — Gaussian prior on
+- **ProdLDA** (Pyro, Srivastava-Sutton 2017): Gaussian prior on
   latent `z`, softmax composition `\theta = \mathrm{softmax}(z)`,
   product-of-experts decoder, free `(K \times V)` topic-word matrix.
-- **ETM** (Dieng-Ruiz-Blei 2020) — same encoder as ProdLDA but
+- **ETM** (Dieng-Ruiz-Blei 2020): same encoder as ProdLDA but
   decoder factored through learned word embeddings:
   `\beta = \mathrm{softmax}(\rho \alpha^\top)` with
   `\rho \in \mathbb{R}^{V \times E}` and `\alpha \in \mathbb{R}^{K \times E}`,
   `E = 64` in this project.
 
 **Builders**:
-- [`build_neural_topic_models.py`](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/data-pipeline/build_neural_topic_models.py) v0.2 (cycles 0+59+60) — fits ProdLDA + ETM at the canonical seed and writes
+- [`build_neural_topic_models.py`](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/data-pipeline/build_neural_topic_models.py) v0.2 (cycles 0+59+60): fits ProdLDA + ETM at the canonical seed and writes
   `data/derived/topic_variants/<variant>/<scene>.json` with `\theta`,
   `\phi`, top-30 words per topic, and (cycle 60+) per-document
   `downstream_kmeans_vs_label`.
-- [`build_neural_topic_comparison.py`](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/data-pipeline/build_neural_topic_comparison.py) v0.2 (cycles 61+62) — head-to-head LDA / ProdLDA / ETM at the
+- [`build_neural_topic_comparison.py`](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/data-pipeline/build_neural_topic_comparison.py) v0.2 (cycles 61+62): head-to-head LDA / ProdLDA / ETM at the
   canonical seed; computes KMeans-vs-label ARI and c_v coherence
   on top-15 words. Output: `data/derived/neural_topic_comparison/<scene>.json`,
   endpoint `/api/neural-topic-comparison/{scene}`.
-- [`build_neural_topic_seed_stability.py`](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/data-pipeline/build_neural_topic_seed_stability.py) v0.1 (cycle 63) — N=5 seed sweep for ProdLDA + ETM, with mean
+- [`build_neural_topic_seed_stability.py`](https://github.com/fsantibanezleal/CAOS_LDA_HSI/blob/main/data-pipeline/build_neural_topic_seed_stability.py) v0.1 (cycle 63): N=5 seed sweep for ProdLDA + ETM, with mean
   / std / min / max aggregates. Output:
   `data/derived/neural_topic_seed_stability/<scene>.json`, endpoint
   `/api/neural-topic-seed-stability/{scene}`.
@@ -345,11 +345,11 @@ decoder is the safe middle.
 
 **Why this matters for the framework**: B-3 originally asked
 whether `\theta` from canonical LDA is a useful gate. The §3.1
-follow-up answered "yes — and no deep encoder can replace it"
+follow-up answered "yes, and no deep encoder can replace it"
 (softmaxed deep latents fail the structural simplex test). The
-§3.2 follow-up answers a different question — "does any neural
+§3.2 follow-up answers a different question, "does any neural
 topic-model variant beat canonical LDA on θ-as-output quality?"
-— and the honest answer is "**LDA is hard to beat** on
+, and the honest answer is "**LDA is hard to beat** on
 discriminability, but ETM is competitive on coherence-aware
 tasks and is the right pick when LDA collapses." The two B-3
 follow-ups together stake out the **boundary of θ's
@@ -359,7 +359,7 @@ cycle 61–63 establish that the *implementation* (canonical LDA
 on band-frequency tokens) is robust but has known failure modes
 that neural variants address.
 
-## 4. B-4 — Mutual Information
+## 4. B-4: Mutual Information
 
 **Question**: how much information does each K-dim compression
 carry about the label?
@@ -376,11 +376,11 @@ discriminative signal (the joint MI clipped to label entropy
 saturates once `K ≥ 6`). The full MI table per scene per method per
 feature is surfaced via `/api/mutual-information/{scene_id}`. On
 HIDSAG the result is concrete: PORPHYRY-Bt(%) max_topic_MI = 0.553,
-MINERAL2-Illite = 0.375, MINERAL1-Pyrite = 0.239 — the topic basis
+MINERAL2-Illite = 0.375, MINERAL1-Pyrite = 0.239, the topic basis
 carries discriminative MI on geochemistry targets where bulk
 spectra are weakly correlated.
 
-## 5. B-5 — Embedded Baseline
+## 5. B-5: Embedded Baseline
 
 **Question**: does the concatenation `[theta | pca_K]` add value
 over `pca_K` alone? If yes, theta carries information PCA does not.
@@ -397,7 +397,7 @@ is essentially tied with pca_K (Δ ≤ +0.001). Wilcoxon p-values are
 all 1.0 due to the small fold count. Conclusion: the **gating**
 mechanism (B-3) is what helps; the **flat concat** does not.
 
-## 6. B-6 — Seed Stability
+## 6. B-6: Seed Stability
 
 **Question**: is the representation reproducible across pseudo-
 random initialisations of the algorithm?
@@ -417,7 +417,7 @@ distance.
 [Seed Stability](Seed-Stability-and-Reproducibility) for the full
 discussion.
 
-### 6.5 B-6 follow-up — K-sweep model-selection observatory (cycle 107)
+### 6.5 B-6 follow-up: K-sweep model-selection observatory (cycle 107)
 
 The single-K seed stability above answers "given K, is the fit
 reproducible?". The K-sweep observatory shipped in cycle 107 answers
@@ -444,9 +444,9 @@ not a mandate of K=12 everywhere. Many scenes have
 `recommended_K < canonical_K` (Indian Pines yields
 `recommended_K=4`); the composite is an observation, not a mandate.
 In practice the composite score `(-perplexity_norm + npmi + matched_cosine)`
-decreases monotonically with K on these band-frequency corpora — held-out
+decreases monotonically with K on these band-frequency corpora, held-out
 perplexity rises and topic stability falls as K grows, while NPMI is roughly
-flat — so the argmax lands on the grid floor (K=4) for **all six** scenes.
+flat, so the argmax lands on the grid floor (K=4) for **all six** scenes.
 The recommendation therefore says "smaller K is better-supported here," not
 that K=4 is individually optimal per scene. (Earlier, NPMI was NaN on four
 scenes, which made `recommended_K` a max-of-NaN fall-through; that builder bug
@@ -455,7 +455,7 @@ See [Web App Workflow and GUI §13.2](Web-App-Workflow-and-GUI)
 for the c107 paragraph and [Mathematical Background §22](Mathematical-Background)
 for the formal multi-seed estimators.
 
-## 7. B-7 — USGS Spectral Library Alignment
+## 7. B-7: USGS Spectral Library Alignment
 
 **Question**: do the topic basis vectors `phi_k` align with known
 mineral / vegetation / artificial spectra in the USGS splib07
@@ -477,13 +477,13 @@ features. Pavia U is the most differentiated thanks to the urban
 material diversity (plastic, nylon, galvanised metal in artificial
 chapter; Butlerite in mineral; Calcite-Muscovite in soils).
 
-## 8. B-8 — Cross-Scene Transfer
+## 8. B-8: Cross-Scene Transfer
 
 **Question**: does the topic basis fitted on scene A carry useful
 discriminative structure to scene B?
 
 **Method**: resample the AVIRIS-class scenes (Indian Pines,
-Salinas, Salinas-A, KSC, Botswana — Pavia U excluded as ROSIS) to
+Salinas, Salinas-A, KSC, Botswana, Pavia U excluded as ROSIS) to
 a common 224-band 400-2500 nm grid. Fit LDA on source A. Compute
 theta on target B. Train a 5-fold StratifiedKFold theta-logistic
 on B. Report macro-F1.
@@ -491,13 +491,13 @@ on B. Report macro-F1.
 **Builder**: `build_cross_scene_transfer.py`.
 
 **Headline finding**: **within-scene F1 on the common grid matches
-the native-grid B-3 numbers within 0.025** — the resampling itself
+the native-grid B-3 numbers within 0.025**, the resampling itself
 is honest. Salinas → Salinas-A = 0.747 is the strongest off-
 diagonal (same campaign, overlapping fields explains it). KSC's
 collapsed topics neither transfer well (KSC → others ≤ 0.405) nor
 receive well (others → KSC ≤ 0.405).
 
-## 9. B-9 — Anomaly Detection
+## 9. B-9: Anomaly Detection
 
 **Question**: does per-document reconstruction error correlate with
 classifier misclassification?
@@ -519,10 +519,10 @@ confidence is inconsistent.
 on every scene for CAE-1D, β-VAE-rmse, β-VAE-kl. Deep encoders
 concentrate capacity on rare informative spectra (high recon error)
 which the latent then discriminates well. The "high recon = anomaly"
-heuristic does **not transfer** to deep nonlinear encoders — see
+heuristic does **not transfer** to deep nonlinear encoders, see
 [Deep Representations § 8](Deep-Representations#8-anomaly-indicators-a-surprising-negative-result).
 
-## 10. B-10 — Continuous Spatial Coherence
+## 10. B-10: Continuous Spatial Coherence
 
 **Question**: are the per-topic abundance maps `θ_k` spatially
 smooth?
@@ -539,11 +539,11 @@ coherent abundance maps on 5/6 scenes (mean Moran's I: Salinas-A
 0.996, Pavia U 0.964, Indian Pines 0.949, Salinas 0.890, Botswana
 0.802). KSC's 220-per-class subsampling produces a **misleading**
 mean I = 0.064; refitting LDA on the **full** ~5200 KSC labelled
-pixels lifts mean I to **0.837** — KSC's "collapse" is a pipeline
+pixels lifts mean I to **0.837**, KSC's "collapse" is a pipeline
 artifact of stratified sampling on a sparse-class scene, not a
 fundamental data problem.
 
-## 11. B-11 — Endmember Baseline
+## 11. B-11: Endmember Baseline
 
 **Question**: how do LDA topics compare with classical
 endmember-extraction methods at the same `K`?
@@ -561,7 +561,7 @@ the same K, all three methods recover comparable spectral
 structure; their **interpretability** and **downstream gating
 utility** (B-3, B-7) are what separates them.
 
-## 12. B-12 — LLM Tea-Leaves
+## 12. B-12: LLM Tea-Leaves
 
 **Question**: can a large language model (Stammbach et al. TACL
 2024 protocol) automatically score the coherence of each topic?
@@ -599,8 +599,8 @@ the master plan §B.4:
 > CAE-K / β-VAE-K**), information-theoretic compression quality,
 > transfer, reconstruction quality vs PCA / NMF / AE for the same
 > K, interpretability, and robustness. The fair comparison is
-> **not theta vs raw** — that conflates compression with semantic
-> structure — but theta-vs-other-K-dim-compressions on the same
+> **not theta vs raw**, that conflates compression with semantic
+> structure, but theta-vs-other-K-dim-compressions on the same
 > task panel.
 
 The Addendum B framework is the operationalisation of this
@@ -647,6 +647,6 @@ and reproducible payload.
 | LLM | `anthropic` Python SDK, model `claude-haiku-4-5` |
 
 The combined surface is large (~50 builder modules), but every axis
-is independent — adding a new method to the project requires
+is independent, adding a new method to the project requires
 running it through B-1, B-4, B-6 only, and the rest of the battery
 absorbs it via auto-discovery at the next curate run.

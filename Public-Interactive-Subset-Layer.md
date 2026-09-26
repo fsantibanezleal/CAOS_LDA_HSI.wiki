@@ -2,7 +2,7 @@
 
 The public web app does not show *every* dataset, every recipe, or
 every benchmark that lives in the local repository. It shows a curated
-subset — the ones that have passed the
+subset, the ones that have passed the
 [Offline Validation framework](Offline-Validation-and-Benchmarks) and
 that can be defended publicly.
 
@@ -66,15 +66,15 @@ Three of these fields drive the public app directly:
 
 Every subset is exactly one of:
 
-- **ready** — the subset has passed the applicable validation blocks
+- **ready**: the subset has passed the applicable validation blocks
   for its claimed scope, the artifacts referenced exist and are
   reproducible, and the chart inventory is stable. Ready subsets are
   shown without caveat banners (only with the per-chart method tags).
-- **prototype** — the subset works end-to-end and is interactively
+- **prototype**: the subset works end-to-end and is interactively
   navigable, but at least one applicable validation block is partial,
   pending, or not yet recorded. Prototype subsets are shown with an
   explicit caveat banner naming the missing blocks.
-- **blocked** — the subset cannot ship publicly today. Common reasons:
+- **blocked**: the subset cannot ship publicly today. Common reasons:
   raw download is gated, license is unclear, the validation is not yet
   defendable, or required artifacts are too large for the public bundle.
   Blocked subsets are listed in the registry but not selectable in the
@@ -96,10 +96,10 @@ exposes **all 108** combinations of V1..V12 × {uniform, quantile,
 lloyd_max} × Q ∈ {8, 16, 32} via the public `/api/wordifications`
 endpoint for **corpus-level inspection only** (D / V / entropy /
 top tokens / doc-length distribution). The non-canonical combinations
-do not have fitted topic models behind them — that constraint is the
+do not have fitted topic models behind them, that constraint is the
 honest disclaimer rendered on the recipes tab.
 
-### USGS Material-Reference Slice (Family A — `ready`)
+### USGS Material-Reference Slice (Family A: `ready`)
 
 - Datasets: USGS Spectral Library v7 AVIRIS and Sentinel-2 convolutions.
 - Recipes: V1, V2, V3.
@@ -112,18 +112,18 @@ honest disclaimer rendered on the recipes tab.
   V2 destroys it.
 - Blocked claims: any material-identification claim from topic alone.
 
-### Salinas Labeled Scene Pack (Family B — `ready`)
+### Salinas Labeled Scene Pack (Family B: `ready`)
 
 - Datasets: Salinas (corrected) and Salinas-A.
 - Recipes: V1, V3, V7 (patch).
-- Public goal: best current Family B public pack — demonstrate
+- Public goal: best current Family B public pack: demonstrate
   classification baseline competition between raw / PCA / topic-mixture
   feature spaces, and topic-vs-cluster comparisons.
 - Validation passed: corpus integrity, topic stability, supervised
   downstream value, spatial coherence.
 - Blocked claims: cross-scene transfer (block 9 not yet run).
 
-### Cuprite Exploratory Mineral Pack (Family C — `ready`)
+### Cuprite Exploratory Mineral Pack (Family C: `ready`)
 
 - Datasets: Cuprite AVIRIS reflectance.
 - Recipes: V1, V3, V4 prototype.
@@ -136,7 +136,7 @@ honest disclaimer rendered on the recipes tab.
 - Blocked claims: any material identification of Cuprite minerals from
   topic alone.
 
-### HIDSAG Family D Validation Window (Family D — `prototype`)
+### HIDSAG Family D Validation Window (Family D: `prototype`)
 
 - Datasets: HIDSAG GEOMET, MINERAL1.
 - Recipes: V1, V3, V7 (region documents).
@@ -158,7 +158,7 @@ passing publication gates encoded in the offline validation plan:
 |---|---|
 | `blocked` → `prototype` | dataset has a redistributable license; raw acquisition is reproducible from a script; first compact derived payload exists; the recipe set is registered in `corpus_recipes.json`; corpus-integrity (block 1) passes |
 | `prototype` → `ready` | topic stability (block 2) passes; if Family B / D, supervised downstream value (block 7) passes with documented splits; if Family A / C, library alignment (block 5) passes; preprocessing sensitivity (block 8) explicitly run if absorption-driven; per-chart caveats are stable; chart inventory is frozen for the cycle |
-| `ready` → `prototype` | a regression — discovered preprocessing sensitivity, missing split discipline, or new failure case forces a temporary downgrade |
+| `ready` → `prototype` | a regression, discovered preprocessing sensitivity, missing split discipline, or new failure case forces a temporary downgrade |
 
 These transitions are recorded in `next_steps` and `validation_status`
 so the public app can always show *why* a subset is at its current
@@ -187,7 +187,7 @@ C with labels) also ship the following sidecars in
 `data/derived/topic_to_data/<scene>_*.bin` and
 `data/derived/band_masks/<scene>/<mask>/*.bin`. They are pointed at
 implicitly by the Workspace tabs but do not appear in the manifest
-descriptors above — the manifest registry treats them as derivatives
+descriptors above, the manifest registry treats them as derivatives
 of `topic_to_data` / `band_masks` rather than per-subset claims.
 
 | Sidecar | Per-pixel grid | Producer | Used by |
@@ -199,7 +199,7 @@ of `topic_to_data` / `band_masks` rather than per-subset claims.
 | `band_masks/<scene>/<mask>/theta_grid.bin` | float32 H×W×K | `build_band_masked_topic_models` (c126) | (reserved for future bandmask raster wiring) |
 
 The subset-level publication gate does **not** apply to these
-sidecars — they are produced by the canonical-fit pipeline as
+sidecars, they are produced by the canonical-fit pipeline as
 mechanical derivatives, so they inherit whatever validation status
 the canonical topic_views fit has. Future subset descriptors may
 explicitly list the sidecars when the bandmask raster wiring lands
